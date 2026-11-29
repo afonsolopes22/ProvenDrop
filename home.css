@@ -283,6 +283,12 @@ a:hover{color:#0A1C12}
 .plans-in{padding-top:110px;padding-bottom:110px;display:flex;flex-direction:column;gap:40px}
 .plan{padding:34px;display:flex;flex-direction:column;gap:18px}
 .plan-name{margin:0;font-weight:600;font-size:28px;letter-spacing:-.03em}
+/* Click plan card (dark panel): who it is for, and the way out to the Platform plan (2026-11-29) */
+.plan-who{margin:-8px 0 0;font-size:14px;line-height:1.5;color:#BFD7C4}
+.plan-who a,.plan-alt a{color:#D4F57A;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.plan-who a:hover,.plan-alt a:hover{color:#E4FB9F}
+.plan-alt{margin:-6px 0 0;font-size:13px;line-height:1.5;color:#BFD7C4;text-align:center}
+#planPlatform{scroll-margin-top:16px}
 .price{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
 .price-sub-d{color:#BFD7C4}
 .plan-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;color:#3A5444}
