@@ -17,7 +17,7 @@
 <link rel="stylesheet" href="tailwind.css">
 <!-- S6: strict CSP (no inline scripts: the logic lives in app.js) and SRI on the pinned supabase-js.
      connect-src and img-src must match SUPABASE_URL in config.js (img-src: the card photos, public bucket "fotos"). -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net https://eu-assets.i.posthog.com; connect-src https://maljrfgnnhtrjunnwlre.supabase.co https://eu.i.posthog.com https://eu-assets.i.posthog.com; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https://maljrfgnnhtrjunnwlre.supabase.co; base-uri 'none'; form-action 'self'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net https://eu-assets.i.posthog.com https://connect.facebook.net; connect-src https://maljrfgnnhtrjunnwlre.supabase.co https://eu.i.posthog.com https://eu-assets.i.posthog.com https://www.facebook.com https://connect.facebook.net; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https://maljrfgnnhtrjunnwlre.supabase.co https://www.facebook.com; base-uri 'none'; form-action 'self'; object-src 'none'">
 <!-- Supabase URL, anon key, portal link and delivery time come from config.js (public values only;
      access to data is decided by the RLS policies on the server). -->
 <script src="config.js"></script>
@@ -26,6 +26,8 @@
 <!-- titulo.js: collection titles without the store name (the same file is used by the daily e-mail). Must load before app.js. -->
 <script src="titulo.js" defer></script>
 <script src="app.js" defer></script>
+<!-- Meta Pixel, only after "Accept" on the cookie banner (pixel.js). -->
+<script src="pixel.js"></script>
 </head>
 <body class="bg-page text-ink">
 <div class="flex min-h-dvh">
@@ -241,6 +243,7 @@
         <p class="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1">
           <a class="font-semibold hover:text-ink" href="terms.html">Terms of service</a>
           <a class="font-semibold hover:text-ink" href="privacy.html">Privacy policy</a>
+    <a class="font-semibold hover:text-ink" href="#" data-cookies>Cookie settings</a>
           <a class="font-semibold hover:text-ink" href="refunds.html">Refund policy</a>
           <span id="footContact" hidden></span>
         </p>
