@@ -29,6 +29,8 @@
 <link rel="preload" href="assets/fonts/geist-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
 <!-- Home page styles (hand-written, no build). The other pages keep tailwind.css. -->
 <link rel="stylesheet" href="home.css">
+<!-- Meta Pixel, only after "Accept" on the cookie banner (pixel.js). -->
+<script src="pixel.js"></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -315,7 +317,7 @@
 <footer class="site-foot">
 <div class="wrap foot-in">
 <span class="logo logo-s" translate="no"><svg width="26" height="26" viewBox="0 0 64 64" aria-hidden="true"><rect x="4" y="4" width="56" height="56" rx="14" fill="#12301F"/><rect x="16" y="36" width="7" height="12" rx="2" fill="#D4F57A" opacity=".55"/><rect x="28.5" y="28" width="7" height="20" rx="2" fill="#D4F57A" opacity=".8"/><rect x="41" y="20" width="7" height="28" rx="2" fill="#D4F57A"/><circle cx="44.5" cy="13" r="4" fill="#3FB06A"/></svg><span>Proven<span class="logo-drop">Drop</span></span></span>
-<div class="mono foot-links"><a href="terms.html">Terms</a><a href="privacy.html">Privacy</a><a href="refunds.html">Refunds</a><a href="app.html">Sign in</a><a href="https://www.instagram.com/provendrop/" target="_blank" rel="noopener">Instagram</a><a id="footPortal" hidden target="_blank" rel="noopener">Manage subscription</a><span id="footContact" hidden></span><span class="c-muted">In partnership with Click Dynamics</span></div>
+<div class="mono foot-links"><a href="terms.html">Terms</a><a href="privacy.html">Privacy</a><a href="#" data-cookies>Cookie settings</a><a href="refunds.html">Refunds</a><a href="app.html">Sign in</a><a href="https://www.instagram.com/provendrop/" target="_blank" rel="noopener">Instagram</a><a id="footPortal" hidden target="_blank" rel="noopener">Manage subscription</a><span id="footContact" hidden></span><span class="c-muted">In partnership with Click Dynamics</span></div>
 </div>
 </footer>
 
@@ -364,6 +366,8 @@
 </script>
 <script>
 /* analytics: clicks on the subscribe buttons (the payment itself is counted on the welcome pages) */
+/* Meta Pixel (pixel.js, only with consent): InitiateCheckout on the two buttons that open the Stripe checkout. */
+document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("#btnSubscribe,#btnClick,.js-click-link");if(!b||b.getAttribute("aria-disabled")==="true"||!window.pdPixel)return;window.pdPixel.checkout(b.id==="btnSubscribe"?"platform":"click");});
 document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest("#btnSubscribe,#btnClick,.js-click-link,a[href='#plans']");if(!a)return;window.pdTrack&&window.pdTrack("subscribe_click",{plano:(a.id==="btnClick"||a.classList.contains("js-click-link"))?"click":(a.id==="btnSubscribe"?"direto":"ver_planos")});});
 </script>
 </body>
