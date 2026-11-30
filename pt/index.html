@@ -74,16 +74,16 @@
 <div class="herotext">
 <span class="eyebrow">Para quem tem uma loja online</span>
 <h1 class="h1">Deixa de adivinhar a tua próxima coleção</h1>
-<p class="hero-lead">Todas as manhãs, a ProvenDrop envia-te as coleções que já têm anúncios a correr e procura a crescer, em oito mercados, cada uma com um Launch Kit pronto a usar.</p>
+<p class="hero-lead">Todas as manhãs às <span data-fill="hour">09:00</span>, recebes coleções validadas: a ProvenDrop faz por ti a manhã de pesquisa nas bibliotecas de anúncios e envia-te as coleções que já têm anúncios a correr em oito mercados, confirmadas outra vez 24 horas depois, cada uma com um Launch Kit pronto a usar.</p>
 <form class="leadf" data-formulario="hero" novalidate>
 <label class="leadf-l" for="leadEmailHero">Recebe grátis uma coleção de exemplo</label>
-<div class="leadf-row"><input class="leadf-in" type="email" id="leadEmailHero" name="email" autocomplete="email" inputmode="email" placeholder="o-teu@email.pt" required><button class="btn btn-buy leadf-btn" type="submit">Quero a amostra</button></div>
+<div class="leadf-row"><input class="leadf-in" type="email" id="leadEmailHero" name="email" autocomplete="email" inputmode="email" placeholder="o-teu@email.pt" required><button class="btn btn-buy leadf-btn" type="submit">Quero a amostra grátis</button></div>
 <input class="leadf-hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
 <p class="leadf-msg" role="status" aria-live="polite"></p>
 <p class="leadf-note">Recebes a amostra e mais alguns e-mails sobre a ProvenDrop. Podes cancelar quando quiseres. <a href="/privacy.html#leads">Privacidade</a></p>
 </form>
 <div class="hero-cta">
-<a href="#plans" class="btn btn-d">Ver planos</a>
+<a href="#plans" class="btn btn-d">Ver planos e preços</a>
 <a href="#how" class="btn btn-l btn-w">Como funciona</a>
 </div>
 <p class="hero-price">ProvenDrop Platform: <span data-if-joining><span data-fill="price-first">40</span>&nbsp;€ no primeiro mês, depois <span data-fill="price-monthly">15</span>&nbsp;€/mês</span><span data-if-no-joining hidden><span data-fill="price-monthly">15</span>&nbsp;€/mês</span></p>
@@ -283,7 +283,7 @@
 </div>
 <form class="leadf" data-formulario="antes_planos" novalidate>
 <label class="leadf-l" for="leadEmailPlanos">Recebe grátis uma coleção de exemplo</label>
-<div class="leadf-row"><input class="leadf-in" type="email" id="leadEmailPlanos" name="email" autocomplete="email" inputmode="email" placeholder="o-teu@email.pt" required><button class="btn btn-buy leadf-btn" type="submit">Quero a amostra</button></div>
+<div class="leadf-row"><input class="leadf-in" type="email" id="leadEmailPlanos" name="email" autocomplete="email" inputmode="email" placeholder="o-teu@email.pt" required><button class="btn btn-buy leadf-btn" type="submit">Quero a amostra grátis</button></div>
 <input class="leadf-hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
 <p class="leadf-msg" role="status" aria-live="polite"></p>
 <p class="leadf-note">Recebes a amostra e mais alguns e-mails sobre a ProvenDrop. Podes cancelar quando quiseres. <a href="/privacy.html#leads">Privacidade</a></p>
@@ -293,15 +293,16 @@
 
 <section id="plans" class="plans">
 <div class="wrap plans-in">
-<h2 class="h2 mw760">Dois planos, as mesmas coleções</h2>
+<h2 class="h2 mw760">Todas as coleções, todas as manhãs. Um preço simples.</h2>
 <div class="cols2">
 <div class="win plan" id="planPlatform">
 <span class="mono fs12 c-green">[Para todos]</span>
 <h3 class="plan-name">ProvenDrop Platform</h3>
 <div class="price"><span class="big64"><span data-fill="price-first">40</span>&nbsp;€</span><span class="mono fs12 c-muted" data-if-joining>no primeiro mês · depois <span data-fill="price-monthly">15</span>&nbsp;€/mês</span><span class="mono fs12 c-muted" data-if-no-joining hidden>/mês</span></div>
-<ul class="plan-list"><li>E-mail diário às <span data-fill="hour">09:00</span> e a tua área de membros</li><li>Kit para descarregar em cada coleção, biblioteca com filtros</li><li data-if-joining>O primeiro mês inclui a taxa de adesão de <span data-fill="price-joining">25</span>&nbsp;€</li></ul>
+<p class="plan-day" data-if-joining>Ou seja, <span data-fill="price-day">0,50</span>&nbsp;€ por dia depois do primeiro mês</p>
+<ul class="plan-list"><li>Novas coleções validadas todos os dias às <span data-fill="hour">09:00</span></li><li>E-mail diário às <span data-fill="hour">09:00</span> e a tua área de membros</li><li>Kit para descarregar em cada coleção, biblioteca com filtros</li><li data-if-joining>O primeiro mês inclui a taxa de adesão de <span data-fill="price-joining">25</span>&nbsp;€</li></ul>
 <!-- "#buy-direct" in the mock-up: the link comes from STRIPE_LINK_DIRECT in config.js. -->
-<a class="btn btn-buy plan-btn" id="btnSubscribe" aria-disabled="true">Subscrever</a>
+<a class="btn btn-buy plan-btn" id="btnSubscribe" aria-disabled="true">Subscrever · <span data-if-joining><span data-fill="price-first">40</span>&nbsp;€ no 1.º mês</span><span data-if-no-joining hidden><span data-fill="price-monthly">15</span>&nbsp;€/mês</span></a>
 </div>
 <div class="panel plan" id="planClick">
 <span class="mono fs12 c-lime">[Clientes Click Dynamics]</span>
@@ -388,6 +389,8 @@
   if(pm){ document.querySelectorAll('[data-fill="price-monthly"]').forEach(function(e){ e.textContent=pm; }); }
   if(pj && Number(pj.replace(",","."))>0){ document.querySelectorAll('[data-fill="price-joining"]').forEach(function(e){ e.textContent=pj; }); }
   /* Platform first month = joining fee + monthly (25 + 15 = 40). */
+  /* Daily price after the first month = monthly / 30 (15 → 0.50); decimal comma on the Portuguese page. */
+  if(pm){ var dia=Number(pm.replace(",","."))/30; if(isFinite(dia)) document.querySelectorAll('[data-fill="price-day"]').forEach(function(e){ var t=dia.toFixed(2); e.textContent=/^pt/i.test(document.documentElement.lang)?t.replace(".",","):t; }); }
   if(pm){ var first=Number(pm.replace(",","."))+(pj?Number(pj.replace(",",".")):0); if(isFinite(first)) document.querySelectorAll('[data-fill="price-first"]').forEach(function(e){ e.textContent=Number.isInteger(first)?String(first):first.toFixed(2); }); }
   if(/^0+([.,]0+)?$/.test(pj)){ /* PRICE_JOINING "0" = no joining fee: hide it everywhere */
     document.querySelectorAll("[data-if-joining]").forEach(function(e){ e.remove(); });
