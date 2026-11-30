@@ -292,29 +292,34 @@
 <section id="plans" class="plans">
 <div class="wrap plans-in">
 <h2 class="h2 mw760">Every collection, every morning. One simple price.</h2>
+<p class="plans-choose">Not a Click Dynamics client? <b>ProvenDrop Platform is your plan.</b></p>
 <div class="cols2">
 <div class="win plan" id="planPlatform">
 <span class="mono fs12 c-green">[Everyone]</span>
 <h3 class="plan-name">ProvenDrop Platform</h3>
+<dl class="plan-facts"><div><dt>For</dt><dd>Everyone</dd></div><div><dt>Delivery</dt><dd>E-mail + member area</dd></div><div><dt>Joining fee</dt><dd><span data-if-joining>€<span data-fill="price-joining">25</span>, paid once</span><span data-if-no-joining hidden>None</span></dd></div></dl>
 <div class="price"><span class="big64">€<span data-fill="price-first">40</span></span><span class="mono fs12 c-muted" data-if-joining>first month · then €<span data-fill="price-monthly">15</span>/month</span><span class="mono fs12 c-muted" data-if-no-joining hidden>/month</span></div>
 <p class="plan-day" data-if-joining>That’s €<span data-fill="price-day">0.50</span> a day after the first month</p>
-<ul class="plan-list"><li>New validated collections every day at <span data-fill="hour">09:00</span></li><li>Daily e-mail at <span data-fill="hour">09:00</span> and your member area</li><li>Kit download on every collection, library with filters</li><li data-if-joining>First month includes the €<span data-fill="price-joining">25</span> joining fee</li></ul>
+<p class="plan-terms"><span data-if-joining><b>The €<span data-fill="price-joining">25</span> joining fee is paid once</b>, with your first payment. </span><b>No minimum term:</b> cancel anytime and keep access until the end of the month you’ve paid for.</p>
+<ul class="plan-list"><li>New validated collections every day at <span data-fill="hour">09:00</span></li><li>Daily e-mail at <span data-fill="hour">09:00</span> and your member area</li><li>Kit download on every collection, library with filters</li></ul>
 <!-- "#buy-direct" in the mock-up: the link comes from STRIPE_LINK_DIRECT in config.js. -->
 <a class="btn btn-buy plan-btn" id="btnSubscribe" aria-disabled="true">Subscribe · <span data-if-joining>€<span data-fill="price-first">40</span> first month</span><span data-if-no-joining hidden>€<span data-fill="price-monthly">15</span>/month</span></a>
+<p class="plan-safe">Secure payment by Stripe · No VAT added · <b>EU 14-day right of withdrawal:</b> full refund if you haven’t used the service yet. <a href="refunds.html">Refund policy</a></p>
 </div>
 <div class="panel plan" id="planClick">
 <span class="mono fs12 c-lime">[Click Dynamics clients]</span>
 <h3 class="plan-name">ProvenDrop × Click</h3>
+<dl class="plan-facts plan-facts-d"><div><dt>For</dt><dd>Click Dynamics clients only</dd></div><div><dt>Delivery</dt><dd>Click WhatsApp group + member area</dd></div><div><dt>Joining fee</dt><dd>None</dd></div></dl>
 <p class="plan-who">For Click Dynamics clients only. Not sure what Click is? Visit <a href="https://click-dynamics.com/" target="_blank" rel="noopener">click-dynamics.com</a>&nbsp;→</p>
 <div class="price"><span class="big64">€<span data-fill="price-monthly">15</span></span><span class="mono fs12 price-sub-d">/month · no joining fee</span></div>
-<ul class="plan-list plan-list-d"><li>Daily list in the Click WhatsApp group, with the ZIP</li><li>Member area, kits and the full library</li><li>Instant access; Click confirms you’re a client</li></ul>
+<ul class="plan-list plan-list-d"><li>Daily list in the Click WhatsApp group, with the ZIP</li><li>Member area, kits and the full library</li><li>Instant access. If Click Dynamics doesn’t confirm you as a client, your payment is refunded in full.</li></ul>
 <!-- "#buy-click" in the mock-up: the link comes from STRIPE_LINK_CLICK in config.js (enabled by the script at the end). -->
 <a class="btn btn-buy plan-btn js-click-link" id="btnClick" aria-disabled="true">Subscribe with Click</a>
 <p class="plan-alt">Not a Click client? Choose <a href="#planPlatform">ProvenDrop Platform</a> instead.</p>
 </div>
 </div>
 <div class="plans-notes">
-<p class="mono plans-note"><span class="dot dot-8"></span>Next list · tomorrow <span data-fill="hour">09:00</span> · Secure payment by Stripe · cancel anytime · sign in by e-mail, no password</p>
+<p class="mono plans-note"><span class="dot dot-8"></span>Next list · tomorrow <span data-fill="hour">09:00</span> · sign in by e-mail, no password · <a href="refunds.html">refund policy</a></p>
 <p class="mono plans-note" id="noteClosed">Subscriptions are not open on this page yet.</p>
 </div>
 </div>
@@ -337,8 +342,11 @@
 <details class="qa"><summary>Which countries and niches are covered?</summary><p>The United States, Canada, the United Kingdom, Germany, Denmark, France, Italy and Spain. Three niches: women’s fashion, men’s fashion and home decoration.</p></details>
 <details class="qa"><summary>What is included in the Launch Kit?</summary><p>Four things: the product reference photos; a creative prompt tailored to the collection, to paste into ChatGPT or your image AI and generate as many ad creatives as you want; a video prompt for your video AI; and the collection report. No video comes in the kit: you generate it with the prompt. The photos are references only and must not be published in ads.</p></details>
 <details class="qa"><summary>Do you run my campaigns or produce my creatives?</summary><p>No. The Launch Kit gives you the reference photos, the creative prompt, the video prompt and the collection report; you generate the creatives and the video with your own AI tools and run your own campaigns. Results depend on your products, pricing, store and campaign management.</p></details>
-<details class="qa"><summary>Can I cancel?</summary><p>Yes, whenever you want, in your member area (“Manage subscription”). There is no minimum term.</p></details>
+<details class="qa"><summary>Can I cancel?</summary><p>Yes, anytime, in “Manage subscription” in your member area, with no minimum term. Cancelling stops the next payment and you keep access until the end of the month you’ve paid for. A month that has started is not refunded, except in the cases in the <a href="refunds.html">refund policy</a>.</p></details>
 <details class="qa"><summary>How much does it cost?</summary><p>ProvenDrop Platform: <span data-if-joining>€<span data-fill="price-first">40</span> the first month (it includes the €<span data-fill="price-joining">25</span> joining fee), then €<span data-fill="price-monthly">15</span> a month</span><span data-if-no-joining hidden>€<span data-fill="price-monthly">15</span> a month</span>. Cancel anytime. Click Dynamics clients have their own plan: see the Click card in <a href="#plans">Plans</a>.</p></details>
+<details class="qa"><summary>Is the joining fee charged every month?</summary><p>No. The €<span data-fill="price-joining">25</span> joining fee is charged once, together with your first payment, and only on the Platform plan. The Click plan has no joining fee.</p></details>
+<details class="qa"><summary>Can I get a refund?</summary><p>If you’re a consumer in the EU, you can withdraw within 14 days of your first payment. If you haven’t signed in to the member area nor downloaded any Launch Kit (or, on the Click plan, joined the WhatsApp group), you get everything back, joining fee included. If you’ve already used the service, the monthly fee is refunded for the days not used and the joining fee is not. Billing errors are always refunded in full. See the <a href="refunds.html">refund policy</a>.</p></details>
+<details class="qa"><summary>How is payment handled? Is VAT added?</summary><p>Payments are processed by Stripe; we never see or store your card details. No VAT is added (ProvenDrop is exempt under article 53 of the Portuguese VAT Code), so the price at checkout is the price you pay.</p></details>
 <details class="qa"><summary>What is Click Dynamics?</summary><p>Click Dynamics is ProvenDrop’s partner. Its clients get their own Click plan, with the daily list on WhatsApp (price on the Click card in <a href="#plans">Plans</a>). Learn more at <a href="https://click-dynamics.com/" target="_blank" rel="noopener">click-dynamics.com</a>.</p></details>
 </div>
 </div>
