@@ -12,6 +12,7 @@ Disallow: /package.json
 Disallow: /package-lock.json
 Disallow: /config.local.example.js
 Disallow: /blog/_modelo.html
+Disallow: /blog/_amostra.html
 Disallow: /blog/rascunhos/
 Disallow: /blog/artigos.json
 
