@@ -43,23 +43,39 @@
 <script src="/config.js"></script>
 <script>
 (function(){
-  var t = new URLSearchParams(location.search).get("t") || "";
+  var q = new URLSearchParams(location.search), t = q.get("t") || "", pt = q.get("l") === "pt";
   try { history.replaceState(null, "", location.pathname); } catch (e) { /* ignore */ }
   var b = document.getElementById("btnCancelar"), m = document.getElementById("msg");
+  /* ?l=pt: the link in the Portuguese sample e-mail (PT-PT, "tu") */
+  var T = pt ? {
+    titulo: "Cancelar subscrição", texto: "Deixa de receber os e-mails sobre a ProvenDrop que vêm depois da amostra grátis. Se és membro, a tua lista diária não é afetada.",
+    botao: "Cancelar subscrição", incompleto: "Este link para cancelar está incompleto. Responde ao e-mail que recebeste e tiramos-te da lista à mão.",
+    aEnviar: "A cancelar…", erro: "Não conseguimos cancelar agora. Tenta outra vez, ou responde ao e-mail e fazemos isso à mão.",
+    feito: "Subscrição cancelada", feitoTexto: "Não vais receber mais e-mails sobre a ProvenDrop.", rede: "Não conseguimos cancelar agora. Tenta outra vez daqui a um minuto."
+  } : {
+    titulo: "Unsubscribe", texto: "Stop the e-mails about ProvenDrop that follow the free sample. If you're a member, your daily list is not affected.",
+    botao: "Unsubscribe", incompleto: "This unsubscribe link is not complete. Reply to the e-mail you received and we'll remove you by hand.",
+    aEnviar: "Unsubscribing…", erro: "We couldn't unsubscribe you right now. Please try again, or reply to the e-mail and we'll do it by hand.",
+    feito: "You're unsubscribed", feitoTexto: "You won't receive any more e-mails about ProvenDrop.", rede: "We couldn't unsubscribe you right now. Please try again in a minute."
+  };
+  if (pt) {
+    document.documentElement.lang = "pt-PT"; document.title = "Cancelar subscrição · ProvenDrop";
+    document.getElementById("titulo").textContent = T.titulo; document.getElementById("texto").textContent = T.texto; b.textContent = T.botao;
+  }
   var diz = function(x, erro){ m.textContent = x; m.classList.toggle("is-err", !!erro); };
   var url = String((window.PROVENDROP_CONFIG || {}).SUPABASE_URL || "").trim();
-  if (!/^[0-9a-f-]{36}$/i.test(t) || !url) { b.hidden = true; diz("This unsubscribe link is not complete. Reply to the e-mail you received and we'll remove you by hand.", true); return; }
+  if (!/^[0-9a-f-]{36}$/i.test(t) || !url) { b.hidden = true; diz(T.incompleto, true); return; }
   b.addEventListener("click", function(){
-    b.disabled = true; diz("Unsubscribing…");
+    b.disabled = true; diz(T.aEnviar);
     fetch(url + "/functions/v1/pedir-amostra", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ cancelar: t }) })
       .then(function(r){ return r.json().catch(function(){ return {}; }); })
       .then(function(j){
-        if (!j || j.ok !== true) { b.disabled = false; diz("We couldn't unsubscribe you right now. Please try again, or reply to the e-mail and we'll do it by hand.", true); return; }
-        b.hidden = true; document.getElementById("titulo").textContent = "You're unsubscribed";
-        document.getElementById("texto").textContent = "You won't receive any more e-mails about ProvenDrop.";
+        if (!j || j.ok !== true) { b.disabled = false; diz(T.erro, true); return; }
+        b.hidden = true; document.getElementById("titulo").textContent = T.feito;
+        document.getElementById("texto").textContent = T.feitoTexto;
         diz("");
       })
-      .catch(function(){ b.disabled = false; diz("We couldn't unsubscribe you right now. Please try again in a minute.", true); });
+      .catch(function(){ b.disabled = false; diz(T.rede, true); });
   });
 })();
 </script>
