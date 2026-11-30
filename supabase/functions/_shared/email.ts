@@ -7,6 +7,8 @@ export interface Mensagem {
   subject: string;
   html: string;
   text: string;
+  /** Optional extra headers (e.g. List-Unsubscribe on the free sample e-mail). */
+  headers?: Record<string, string>;
 }
 
 const API = "https://api.resend.com/emails";
@@ -21,7 +23,7 @@ function corpo(m: Mensagem) {
   const from = Deno.env.get("EMAIL_FROM");
   if (!from) throw new Error("EMAIL_FROM em falta");
   const replyTo = Deno.env.get("EMAIL_REPLY_TO");
-  return { from, to: [m.to], subject: m.subject, html: m.html, text: m.text, ...(replyTo ? { reply_to: replyTo } : {}) };
+  return { from, to: [m.to], subject: m.subject, html: m.html, text: m.text, ...(replyTo ? { reply_to: replyTo } : {}), ...(m.headers ? { headers: m.headers } : {}) };
 }
 
 async function verificar(r: Response, contexto: string) {
