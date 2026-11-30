@@ -220,8 +220,10 @@ a:hover{color:#0A1C12}
 .cbar div{background:#EEF4EC;border-radius:5px;height:8px;overflow:hidden}
 .cbar i{display:block;height:100%;border-radius:5px;background:#B8CDB9}
 .cbar i.hi{background:#2E8B57}
-.w82{width:82%}
-.w69{width:69%}
+.w79{width:79%}
+.w71{width:71%}
+.w66{width:66%}
+.w63{width:63%}
 /* 3. kit folder */
 .files{background:#FFFFFF;border:1px solid #CFE0CC;border-radius:18px;box-shadow:0 30px 60px rgba(18,48,31,.12);padding:20px;display:flex;flex-direction:column;gap:16px}
 .ftop{display:flex;justify-content:space-between;align-items:center;gap:10px}
