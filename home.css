@@ -78,7 +78,7 @@ a:hover{color:#0A1C12}
 .glow{position:absolute;right:-8%;top:8%;width:62%;height:84%;background:radial-gradient(closest-side,rgba(63,176,106,.16),rgba(63,176,106,.07) 55%,rgba(255,255,255,0));filter:blur(10px);pointer-events:none}
 .herogrid{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:56px;align-items:center;padding-top:96px;padding-bottom:110px}
 .herotext{display:flex;flex-direction:column;gap:24px}
-.hero .h1{font-size:68px}
+.hero .h1{font-size:56px}
 .eyebrow{align-self:flex-start;background:#EEF4EC;color:#12301F;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:500}
 .hero-lead{margin:0;max-width:520px;font-size:18px;line-height:1.55;color:#2C4A36}
 .hero-cta{display:flex;gap:10px;flex-wrap:wrap}
@@ -442,3 +442,5 @@ a:hover{color:#0A1C12}
  .mobcta.is-on{transform:none;visibility:visible}
 }
 @media (max-width:640px) and (prefers-reduced-motion:reduce){ .mobcta{transition:none} }
+/* Platform card: the daily price under the first-month price (2026-11-30) */
+.plan-day{margin:-6px 0 0;font-size:14px;color:#1F6B42;font-weight:600}
