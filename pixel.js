@@ -3,7 +3,9 @@
    clicks "Accept" on the cookie banner; the choice is kept in localStorage ("pd_consent_marketing":
    "granted" | "denied") and can be changed from "Cookie settings" (any element with [data-cookies]).
    Events (window.pdPixel):
-     lead()                       → Lead (no parameters: never the e-mail);
+     lead()                       → Lead, no parameters (never the e-mail). Called by the home page only after the
+                                    e-mail was saved (free sample form). Sent ONCE per browser: the first one is kept
+                                    in localStorage "pd_px_lead" (its eventID) and any later call is ignored;
      checkout(plan)               → InitiateCheckout, value 40 (Platform) or 15 (Click), EUR;
      purchase(plan)               → Purchase, same values, eventID = the Stripe session_id (read from the URL
                                     at load, before the page removes it), sent once per session_id (kept in
@@ -12,7 +14,7 @@
    No personal data goes to the pixel: no e-mail, no advanced matching (autoConfig off, no user data in init).
    Off on localhost (like analytics.js), unless ?pd_pixel=1 (local tests). */
 (function(){
-  var ID = "2214511372433829", KEY = "pd_consent_marketing", COMPRAS = "pd_px_compras";
+  var ID = "2214511372433829", KEY = "pd_consent_marketing", COMPRAS = "pd_px_compras", LEAD = "pd_px_lead";
   var VALOR = { platform: 40, click: 15 };
   var h = location.hostname, local = h === "localhost" || h === "127.0.0.1" || h === "[::1]" || /\.localhost$/.test(h);
   var params = new URLSearchParams(location.search);
@@ -21,7 +23,7 @@
   if (!/^cs_[A-Za-z0-9_]{8,}$/.test(sessao)) sessao = "";
   var ler = function(k){ try { return localStorage.getItem(k); } catch (e) { return null; } };
   var gravar = function(k, v){ try { localStorage.setItem(k, v); } catch (e) { /* private mode: ask again next visit */ } };
-  var fila = [], carregado = false, aEsperar = false;
+  var fila = [], carregado = false, aEsperar = false, leadPedido = false;
 
   /* The pixel sends the page address (dl) to Meta. A sign-in link arrives as app.html?token_hash=…&type=magiclink
      (or #access_token=…): that must never reach Meta. With such parameters the pixel waits for the page to finish
@@ -58,6 +60,10 @@
   }
   function enviar(nome, dados, opcoes){
     if (!carregado) return;
+    if (nome === "Lead") {
+      if (ler(LEAD)) return;                                       // a Lead already went from this browser
+      gravar(LEAD, (opcoes && opcoes.eventID) || "1");
+    }
     if (nome === "Purchase" && opcoes && opcoes.eventID) {
       var feitas = (ler(COMPRAS) || "").split(",").filter(Boolean);
       if (feitas.indexOf(opcoes.eventID) !== -1) return;          // already sent for this checkout
@@ -73,7 +79,11 @@
   }
   var plano = function(p){ return p === "click" ? "click" : "platform"; };
   window.pdPixel = {
-    lead: function(){ pedir("Lead"); },
+    lead: function(){
+      if (leadPedido || ler(LEAD)) return;                         // once per page and once per browser
+      leadPedido = true;
+      pedir("Lead", {}, { eventID: "lead_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8) });
+    },
     checkout: function(p){ pedir("InitiateCheckout", { value: VALOR[plano(p)], currency: "EUR" }); },
     purchase: function(p){ if (sessao) pedir("Purchase", { value: VALOR[plano(p)], currency: "EUR" }, { eventID: sessao }); }
   };
@@ -95,7 +105,7 @@
     d.innerHTML = '<p>We use the Meta pixel (cookies) to measure our ads on Facebook and Instagram. It only loads if you accept. <a href="/privacy.html#cookies">Privacy policy</a></p>'
       + '<div class="pdc-acts"><button type="button" class="pdc-sim">Accept</button><button type="button" class="pdc-nao">Decline</button></div>';
     d.querySelector(".pdc-sim").addEventListener("click", function(){ gravar(KEY, "granted"); d.remove(); if (carregado && window.fbq) window.fbq("consent", "grant"); carregar(); });
-    d.querySelector(".pdc-nao").addEventListener("click", function(){ gravar(KEY, "denied"); fila = []; d.remove(); if (carregado && window.fbq) window.fbq("consent", "revoke"); });
+    d.querySelector(".pdc-nao").addEventListener("click", function(){ gravar(KEY, "denied"); fila = []; leadPedido = false; d.remove(); if (carregado && window.fbq) window.fbq("consent", "revoke"); });
     document.body.appendChild(d);
   }
   window.pdCookies = function(){ var d = document.getElementById("pdCookies"); if (d) d.remove(); banner(); var b = document.querySelector("#pdCookies .pdc-sim"); if (b) b.focus(); };
