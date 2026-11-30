@@ -101,9 +101,14 @@
     if (!ativo || document.getElementById("pdCookies")) return;
     if (!document.getElementById("pdCookiesCss")) { var st = document.createElement("style"); st.id = "pdCookiesCss"; st.textContent = CSS; document.head.appendChild(st); }
     var d = document.createElement("div");
-    d.id = "pdCookies"; d.setAttribute("role", "dialog"); d.setAttribute("aria-live", "polite"); d.setAttribute("aria-label", "Cookie consent");
-    d.innerHTML = '<p>We use the Meta pixel (cookies) to measure our ads on Facebook and Instagram. It only loads if you accept. <a href="/privacy.html#cookies">Privacy policy</a></p>'
-      + '<div class="pdc-acts"><button type="button" class="pdc-sim">Accept</button><button type="button" class="pdc-nao">Decline</button></div>';
+    /* Same banner, in Portuguese on pages with <html lang="pt-…"> (the /pt/ landing page, 2026-11-30). */
+    var pt = /^pt\b/i.test(document.documentElement.lang || "");
+    var T = pt
+      ? { rotulo: "Consentimento de cookies", texto: "Usamos o pixel da Meta (cookies) para medir os nossos anúncios no Facebook e no Instagram. Só é carregado se aceitar.", politica: "Política de privacidade (EN)", sim: "Aceitar", nao: "Recusar" }
+      : { rotulo: "Cookie consent", texto: "We use the Meta pixel (cookies) to measure our ads on Facebook and Instagram. It only loads if you accept.", politica: "Privacy policy", sim: "Accept", nao: "Decline" };
+    d.id = "pdCookies"; d.setAttribute("role", "dialog"); d.setAttribute("aria-live", "polite"); d.setAttribute("aria-label", T.rotulo);
+    d.innerHTML = '<p>' + T.texto + ' <a href="/privacy.html#cookies">' + T.politica + '</a></p>'
+      + '<div class="pdc-acts"><button type="button" class="pdc-sim">' + T.sim + '</button><button type="button" class="pdc-nao">' + T.nao + '</button></div>';
     d.querySelector(".pdc-sim").addEventListener("click", function(){ gravar(KEY, "granted"); d.remove(); if (carregado && window.fbq) window.fbq("consent", "grant"); carregar(); });
     d.querySelector(".pdc-nao").addEventListener("click", function(){ gravar(KEY, "denied"); fila = []; leadPedido = false; d.remove(); if (carregado && window.fbq) window.fbq("consent", "revoke"); });
     document.body.appendChild(d);
