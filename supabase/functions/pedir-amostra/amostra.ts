@@ -3,7 +3,8 @@
 // only by its product type: never the store name, the collection title, the store link, the kit ZIP or its photos.
 // The numbers are those of 12 November: nothing says the ads are still running today.
 // To change the sample, change AMOSTRA (and keep the same rule: product type and numbers only).
-// 2026-11-30: the Launch Kit is reference photos, a creative prompt and the report (no video prompt); the footer says
+// 2026-11-30: the Launch Kit is reference photos, a creative prompt, a video prompt ("2 - Video prompt.txt") and the
+// report; the footer says
 // a few more e-mails may follow and carries the unsubscribe link (pedir-amostra marks leads.unsubscribed_em).
 import { esc, molde, type Mensagem } from "../_shared/email.ts";
 
@@ -27,7 +28,7 @@ const LINHAS: [string, keyof typeof AMOSTRA][] = [
 ];
 
 export const RODAPE = "We'll send you a few more e-mails about ProvenDrop. Unsubscribe anytime.";
-const KIT = "Members get collections like this every morning at 09:00, with the store link and the Launch Kit (reference photos, a creative prompt and the report) for each one.";
+const KIT = "Members get collections like this every morning at 09:00, with the store link and the Launch Kit (reference photos, a creative prompt, a video prompt and the report) for each one.";
 
 /** Subject, HTML and text of the sample e-mail. `planos`: the plans on the home page; `cancelar`: the unsubscribe page. */
 export function moldeAmostra(planos: string, cancelar: string): Omit<Mensagem, "to"> {
