@@ -3,7 +3,7 @@ import { assert, assertEquals } from "jsr:@std/assert@1";
 import { AMOSTRA, moldeAmostra, moldeAmostraPt, RODAPE } from "./amostra.ts";
 
 const PLANOS = "https://provendrop.com/?utm_source=sample_email#plans";
-const CANCELAR = "https://provendrop.com/unsubscribe.html?t=0b0c4c1e-1f53-4a39-9d55-2b1d7b4c6a11";
+const CANCELAR = "https://provendrop.com/unsubscribe.html?t=00000000-0000-4000-8000-000000000000";
 
 Deno.test("sample e-mail: product type and numbers, never a store, a link to a store or the kit", () => {
   const m = moldeAmostra(PLANOS, CANCELAR);
@@ -32,7 +32,7 @@ Deno.test("sample e-mail: 2026-11-30 wording (kit with the video prompt, no 'sti
 
 Deno.test("sample e-mail in PT-PT (origem pt): same collection, 'tu', video prompt in the kit, Portuguese unsubscribe", () => {
   const planos = "https://provendrop.com/pt/?utm_source=sample_email#plans";
-  const cancelar = "https://provendrop.com/unsubscribe.html?l=pt&t=0b0c4c1e-1f53-4a39-9d55-2b1d7b4c6a11";
+  const cancelar = "https://provendrop.com/unsubscribe.html?l=pt&t=00000000-0000-4000-8000-000000000000";
   const m = moldeAmostraPt(planos, cancelar);
   assertEquals(m.subject, "A tua coleção de exemplo da ProvenDrop");
   assert(m.html.startsWith('<!doctype html><html lang="pt-PT">'));
