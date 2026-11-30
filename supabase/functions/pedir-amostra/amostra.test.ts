@@ -18,12 +18,12 @@ Deno.test("sample e-mail: product type and numbers, never a store, a link to a s
   assert(Object.values(AMOSTRA).every((v) => !/https?:|www\./.test(v)));
 });
 
-Deno.test("sample e-mail: 2026-11-30 wording (no video prompt, no 'still running', unsubscribe footer)", () => {
+Deno.test("sample e-mail: 2026-11-30 wording (kit with the video prompt, no 'still running', unsubscribe footer)", () => {
   const m = moldeAmostra(PLANOS, CANCELAR);
   for (const parte of [m.html, m.text]) {
-    assert(!/video prompt/i.test(parte) && !/still running/i.test(parte) && !/no newsletter|only e-mail/i.test(parte));
+    assert(!/still running/i.test(parte) && !/no newsletter|only e-mail/i.test(parte));
     assert(parte.includes("Approved on 12 Nov"));
-    assert(/reference photos, a creative prompt and the report/.test(parte));
+    assert(/reference photos, a creative prompt, a video prompt and the report/.test(parte));
     assert(parte.includes("We&#39;ll send you a few more e-mails about ProvenDrop. Unsubscribe anytime.") || parte.includes(RODAPE));
   }
   assert(m.text.includes(`Unsubscribe: ${CANCELAR}`));
