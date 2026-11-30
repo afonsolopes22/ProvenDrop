@@ -442,7 +442,7 @@
           if(!res||res.ok!==true){ btn.disabled=false; diz("Não conseguimos guardar o teu e-mail. Confirma-o e tenta outra vez.",true); return; }
           f.classList.add("is-done"); inp.disabled=true;
           /* "agora": sent now; "antes": this e-mail already got it; "depois": saved, sent by hand within 24 hours */
-          diz(res.enviado==="agora" ? "Feito! A coleção de exemplo está a caminho de "+email+". Se não a vires dentro de alguns minutos, vê a pasta de spam. O e-mail vem em inglês."
+          diz(res.enviado==="agora" ? "Feito! A coleção de exemplo está a caminho de "+email+". Se não a vires dentro de alguns minutos, vê a pasta de spam."
             : res.enviado==="antes" ? "Já enviámos a coleção de exemplo para "+email+". Se não a encontrares, vê a pasta de spam."
             : "Obrigado! Enviamos a coleção de exemplo para "+email+" nas próximas 24 horas. Vê também a pasta de spam.");
           window.pdPixel&&window.pdPixel.lead();
