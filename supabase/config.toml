@@ -36,3 +36,7 @@ verify_jwt = false
 # Chamada pelo browser (index.html) sem sessão: grava o e-mail (guardar_lead) e envia a amostra grátis, uma vez por e-mail.
 [functions.pedir-amostra]
 verify_jwt = false
+
+# Chamada pelo pg_cron (0023) com x-cron-secret: os e-mails dos dias 2, 4 e 7 para quem pediu a amostra.
+[functions.sequencia-leads]
+verify_jwt = false
