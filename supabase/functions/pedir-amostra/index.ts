@@ -27,7 +27,7 @@ import { createClient } from "npm:@supabase/supabase-js@2.49.1";
 import { enviarEmail } from "../_shared/email.ts";
 import { alertar } from "../_shared/alerta.ts";
 import { idEmail, semSegredos } from "../_shared/log.ts";
-import { moldeAmostra } from "./amostra.ts";
+import { moldeAmostra, moldeAmostraPt } from "./amostra.ts";
 
 const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
   auth: { persistSession: false },
@@ -35,6 +35,7 @@ const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE
 const APP_URL = Deno.env.get("APP_URL") ?? "https://provendrop.com/app.html";
 const SITE = new URL(APP_URL).origin;
 const PLANOS = `${SITE}/?utm_source=sample_email&utm_medium=email&utm_campaign=amostra#plans`;
+const PLANOS_PT = `${SITE}/pt/?utm_source=sample_email&utm_medium=email&utm_campaign=amostra_pt#plans`;
 const ENVIOS_HORA = 60;
 const EMAIL = /^[a-z0-9._%+-]+@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/;
 const UTM = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term"] as const;
@@ -111,7 +112,8 @@ Deno.serve(async (req) => {
   try {
     const token = String(c.data[0].token_cancelar);
     await enviarEmail({
-      to: email, ...moldeAmostra(PLANOS, `${SITE}/unsubscribe.html?t=${token}`),
+      // the e-mail follows the page the request came from: /pt/ (origem "pt") gets it in PT-PT
+      to: email, ...(b.origem === "pt" ? moldeAmostraPt(PLANOS_PT, `${SITE}/unsubscribe.html?l=pt&t=${token}`) : moldeAmostra(PLANOS, `${SITE}/unsubscribe.html?t=${token}`)),
       headers: { "List-Unsubscribe": `<${FUNCAO}?cancelar=${token}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" },
     });
     console.log(`amostra enviada ${quem}`);

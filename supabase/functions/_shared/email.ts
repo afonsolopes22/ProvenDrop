@@ -69,9 +69,9 @@ export function botaoHtml(botao: { texto: string; url: string }, margem = "28px 
   return `<p style="margin:${margem}"><a href="${esc(botao.url)}" style="display:inline-block;background:#12301F;color:#D4F57A;text-decoration:none;font-weight:600;padding:12px 20px;border-radius:8px">${esc(botao.texto)}</a></p>`;
 }
 
-export function molde(titulo: string, corpoHtml: string, botao?: { texto: string; url: string }, rodape?: string): string {
+export function molde(titulo: string, corpoHtml: string, botao?: { texto: string; url: string }, rodape?: string, lingua = "en"): string {
   const b = botao ? botaoHtml(botao) : "";
-  return `<!doctype html><html lang="en"><body style="margin:0;background:#F4F7F6;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#0E1A17">
+  return `<!doctype html><html lang="${esc(lingua)}"><body style="margin:0;background:#F4F7F6;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#0E1A17">
 <div style="max-width:560px;margin:0 auto;padding:32px 20px">
   <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 24px"><tr>
     <td style="padding:0 10px 0 0;vertical-align:middle"><img src="${esc(baseSite())}apple-touch-icon.png" width="36" height="36" alt="" style="display:block;border:0;border-radius:9px"></td>
