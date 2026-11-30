@@ -9,6 +9,7 @@ The draft starts with a short header, then the text in Markdown:
     description: One or two sentences. Shown in Google, on social cards and in the blog list.
     date: 2026-11-29          (optional; default today)
     slug: validate-a-product  (optional; default made from the file name)
+    sample: yes               (optional; adds the free sample form at the end of the article)
     ---
     The article text in Markdown...
 
@@ -119,11 +120,25 @@ def inline(t):
 def markdown(texto):
     linhas = texto.replace("\r\n", "\n").split("\n")
     out, i, n = [], 0, len(linhas)
-    bloco = re.compile(r"^(#{1,6}\s|```|>|\s*([-*+]|\d+[.)])\s+|(\*\s*){3,}$|(-\s*){3,}$|(_\s*){3,}$)")
+    bloco = re.compile(r"^(#{1,6}\s|```|>|\||\s*([-*+]|\d+[.)])\s+|(\*\s*){3,}$|(-\s*){3,}$|(_\s*){3,}$)")
     while i < n:
         l = linhas[i]
         if not l.strip():
             i += 1
+            continue
+        # table: a "| a | b |" header, a "|---|---|" line, then rows (2026-11-30, comparison articles)
+        if l.lstrip().startswith("|") and i + 1 < n and re.match(r"^\s*\|?\s*:?-{3,}", linhas[i + 1]):
+            celulas = lambda t: [c.strip() for c in t.strip().strip("|").split("|")]
+            cab = celulas(l)
+            i += 2
+            linhas_t = []
+            while i < n and linhas[i].lstrip().startswith("|"):
+                linhas_t.append(celulas(linhas[i]))
+                i += 1
+            th = "".join('<th scope="col">%s</th>' % inline(c) for c in cab)
+            tr = "\n".join("<tr>%s</tr>" % "".join(
+                ('<th scope="row">%s</th>' if j == 0 else "<td>%s</td>") % inline(c) for j, c in enumerate(r)) for r in linhas_t)
+            out.append('<div class="art-table"><table>\n<thead><tr>%s</tr></thead>\n<tbody>\n%s\n</tbody>\n</table></div>' % (th, tr))
             continue
         if l.startswith("```"):
             i += 1
@@ -267,6 +282,9 @@ def main():
         "DATE_ISO": d.isoformat(), "MODIFIED_ISO": modificado, "DATE_LABEL": data_legivel(d),
         "MINUTES": str(minutos(corpo)), "BODY": markdown(corpo),
         "JSON_LD": json.dumps(ld, ensure_ascii=False).replace("<", "\\u003c"),
+        # "sample: yes" in the header: the free sample form (blog/_amostra.html) at the end of the article
+        "AMOSTRA": ler(os.path.join(RAIZ, "blog", "_amostra.html")).replace("{{SLUG}}", slug)
+                   if meta.get("sample", "").strip().lower() in ("yes", "sim", "true", "1") else "",
     }
     modelo = ler(os.path.join(RAIZ, "blog", "_modelo.html"))
     modelo = re.sub(r"<!-- Article template\..*?-->\n", "", modelo, flags=re.S)

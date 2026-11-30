@@ -1,0 +1,15 @@
+<!-- Free sample form at the end of a blog article ("sample: yes" in the draft header; inserted by scripts/novo_artigo.py).
+     Same form and behaviour as the home page: Edge Function pedir-amostra, the Meta Lead event once per browser after the
+     e-mail is saved. Script: /blog/amostra.js (the article slug goes in data-artigo, for the campaign tags). -->
+<section class="art-sample" aria-labelledby="amostraH">
+<h2 id="amostraH">See a sample before you decide</h2>
+<p>Get one collection from a past list, with the data behind it, free, by e-mail.</p>
+<form class="leadf" data-formulario="blog" novalidate>
+<label class="leadf-l" for="leadEmailBlog">Get a free sample collection by e-mail</label>
+<div class="leadf-row"><input class="leadf-in" type="email" id="leadEmailBlog" name="email" autocomplete="email" inputmode="email" placeholder="you@example.com" required><button class="btn btn-buy leadf-btn" type="submit">Get the free sample</button></div>
+<input class="leadf-hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+<p class="leadf-msg" role="status" aria-live="polite"></p>
+<p class="leadf-note">You get the sample and a few more e-mails about ProvenDrop. Unsubscribe anytime. <a href="/privacy.html#leads">Privacy</a></p>
+</form>
+</section>
+<script src="/blog/amostra.js" data-artigo="{{SLUG}}" defer></script>
