@@ -433,3 +433,10 @@ a:hover{color:#0A1C12}
  .leadf-btn{padding:12px 12px;font-size:12px}
 }
 .hero-price{margin:-8px 0 0;font-size:14px;color:#2C4A36;font-weight:500}
+/* Phone: fixed "See plans" button at the bottom of the screen (under the cookie banner while it is open) */
+.mobcta{display:none}
+@media (max-width:640px){
+ .mobcta{display:flex;justify-content:center;position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:40;padding:14px 18px;font-size:14px;transform:translateY(160%);transition:transform .25s ease;visibility:hidden}
+ .mobcta.is-on{transform:none;visibility:visible}
+}
+@media (max-width:640px) and (prefers-reduced-motion:reduce){ .mobcta{transition:none} }
