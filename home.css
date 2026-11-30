@@ -444,3 +444,17 @@ a:hover{color:#0A1C12}
 @media (max-width:640px) and (prefers-reduced-motion:reduce){ .mobcta{transition:none} }
 /* Platform card: the daily price under the first-month price (2026-11-30) */
 .plan-day{margin:-6px 0 0;font-size:14px;color:#1F6B42;font-weight:600}
+/* Pricing: which plan is mine, the plan facts, the terms next to the price, the refund next to the button (2026-11-30) */
+.plans-choose{margin:-18px 0 0;font-size:17px;line-height:1.5;color:#2C4A36}
+.plans-choose b{color:#0A1C12}
+.plan-facts{margin:-6px 0 0;display:grid;gap:6px;font-size:14px;line-height:1.45}
+.plan-facts div{display:grid;grid-template-columns:96px minmax(0,1fr);gap:10px}
+.plan-facts dt{font-family:"Geist Mono",ui-monospace,monospace;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#48604F;padding-top:2px}
+.plan-facts dd{margin:0;font-weight:600;color:#0A1C12}
+.plan-facts-d dt{color:#BFD7C4}
+.plan-facts-d dd{color:#F1F7EE}
+.plan-terms{margin:-6px 0 0;font-size:14px;line-height:1.5;color:#2C4A36}
+.plan-terms b{color:#0A1C12}
+.plan-safe{margin:-6px 0 0;font-size:13px;line-height:1.5;color:#48604F;text-align:center}
+.plan-safe b{color:#2C4A36}
+.plan-safe a,.plans-note a{color:#12301F;font-weight:600;text-decoration:underline;text-underline-offset:3px}
