@@ -8,6 +8,12 @@
 // Answer: { ok: true, enviado: "agora" | "antes" | "depois" } or { ok: false } (e-mail not saved).
 // The page sends the Meta Lead event only when ok is true.
 //
+// Unsubscribe (migration 0021): the sample e-mail links to provendrop.com/unsubscribe.html?t=<token_cancelar> and
+// carries List-Unsubscribe / List-Unsubscribe-Post (one click in Gmail) pointing here with ?cancelar=<token>.
+//   POST ?cancelar=<token>  or  POST { cancelar: "<token>" }  → leads.unsubscribed_em = now() (kept if already set);
+//   answer { ok: true } (also for an unknown token: nothing to reveal), { ok: false } for a malformed one.
+// The page asks for a click first: link scanners in mail servers open links, they do not press buttons.
+//
 // Abuse guard (anyone can call it): one sample per e-mail, ever; at most ENVIOS_HORA samples per hour from the
 // whole site (the rest are saved and wait for a manual send); guardar_lead caps new e-mails at 200 per hour.
 // Logs never carry the e-mail (only "u:<hash>").
@@ -31,6 +37,8 @@ const PLANOS = `${SITE}/?utm_source=sample_email&utm_medium=email&utm_campaign=a
 const ENVIOS_HORA = 60;
 const EMAIL = /^[a-z0-9._%+-]+@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/;
 const UTM = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term"] as const;
+const FUNCAO = `${Deno.env.get("SUPABASE_URL")}/functions/v1/pedir-amostra`;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** CORS: only the site (APP_URL origin) and localhost (tests), like corrigir-email. */
 function cors(req: Request): Record<string, string> {
@@ -52,8 +60,19 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors(req) });
   if (req.method !== "POST") return json(req, { ok: false }, 405);
 
-  let b: Record<string, unknown>;
-  try { b = await req.json(); } catch { return json(req, { ok: false }, 400); }
+  // unsubscribe: from the page (JSON body) or from the mail client's one-click POST (token in the address)
+  const tokenUrl = new URL(req.url).searchParams.get("cancelar");
+  let b: Record<string, unknown> = {};
+  if (!tokenUrl) { try { b = await req.json(); } catch { return json(req, { ok: false }, 400); } }
+  if (tokenUrl !== null || "cancelar" in b) {
+    const token = String(tokenUrl ?? b.cancelar ?? "").trim();
+    if (!UUID.test(token)) return json(req, { ok: false }, 400);
+    const u = await admin.from("leads").update({ unsubscribed_em: new Date().toISOString() }).eq("token_cancelar", token).is("unsubscribed_em", null).select("id");
+    if (u.error) { console.error(`cancelar: ${semSegredos(u.error.message)}`); return json(req, { ok: false }, 500); }
+    console.log(`cancelado: ${u.data?.length ? "sim" : "já estava ou token desconhecido"}`);
+    return json(req, { ok: true });
+  }
+
   const email = String(b.email ?? "").trim().toLowerCase();
   if (email.length > 254 || !EMAIL.test(email)) return json(req, { ok: false }, 400);
   const quem = await idEmail(email);
@@ -82,12 +101,16 @@ Deno.serve(async (req) => {
 
   // claim it (two quick clicks never send two e-mails)
   const agora = new Date().toISOString();
-  const c = await admin.from("leads").update({ amostra_enviada_em: agora }).eq("email", email).is("amostra_enviada_em", null).select("id");
+  const c = await admin.from("leads").update({ amostra_enviada_em: agora }).eq("email", email).is("amostra_enviada_em", null).select("id, token_cancelar");
   if (c.error) { console.error(`reservar ${quem}: ${semSegredos(c.error.message)}`); return json(req, { ok: true, enviado: "depois" }); }
   if (!c.data?.length) return json(req, { ok: true, enviado: "antes" });
 
   try {
-    await enviarEmail({ to: email, ...moldeAmostra(PLANOS) });
+    const token = String(c.data[0].token_cancelar);
+    await enviarEmail({
+      to: email, ...moldeAmostra(PLANOS, `${SITE}/unsubscribe.html?t=${token}`),
+      headers: { "List-Unsubscribe": `<${FUNCAO}?cancelar=${token}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" },
+    });
     console.log(`amostra enviada ${quem}`);
     return json(req, { ok: true, enviado: "agora" });
   } catch (e) {
