@@ -1,7 +1,8 @@
-// Free sample by e-mail, called by the home page forms (index.html) without a session (2026-11-30).
+// Free sample by e-mail, called by the home page forms (index.html and pt/index.html) without a session (2026-11-30).
 //
-// POST { email, formulario, utm_source, utm_medium, utm_campaign, utm_content, utm_term }
-//   1. guardar_lead() (migration 0020): validates and saves the e-mail with the date and the campaign tags;
+// POST { email, formulario, origem, utm_source, utm_medium, utm_campaign, utm_content, utm_term }
+//   origem: "pt" from the Portuguese landing page (/pt/), anything else counts as "en" (migration 0022).
+//   1. guardar_lead() (migrations 0020, 0022): validates and saves the e-mail with the date, the page and the campaign tags;
 //   2. if no sample was sent to this e-mail yet, claims it (amostra_enviada_em = now(), atomically) and sends the
 //      sample e-mail through Resend (amostra.ts); if Resend fails, amostra_enviada_em goes back to null and an
 //      alert goes to ALERT_EMAIL, so it can be sent by hand (the page then says "within 24 hours").
@@ -78,7 +79,9 @@ Deno.serve(async (req) => {
   const quem = await idEmail(email);
 
   // 1. save (same function the database exposes; it normalises and validates again)
-  const params: Record<string, unknown> = { p_email: email, p_formulario: typeof b.formulario === "string" ? b.formulario : null };
+  const params: Record<string, unknown> = {
+    p_email: email, p_formulario: typeof b.formulario === "string" ? b.formulario : null, p_origem: b.origem === "pt" ? "pt" : "en",
+  };
   for (const k of UTM) params[`p_${k}`] = typeof b[k] === "string" ? String(b[k]).slice(0, 150) : null;
   const g = await admin.rpc("guardar_lead", params);
   if (g.error || g.data !== true) {
