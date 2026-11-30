@@ -30,10 +30,10 @@ Deno.test("daily cap counts today's sends (Lisbon day)", () => {
   assertEquals(enviadosHoje(ls, agora), 2);
 });
 
-const SITE = "https://provendrop.com", TOKEN = "0b0c4c1e-1f53-4a39-9d55-2b1d7b4c6a11";
+const SITE = "https://provendrop.com", UUID_FALSO = "00000000-0000-4000-8000-000000000000";
 for (const lingua of ["en", "pt"] as const) for (const dia of [2, 4, 7] as const) {
   Deno.test(`e-mail day ${dia} (${lingua}): approved copy, buttons, unsubscribe`, () => {
-    const cancelar = `${SITE}/unsubscribe.html?${lingua === "pt" ? "l=pt&" : ""}t=${TOKEN}`;
+    const cancelar = `${SITE}/unsubscribe.html?${lingua === "pt" ? "l=pt&" : ""}t=${UUID_FALSO}`;
     const m = moldeSequencia(dia, lingua, SITE, cancelar);
     assert(m.html.startsWith(`<!doctype html><html lang="${lingua === "pt" ? "pt-PT" : "en"}">`));
     const links = [...m.html.matchAll(/href="([^"]+)"/g)].map((x) => x[1].replaceAll("&amp;", "&"));
