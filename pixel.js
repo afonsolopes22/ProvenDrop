@@ -104,7 +104,7 @@
     /* Same banner, in Portuguese on pages with <html lang="pt-…"> (the /pt/ landing page, 2026-11-30). */
     var pt = /^pt\b/i.test(document.documentElement.lang || "");
     var T = pt
-      ? { rotulo: "Consentimento de cookies", texto: "Usamos o pixel da Meta (cookies) para medir os nossos anúncios no Facebook e no Instagram. Só é carregado se aceitar.", politica: "Política de privacidade (EN)", sim: "Aceitar", nao: "Recusar" }
+      ? { rotulo: "Consentimento de cookies", texto: "Usamos o pixel da Meta (cookies) para medir os nossos anúncios no Facebook e no Instagram. Só é carregado se aceitares.", politica: "Política de privacidade (EN)", sim: "Aceitar", nao: "Recusar" }
       : { rotulo: "Cookie consent", texto: "We use the Meta pixel (cookies) to measure our ads on Facebook and Instagram. It only loads if you accept.", politica: "Privacy policy", sim: "Accept", nao: "Decline" };
     d.id = "pdCookies"; d.setAttribute("role", "dialog"); d.setAttribute("aria-live", "polite"); d.setAttribute("aria-label", T.rotulo);
     d.innerHTML = '<p>' + T.texto + ' <a href="/privacy.html#cookies">' + T.politica + '</a></p>'
