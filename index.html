@@ -71,6 +71,13 @@
 <span class="eyebrow">For ecommerce store owners</span>
 <h1 class="h1">Stop guessing your next collection</h1>
 <p class="hero-lead">Every morning, ProvenDrop sends you the collections that are already running ads and growing in demand, in eight markets, with a Launch Kit ready to go.</p>
+<form class="leadf" data-formulario="hero" novalidate>
+<label class="leadf-l" for="leadEmailHero">Get a free sample collection by e-mail</label>
+<div class="leadf-row"><input class="leadf-in" type="email" id="leadEmailHero" name="email" autocomplete="email" inputmode="email" placeholder="you@example.com" required><button class="btn btn-buy leadf-btn" type="submit">Send me the sample</button></div>
+<input class="leadf-hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+<p class="leadf-msg" role="status" aria-live="polite"></p>
+<p class="leadf-note">One e-mail with a sample collection, no newsletter. <a href="privacy.html#leads">Privacy</a></p>
+</form>
 <div class="hero-cta">
 <a href="#plans" class="btn btn-buy"><span>Subscribe · €<span data-fill="price-monthly">15</span>/month</span></a>
 <a href="#how" class="btn btn-l btn-w">See how it works</a>
@@ -262,6 +269,23 @@
 </div>
 </section>
 
+<!-- free sample, repeated right before the plans (same form as in the hero; saved by guardar_lead in Supabase) -->
+<section class="sample" aria-labelledby="sampleH">
+<div class="wrap sample-in">
+<div class="sample-text">
+<h2 class="h2" id="sampleH">Not ready to subscribe yet?</h2>
+<p class="sec-lead">See what lands in your inbox first: one sample collection with its Launch Kit, free, by e-mail.</p>
+</div>
+<form class="leadf" data-formulario="antes_planos" novalidate>
+<label class="leadf-l" for="leadEmailPlanos">Get a free sample collection by e-mail</label>
+<div class="leadf-row"><input class="leadf-in" type="email" id="leadEmailPlanos" name="email" autocomplete="email" inputmode="email" placeholder="you@example.com" required><button class="btn btn-buy leadf-btn" type="submit">Send me the sample</button></div>
+<input class="leadf-hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+<p class="leadf-msg" role="status" aria-live="polite"></p>
+<p class="leadf-note">One e-mail with a sample collection, no newsletter. <a href="privacy.html#leads">Privacy</a></p>
+</form>
+</div>
+</section>
+
 <section id="plans" class="plans">
 <div class="wrap plans-in">
 <h2 class="h2 mw760">Two plans, the same collections</h2>
@@ -366,6 +390,44 @@
   if(fc && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)){
     var a=document.createElement("a"); a.href="mailto:"+mail; a.textContent=mail; fc.appendChild(a); fc.hidden=false;
   }
+})();
+</script>
+<script>
+/* Free sample forms (hero and before the plans): the e-mail and the campaign tags go to guardar_lead() in Supabase.
+   The Meta Lead event is sent only after the e-mail was saved, and only once per browser (pixel.js). */
+(function(){
+  var C=window.PROVENDROP_CONFIG||{}, url=String(C.SUPABASE_URL||"").trim(), key=String(C.SUPABASE_ANON_KEY||"").trim();
+  var CAMPOS=["utm_source","utm_medium","utm_campaign","utm_content","utm_term"], utm={};
+  /* the tags of the landing page are kept for the visit (the visitor may open the blog and come back) */
+  try{ utm=JSON.parse(sessionStorage.getItem("pd_utm")||"{}")||{}; }catch(e){ utm={}; }
+  var q=new URLSearchParams(location.search), novos={}, tem=false;
+  CAMPOS.forEach(function(k){ var v=(q.get(k)||"").trim(); if(v){ novos[k]=v.slice(0,150); tem=true; } });
+  if(tem){ utm=novos; try{ sessionStorage.setItem("pd_utm",JSON.stringify(utm)); }catch(e){} }
+  var EMAIL=/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+  document.querySelectorAll(".leadf").forEach(function(f){
+    var inp=f.querySelector(".leadf-in"), btn=f.querySelector(".leadf-btn"), msg=f.querySelector(".leadf-msg"), hp=f.querySelector(".leadf-hp");
+    var diz=function(t,erro){ msg.textContent=t; msg.classList.toggle("is-err",!!erro); };
+    f.addEventListener("submit",function(e){
+      e.preventDefault();
+      var email=inp.value.trim().toLowerCase();
+      if(!EMAIL.test(email)){ diz("Enter a valid e-mail address.",true); inp.focus(); return; }
+      if(hp.value){ diz("Thanks! Check your inbox."); return; }          /* bots fill the hidden field: nothing is saved */
+      if(!url||!key){ diz("This form is not available right now. Please try again later.",true); return; }
+      btn.disabled=true; diz("Sending…");
+      var corpo={p_email:email,p_formulario:f.getAttribute("data-formulario")};
+      CAMPOS.forEach(function(k){ corpo["p_"+k]=utm[k]||null; });
+      fetch(url+"/rest/v1/rpc/guardar_lead",{method:"POST",headers:{"Content-Type":"application/json",apikey:key,Authorization:"Bearer "+key},body:JSON.stringify(corpo)})
+        .then(function(r){ return r.ok?r.json():false; })
+        .then(function(ok){
+          if(ok!==true){ btn.disabled=false; diz("We couldn’t save your e-mail. Please check it and try again.",true); return; }
+          f.classList.add("is-done"); inp.disabled=true;
+          diz("Thanks! We’ll e-mail your sample collection to "+email+" within 24 hours. Check the spam folder too.");
+          window.pdPixel&&window.pdPixel.lead();
+          window.pdTrack&&window.pdTrack("amostra_pedida",{formulario:f.getAttribute("data-formulario")});
+        })
+        .catch(function(){ btn.disabled=false; diz("We couldn’t save your e-mail right now. Please try again in a minute.",true); });
+    });
+  });
 })();
 </script>
 <script>

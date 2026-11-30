@@ -174,7 +174,6 @@
     const email = $("#email").value.trim().toLowerCase(), m = $("#msgLogin"), b = $("#btnLogin");
     if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return msg(m, "Enter a valid e-mail address.", "erro");
     b.disabled = true; msg(m, "Sending…");
-    window.pdPixel?.lead();   // Meta Pixel, only with consent; never the e-mail (pixel.js)
     /* A pending /c/<id> rides along in the redirect so the magic link comes back to that collection. */
     const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + "/app.html" + (cPedido ? "?c=" + cPedido : (tabPedida && tabPedida !== "hoje" ? "?tab=" + ROTAS[tabPedida].slice(1) : "")), shouldCreateUser: false } });
     b.disabled = false;
