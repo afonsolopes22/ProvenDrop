@@ -1,6 +1,6 @@
 # E-mails para quem pede a amostra e não subscreve (dias 2, 4 e 7)
 
-Rascunho para aprovação (2026-11-30). **Ainda não há função, agendamento nem migração**: só os textos.
+Textos aprovados a 2026-11-30, com duas mudanças: "1–2 days" no dia 2 e a frase do cancelamento do dia 7 confirmada nos termos e na área de membros. Enviados pela função `sequencia-leads` (ver o fim).
 O e-mail do dia 0 é a amostra que já existe (função `pedir-amostra`).
 
 ## Resumo da sequência
@@ -18,18 +18,20 @@ O e-mail do dia 0 é a amostra que já existe (função `pedir-amostra`).
 
 **De onde vêm os factos** (nada inventado): o kit e os passos vêm das páginas de boas-vindas (`bem-vindo.html`) e do FAQ. Os tempos vêm da secção "Hours of product research" da homepage, que os apresenta como "a typical estimate for one niche". O preço vem do cartão Platform. Não há números de clientes, testemunhos nem resultados de vendas.
 
-**Para confirmares:** a homepage diz "From the list to a live campaign in a day", mas as páginas de boas-vindas dizem "Launch a collection in 1–2 days". No e-mail do dia 2 usei "in a day / num dia", como na homepage. Se preferires "1–2 days", troco.
+**Prazo do dia 2:** "1–2 days" / "1–2 dias", como nas páginas de boas-vindas ("Launch a collection in 1–2 days").
+
+**Cancelamento (dia 7), confirmado nos termos (secção 4) e na área de membros:** a subscrição é mensal e não tem período mínimo. Cancela-se a qualquer momento em "Manage subscription" (o portal da Stripe, com link na área de membros). Quem cancela mantém o acesso até ao fim do período já pago.
 
 ---
 
-## Dia 2: o Launch Kit (da coleção ao anúncio num dia)
+## Dia 2: o Launch Kit (da coleção ao anúncio em 1–2 dias)
 
 ### EN
 
-**Subject:** From collection to live ad in a day
+**Subject:** From collection to live ad in 1–2 days
 **Preview:** What's inside every Launch Kit, and the order to use it in.
 
-> Your sample collection showed you what to sell. Members also get a Launch Kit with every collection, so the next step takes a day, not a week.
+> Your sample collection showed you what to sell. Members also get a Launch Kit with every collection, so the next step takes 1–2 days, not weeks.
 >
 > **What's in the kit**
 > - **Reference photos** of the products (folder *1 - Creatives*), to find the same items with your supplier.
@@ -49,10 +51,10 @@ O e-mail do dia 0 é a amostra que já existe (função `pedir-amostra`).
 
 ### PT-PT (tu)
 
-**Assunto:** Da coleção ao anúncio no ar, num dia
+**Assunto:** Da coleção ao anúncio no ar, em 1–2 dias
 **Pré-visualização:** O que vem em cada Launch Kit e a ordem para o usares.
 
-> A coleção de exemplo mostrou-te o que vender. Os membros recebem também um Launch Kit com cada coleção, para o passo seguinte levar um dia, não uma semana.
+> A coleção de exemplo mostrou-te o que vender. Os membros recebem também um Launch Kit com cada coleção, para o passo seguinte levar 1–2 dias, não semanas.
 >
 > **O que vem no kit**
 > - **Fotos de referência** dos produtos (pasta *1 - Creatives*), para encontrares os mesmos artigos no teu fornecedor.
@@ -137,7 +139,7 @@ O e-mail do dia 0 é a amostra que já existe (função `pedir-amostra`).
 >
 > **The price:** €40 the first month (it includes the €25 joining fee), then €15 a month. That's €0.50 a day after the first month.
 >
-> Cancel anytime from your member area. There is no minimum term. Payment is handled securely by Stripe.
+> There is no minimum term: cancel anytime from "Manage subscription" in your member area, and you keep access until the end of the month you've paid for. Payment is handled securely by Stripe.
 
 **Button:** See plans & prices → `https://provendrop.com/#plans`
 
@@ -154,7 +156,7 @@ O e-mail do dia 0 é a amostra que já existe (função `pedir-amostra`).
 >
 > **O preço:** 40 € no primeiro mês (inclui a taxa de adesão de 25 €), depois 15 € por mês. Ou seja, 0,50 € por dia depois do primeiro mês.
 >
-> Cancelas quando quiseres, na tua área de membros. Não há período mínimo. O pagamento é feito em segurança pela Stripe. A área de membros e os kits estão em inglês.
+> Não há período mínimo: cancelas quando quiseres em "Manage subscription", na tua área de membros, e manténs o acesso até ao fim do mês que já pagaste. O pagamento é feito em segurança pela Stripe. A área de membros e os kits estão em inglês.
 
 **Botão:** Ver planos e preços → `https://provendrop.com/pt/#plans`
 
@@ -171,9 +173,7 @@ Os links dos botões levam `utm_source=sample_email&utm_medium=email&utm_campaig
 
 ---
 
-## Como vai funcionar (só depois de aprovares os textos)
-
-Isto ainda não está feito. É o plano para a fase seguinte.
+## Como funciona
 
 - **Migração:** uma coluna por e-mail em `leads` (`seq_dia2_em`, `seq_dia4_em`, `seq_dia7_em`), para cada um sair no máximo uma vez.
 - **Função agendada** (`sequencia-leads`), corrida uma vez por dia pelo `pg_cron`, às **11:00 de Lisboa**, depois do e-mail diário das 09:00. Escolhe quem:
