@@ -211,31 +211,38 @@
           <div><h1 class="text-[clamp(28px,3.4vw,40px)] font-semibold leading-[1.05] tracking-[-0.035em] text-ink">Preferences</h1><p class="mt-1 max-w-[64ch] text-[14px] text-ink-2">Your niches (optional) — collections in these niches appear first. All other collections stay visible, and each one shows the best market to launch in.</p></div>
           <!-- "Countries you sell in" removed 2026-11-08: ProvenDrop searches every market and each collection shows its strongest one.
                The subscritores.paises column stays in the database but is no longer shown or used. -->
-          <form class="card mt-6 max-w-[760px] p-5 md:p-7" id="formPrefs">
-            <h3 class="text-[13px] font-bold text-ink">Your niches (optional)</h3>
-            <div class="mt-2.5 grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-2" id="prefNichos"></div>
-            <button class="btn btn-go mt-6" type="submit">Save preferences</button>
-            <div class="msg" id="msgPrefs" hidden></div>
-          </form>
+          <!-- Niche cards (app.js renderPrefsForm): tapping one saves at once. Example images, not real collections. -->
+          <div class="mt-5" id="formPrefs">
+            <div class="pn-grid" id="prefNichos"></div>
+            <p class="pn-msg" id="msgPrefs" role="status" aria-live="polite" hidden></p>
+            <p class="mt-3 text-[13px] text-ink-3">Example images. A change is saved as soon as you choose a niche.</p>
+          </div>
         </div>
 
         <div id="tConta" role="tabpanel" hidden>
           <div><h1 class="text-[clamp(28px,3.4vw,40px)] font-semibold leading-[1.05] tracking-[-0.035em] text-ink">Subscription</h1><p class="mt-1 text-[14px] text-ink-2">No minimum term: cancel whenever you want.</p></div>
-          <div class="mt-6 max-w-[760px]">
-            <dl class="grid gap-3 sm:grid-cols-3">
-              <div class="card px-5 py-4"><dt class="font-mono text-[11px] font-medium uppercase tracking-[0.06em] text-ink-2">E-mail</dt><dd class="mt-1 truncate text-[15px] font-bold text-ink" id="contaEmail"></dd></div>
-              <div class="card px-5 py-4"><dt class="font-mono text-[11px] font-medium uppercase tracking-[0.06em] text-ink-2">Status</dt><dd class="mt-1 text-[15px] font-bold text-ink" id="contaEstado"></dd></div>
-              <div class="card px-5 py-4"><dt class="font-mono text-[11px] font-medium uppercase tracking-[0.06em] text-ink-2">Member since</dt><dd class="mt-1 text-[15px] font-bold text-ink" id="contaDesde"></dd></div>
-            </dl>
-            <div class="card mt-3 p-5 md:p-6">
-              <p class="mb-4 text-[14px] font-semibold text-ink" id="contaPlano"></p>
-              <div class="flex flex-wrap gap-2.5">
-                <a class="btn btn-go" id="contaPortal" href="#" target="_blank" rel="noopener" hidden>Manage subscription</a>
-                <button class="btn btn-line" type="button" id="btnGuia">See the 1-minute guide</button>
+          <!-- Plan card and summary (app.js renderConta). The date line shows only what is known: next payment, access end or trial end. -->
+          <div class="sb-grid mt-5">
+            <section class="sb-plan" id="contaCartao" aria-label="Your plan">
+              <span class="cp-live" id="contaEstado"></span>
+              <p class="sb-nome" id="contaPlano"></p>
+              <p class="sb-desc" id="contaEntrega"></p>
+              <p class="sb-preco">€<span data-preco-mes>15</span><small>/month</small></p>
+              <p class="sb-linha font-semibold !text-white" id="contaData" hidden></p>
+              <p class="sb-linha" id="contaDesdeL">Member since <span id="contaDesde"></span></p>
+              <p class="sb-linha !mt-1 truncate" id="contaEmail"></p>
+            </section>
+            <div class="sb-lado">
+              <div class="cp-card sb-fact" id="contaRecebidas" hidden><span class="cp-ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="7" height="7" rx="2"/><rect x="14" y="4" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg></span><p><b id="contaRecebidasN"></b><span id="contaRecebidasT">collections received since you joined</span></p></div>
+              <div class="cp-card cp-sec">
+                <div class="flex flex-wrap gap-2.5">
+                  <a class="btn btn-go" id="contaPortal" href="#" target="_blank" rel="noopener" hidden>Manage subscription</a>
+                  <button class="btn btn-line" type="button" id="btnGuia">See the 1-minute guide</button>
+                </div>
+                <p class="mt-3 text-[13px] leading-relaxed text-ink-2" id="contaNota"></p>
+                <!-- Click plan only (app.js renderConta). -->
+                <p class="mt-2 text-[13px] leading-relaxed text-ink-2" id="contaClick" hidden>The WhatsApp group is managed by Click. Your access ends when you cancel.</p>
               </div>
-              <p class="mt-4 text-[13px] leading-relaxed text-ink-2" id="contaNota"></p>
-              <!-- Click plan only (app.js renderConta). -->
-              <p class="mt-2 text-[13px] leading-relaxed text-ink-2" id="contaClick" hidden>The WhatsApp group is managed by Click. Your access ends when you cancel.</p>
             </div>
           </div>
         </div>

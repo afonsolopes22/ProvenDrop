@@ -290,6 +290,8 @@ async function sincronizarSubscricao(subId: string, origemHint: Origem | null, n
   const up = await admin.from("subscricoes").upsert({
     stripe_subscription_id: sub.id, stripe_customer_id: customer, email, origem, estado,
     cancel_at: cancelAt, em_atraso_desde: emAtrasoDesde, teste_fim: testeFim,
+    // 2026-12-01 (0025): fim do período pago atual = dia do próximo pagamento ("Next payment on" na Subscription)
+    periodo_fim: fim ? new Date(fim * 1000).toISOString() : null,
   }, { onConflict: "stripe_subscription_id" });
   if (up.error) throw up.error;
 
