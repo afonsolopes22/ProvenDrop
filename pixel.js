@@ -120,6 +120,9 @@
   var c = ler(KEY);
   if (c === "granted") carregar();
   else if (c !== "denied") {
-    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", banner); else banner();
+    /* Speed (2026-12-01): the banner is added right after the first frame of the page is painted, in its own task,
+       so building it never delays the first screen on a phone. */
+    var depoisDoPrimeiroEcra = function(){ if (window.requestAnimationFrame) requestAnimationFrame(function(){ setTimeout(banner, 0); }); else setTimeout(banner, 0); };
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", depoisDoPrimeiroEcra); else depoisDoPrimeiroEcra();
   }
 })();
