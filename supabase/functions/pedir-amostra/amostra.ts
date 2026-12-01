@@ -31,13 +31,16 @@ const EXCERTO = "Create premium, photorealistic advertising creatives for [YOUR 
 export const RODAPE = "We'll send you a few more e-mails about ProvenDrop. Unsubscribe anytime.";
 export const RODAPE_PT = "Vamos enviar-te mais alguns e-mails sobre a ProvenDrop. Podes cancelar quando quiseres.";
 
+/** The lowest monthly price of the plans. Must match PRICE_MONTHLY in config.js (amostra.test.ts checks it). */
+export const PRECO_MES = "15";
+
 type Textos = {
   lingua: string; assunto: string; titulo: string; intro: string; notaL: string; nota: string;
   kpis: [string, string][]; tabela: [string, string][];
   anunciosT: string; anunciosHtml: string; anunciosTxt: string; anunciosFonte: string;
   porqueT: string; porque: string[];
   kitT: string; kitSub: string; kit: [string, string][]; incluido: string; excertoT: string; cadeado: string;
-  botao: string; prova: string; extra?: string; rodape: string; cancelar: string;
+  botao: string; preco: string; prova: string; extra?: string; rodape: string; cancelar: string;
 };
 
 const EN: Textos = {
@@ -46,7 +49,7 @@ const EN: Textos = {
   intro: "One collection from a past ProvenDrop list (12 November 2026), with the data our members saw that morning. We left out the store's name and link.",
   notaL: "ProvenDrop score", nota: "7.51 / 10",
   kpis: [["8", "Meta ads"], ["14", "days live"], ["334k", "EU reach"], ["6/6", "markets"]],
-  tabela: [["Niche", "Men's fashion"], ["Best market", "Spain · 8.1"]],
+  tabela: [["Niche", "Men's fashion"]],
   anunciosT: "The ads that proved it",
   anunciosHtml: `<b style="color:#D6F576">8 Meta ads</b> were running for this collection in Spain on 12 November, the oldest for <b style="color:#D6F576">14 days</b>.`,
   anunciosTxt: "8 Meta ads were running for this collection in Spain on 12 November, the oldest for 14 days.",
@@ -56,7 +59,7 @@ const EN: Textos = {
   kitT: "What members got with it", kitSub: "The Launch Kit of this collection:",
   kit: [["8 reference photos", "the products of the collection"], ["Creative prompt", "tailored to the collection"], ["Video prompt", "for your video AI"], ["Collection report", "scores, ads and demand"]],
   incluido: "Included", excertoT: "From the creative prompt of this collection", cadeado: "Members see the store link.",
-  botao: "Get today's collections", prova: "New collections every morning at 09:00.",
+  botao: "Get today's collections", preco: `Plans from €${PRECO_MES}/month · cancel anytime`, prova: "New collections every morning at 09:00.",
   rodape: RODAPE, cancelar: "Unsubscribe",
 };
 
@@ -66,7 +69,7 @@ const PT: Textos = {
   intro: "Uma coleção de uma lista anterior da ProvenDrop (12 de novembro de 2026), com os dados que os membros viram nessa manhã. Tirámos o nome e o link da loja.",
   notaL: "Nota ProvenDrop", nota: "7,51 / 10",
   kpis: [["8", "anúncios Meta"], ["14", "dias no ar"], ["334 mil", "alcance na UE"], ["6/6", "mercados"]],
-  tabela: [["Nicho", "Moda masculina"], ["Melhor mercado", "Espanha · 8,1"]],
+  tabela: [["Nicho", "Moda masculina"]],
   anunciosT: "Os anúncios que o provaram",
   anunciosHtml: `A 12 de novembro esta coleção tinha <b style="color:#D6F576">8 anúncios na Meta</b> a correr em Espanha, o mais antigo há <b style="color:#D6F576">14 dias</b>.`,
   anunciosTxt: "A 12 de novembro esta coleção tinha 8 anúncios na Meta a correr em Espanha, o mais antigo há 14 dias.",
@@ -76,7 +79,7 @@ const PT: Textos = {
   kitT: "O que os membros receberam com ela", kitSub: "O Launch Kit desta coleção:",
   kit: [["8 fotos de referência", "os produtos da coleção"], ["Prompt para criativos", "feito para a coleção"], ["Prompt de vídeo", "para a tua IA de vídeo"], ["Relatório da coleção", "notas, anúncios e procura"]],
   incluido: "Incluído", excertoT: "Do prompt para criativos desta coleção (os kits estão em inglês)", cadeado: "Os membros veem o link da loja.",
-  botao: "Recebe as coleções de hoje", prova: "Coleções novas todas as manhãs às 09:00.",
+  botao: "Recebe as coleções de hoje", preco: `Planos desde ${PRECO_MES} €/mês · cancela quando quiseres`, prova: "Coleções novas todas as manhãs às 09:00.",
   extra: "A área de membros e os kits estão em inglês.",
   rodape: RODAPE_PT, cancelar: "Cancelar subscrição",
 };
@@ -102,7 +105,7 @@ function corpo(t: Textos, planos: string): string {
   const kit = t.kit.map(([a, b]) =>
     `<tr><td style="padding:9px 0;border-top:1px solid ${LINE};font-size:15px;color:${INK}"><b>${esc(a)}</b><span style="color:${MUT}"> · ${esc(b)}</span></td><td align="right" style="padding:9px 0 9px 8px;border-top:1px solid ${LINE};font-size:13px;color:${GREEN};white-space:nowrap">${esc(t.incluido)}</td></tr>`).join("");
   return `${tabela(`<tr><td style="font-size:14px;line-height:1.5;color:${MUT}">${esc(t.intro)}</td></tr>
-<tr><td style="padding-top:12px"><span style="display:inline-block;background:${DEEP};color:${LIME};border-radius:999px;padding:6px 13px;font-size:15px;font-weight:700;white-space:nowrap">${esc(t.nota)}</span></td></tr>`)}
+<tr><td style="padding-top:12px"><span style="display:inline-block;background:${DEEP};color:${LIME};border-radius:999px;padding:6px 13px;font-size:15px;font-weight:700;white-space:nowrap"><span style="font-weight:500;color:#C5D8C9">${esc(t.notaL)}</span>&nbsp; ${esc(t.nota)}</span></td></tr>`)}
 ${tabela(`<tr>${kpis}</tr>`, "margin-top:16px")}
 ${tabela(linhas, "margin-top:14px;font-size:15px")}
 ${h2(t.anunciosT)}
@@ -114,7 +117,7 @@ ${h2(t.kitT)}
 ${tabela(kit)}
 ${tabela(`<tr><td style="background:${PAGE};border-radius:12px;padding:14px 16px"><div style="font-size:12px;font-weight:700;color:${GREEN};margin-bottom:6px">${esc(t.excertoT)}</div><div style="font-size:14px;line-height:1.5;color:#3A5444">${esc(EXCERTO)}</div></td></tr>`, "margin-top:12px")}
 ${tabela(`<tr><td style="border:1px dashed #B9C9B8;border-radius:12px;padding:12px 16px;font-size:14px;line-height:1.5;color:${MUT}"><span style="font-size:15px">&#128274;</span>&nbsp; <span style="letter-spacing:2px;color:#9BB0A1">&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;.&bull;&bull;&bull;</span><br><b style="color:${INK}">${esc(t.cadeado)}</b></td></tr>`, "margin-top:10px")}
-${tabela(`<tr><td align="center" style="padding:28px 0 4px"><a href="${esc(planos)}" style="display:inline-block;background:${LIME};color:${INK};border:1px solid ${DEEP};border-radius:12px;padding:15px 30px;font-size:17px;font-weight:700;text-decoration:none">${esc(t.botao)}</a><p style="margin:12px 0 0;font-size:14px;line-height:1.5;color:${MUT}">${esc(t.prova)}${t.extra ? `<br>${esc(t.extra)}` : ""}</p></td></tr>`)}`;
+${tabela(`<tr><td align="center" style="padding:28px 0 4px"><a href="${esc(planos)}" style="display:inline-block;background:${LIME};color:${INK};border:1px solid ${DEEP};border-radius:12px;padding:15px 30px;font-size:17px;font-weight:700;text-decoration:none">${esc(t.botao)}</a><p style="margin:12px 0 0;font-size:14px;line-height:1.5;font-weight:600;color:${INK}">${esc(t.preco)}</p><p style="margin:6px 0 0;font-size:14px;line-height:1.5;color:${MUT}">${esc(t.prova)}${t.extra ? `<br>${esc(t.extra)}` : ""}</p></td></tr>`)}`;
 }
 
 function mensagem(t: Textos, planos: string, cancelar: string): Omit<Mensagem, "to"> {
@@ -125,7 +128,7 @@ function mensagem(t: Textos, planos: string, cancelar: string): Omit<Mensagem, "
     `${t.anunciosT}: ${t.anunciosTxt} ${t.anunciosFonte}`, "",
     `${t.porqueT}:`, ...t.porque.map((p) => `- ${p}`), "",
     `${t.kitT}. ${t.kitSub}`, ...t.kit.map(([a, b]) => `- ${a} (${b})`), t.cadeado, "",
-    `${t.botao}: ${planos}`, t.prova, ...(t.extra ? [t.extra] : []), "",
+    `${t.botao}: ${planos}`, t.preco, t.prova, ...(t.extra ? [t.extra] : []), "",
     t.rodape, `${t.cancelar}: ${cancelar}`,
   ].join("\n");
   return { subject: t.assunto, html, text };
