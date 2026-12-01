@@ -155,7 +155,7 @@
   /* Sign-in links from our e-mails carry ?token_hash=…&type=magiclink: they are only
      consumed here, by verifyOtp, so an e-mail scanner that opens the URL does not burn them. */
   const LINK_GASTO = "This sign-in link has expired or was already used. Enter your e-mail to get a new one.";
-  function linkGasto(){ show("vLogin"); msg($("#msgLogin"), LINK_GASTO, "erro"); $("#email").focus(); }
+  function linkGasto(){ show("vLogin"); $("#formLogin").hidden = false; $("#loginEnviado").hidden = true; msg($("#msgLogin"), LINK_GASTO, "erro"); $("#email").focus(); }
   async function entrarPorTokenHash(){
     const q = new URLSearchParams(location.search), h = new URLSearchParams(location.hash.replace(/^#/, ""));
     /* A link already used or expired (Supabase redirects with ?error=access_denied&error_code=otp_expired, in the
@@ -169,18 +169,48 @@
     return !error;
   }
 
-  $("#formLogin").addEventListener("submit", async e => {
-    e.preventDefault();
-    const email = $("#email").value.trim().toLowerCase(), m = $("#msgLogin"), b = $("#btnLogin");
-    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return msg(m, "Enter a valid e-mail address.", "erro");
-    b.disabled = true; msg(m, "Sending…");
+  /* Sign-in (interface of 2026-12-01; the magic link itself is asked for exactly as before). pedirLink() answers
+     "ok" (neutral: the same whether or not the e-mail has an account, S11), "limite" (too many requests) or "erro". */
+  async function pedirLink(email){
     /* A pending /c/<id> rides along in the redirect so the magic link comes back to that collection. */
     const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + "/app.html" + (cPedido ? "?c=" + cPedido : (tabPedida && tabPedida !== "hoje" ? "?tab=" + ROTAS[tabPedida].slice(1) : "")), shouldCreateUser: false } });
-    b.disabled = false;
-    /* S11: neutral answer, whether or not the e-mail has an account. */
-    if(error && !/signup|not allowed|not found|user/i.test(error.message)) return msg(m, "The link could not be sent right now. Please try again in a minute.", "erro");
-    msg(m, "If this e-mail has a ProvenDrop subscription, a sign-in link is on its way. Open it on this device. Check the spam folder too.");
+    if(!error || /signup|not allowed|not found|user/i.test(error.message)) return "ok";
+    return error.status === 429 || /rate limit|too many|security purposes/i.test(error.message) ? "limite" : "erro";
+  }
+  const ERRO_LINK = { limite: "Too many requests. Wait a minute and try again.", erro: "The link could not be sent right now. Please try again in a minute." };
+  const erroLogin = t => { msg($("#msgLogin"), t, "erro"); if(t) $("#email").setAttribute("aria-invalid", "true"); else $("#email").removeAttribute("aria-invalid"); };
+  $("#email").addEventListener("input", () => { if(!$("#msgLogin").hidden) erroLogin(""); });
+  /* "Resend link" is available again 30 seconds after each request. */
+  const ESPERA_REENVIO = 30;
+  let emailPedido = "", reenvioTimer = null;
+  function esperarReenvio(){
+    const b = $("#btnReenviar"); let s = ESPERA_REENVIO;
+    clearInterval(reenvioTimer); b.disabled = true; b.textContent = `Resend link in ${s} s`;
+    reenvioTimer = setInterval(() => { s -= 1; if(s <= 0){ clearInterval(reenvioTimer); b.disabled = false; b.textContent = "Resend link"; } else b.textContent = `Resend link in ${s} s`; }, 1000);
+  }
+  function loginEnviado(on){
+    $("#formLogin").hidden = on; $("#loginEnviado").hidden = !on;
+    if(on){ $("#loginEmail").textContent = emailPedido; msg($("#msgReenviar"), ""); esperarReenvio(); $("#loginEnviadoT").focus(); }
+    else { clearInterval(reenvioTimer); $("#email").focus(); }
+  }
+  $("#formLogin").addEventListener("submit", async e => {
+    e.preventDefault();
+    const email = $("#email").value.trim().toLowerCase(), b = $("#btnLogin");
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ erroLogin("Enter a valid e-mail address."); $("#email").focus(); return; }
+    erroLogin(""); b.disabled = true; b.textContent = "Sending…";
+    const r = await pedirLink(email);
+    b.disabled = false; b.textContent = "Send sign-in link";
+    if(r !== "ok") return erroLogin(ERRO_LINK[r]);
+    emailPedido = email; loginEnviado(true);
   });
+  $("#btnReenviar").addEventListener("click", async () => {
+    const b = $("#btnReenviar"); if(!emailPedido) return;
+    b.disabled = true; b.textContent = "Sending…"; msg($("#msgReenviar"), "");
+    const r = await pedirLink(emailPedido);
+    if(r !== "ok"){ msg($("#msgReenviar"), ERRO_LINK[r], "erro"); }
+    esperarReenvio();
+  });
+  $("#loginOutro").addEventListener("click", () => loginEnviado(false));
   $("#btnSair").addEventListener("click", async () => { await sb.auth.signOut(); location.replace("/app.html"); });
 
   /* Both paths may fire for the same session (INITIAL_SESSION and getSession); the area is entered once per user
@@ -601,6 +631,25 @@
     DK: '<svg viewBox="0 0 37 28" aria-hidden="true"><rect width="37" height="28" fill="#C8102E"/><path d="M12 0v28M0 14h37" stroke="#fff" stroke-width="4"/></svg>',
     CH: '<svg viewBox="0 0 6 4" aria-hidden="true"><rect width="6" height="4" fill="#DA291C"/><path d="M3 1v2M2 2h2" stroke="#fff" stroke-width=".7"/></svg>',
   };
+  /* Sign-in page, dark panel: one real collection from a past list (the one of the free sample e-mail: list of
+     12 November 2026), by product type and numbers only — no photo, store or link. The six flags are the markets
+     where its demand was validated (6 of 6). To change it, change this object and the sample e-mail together. */
+  const LOGIN_COLECAO = { tipo: "Men’s winter jackets", nicho: "Men’s fashion", score: 7.51, melhor: "ES", notaMelhor: "8.1", anuncios: 8, dias: 14, alcance: 333706, mercados: ["ES", "US", "GB", "DE", "FR", "IT"], lista: "12 November 2026" };
+  function cartaoLogin(){
+    const box = $("#lgCard"), c = LOGIN_COLECAO; if(!box) return;
+    const arco = 2 * Math.PI * 22;
+    box.innerHTML = `<div class="lg-card">
+        <div class="lg-card-top"><span class="cc-status ok"><i></i>Approved</span><span class="cc-ring" title="Score ${score(c.score)} out of 10"><svg viewBox="0 0 50 50" aria-hidden="true"><circle cx="25" cy="25" r="22" fill="none" stroke="#EEF4EC" stroke-width="4"/><circle cx="25" cy="25" r="22" fill="none" stroke="#2E8B57" stroke-width="4" stroke-linecap="round" stroke-dasharray="${(arco * c.score / 10).toFixed(1)} ${arco.toFixed(1)}" transform="rotate(-90 25 25)"/></svg><b>${score(c.score)}</b></span>
+          <b class="lg-card-n">${c.tipo}</b><span class="lg-card-s">${c.nicho}</span></div>
+        <div class="lg-card-b">
+          <dl class="cc-kpis"><div><dt>Meta ads</dt><dd>${fmt(c.anuncios)}</dd></div><div><dt>Days live</dt><dd>${fmt(c.dias)}</dd></div><div><dt>Reach</dt><dd>${compacto(c.alcance)}</dd></div></dl>
+          <p class="lg-card-l">Demand validated in ${c.mercados.length} of ${c.mercados.length} markets</p>
+          <ul class="lg-flags">${c.mercados.map(m => `<li${m === c.melhor ? ' class="best"' : ""} title="${esc(pais(m))}"><span class="cp-flag">${BANDEIRA[m] || ""}</span>${esc(nomeCurto(m))}${m === c.melhor ? " " + c.notaMelhor : ""}<i aria-hidden="true">✓</i></li>`).join("")}</ul>
+        </div></div>
+      <p class="lg-cap">A real collection from the list of ${c.lista}. Members also see the photos, the store and the Launch Kit.</p>`;
+  }
+  cartaoLogin();
+  { const h = document.querySelector("[data-hora]"); if(h && HORA) h.textContent = HORA; }
   function notasMercado(r){
     const sc = r.scores_mercado && typeof r.scores_mercado === "object" ? r.scores_mercado : {}, best = scoreMercado(r).mk;
     const val = c => { const v = Number(sc[c]); return sc[c] != null && sc[c] !== "" && Number.isFinite(v) ? Math.max(0, Math.min(10, v)) : null; };

@@ -291,6 +291,55 @@
   .sb-fact .cp-ic { width: 40px; height: 40px; border-radius: 12px; background: var(--color-brand-soft); }
   .sb-fact b { display: block; font-size: 22px; line-height: 1.1; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
   .sb-fact span { font-size: 13.5px; color: var(--color-ink-3); }
+  /* ── sign-in page (2026-12-01): form on the left, dark brand panel on the right ── */
+  .lg { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); max-width: 1080px; margin: 24px auto 0; }
+  .lg-left { display: flex; min-width: 0; flex-direction: column; border-radius: 24px 0 0 24px; border: 1px solid var(--color-line); border-right: 0; background: #fff; padding: 40px 44px; }
+  .lg-logo { display: inline-flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 700; letter-spacing: -0.035em; text-decoration: none; }
+  .lg-mid { display: flex; flex: 1; flex-direction: column; justify-content: center; padding: 38px 0; }
+  .lg-h { font-size: clamp(30px, 3.4vw, 38px); line-height: 1.05; letter-spacing: -0.04em; font-weight: 600; color: var(--color-ink); }
+  .lg-h:focus { outline: none; }
+  .lg-l { display: block; margin: 26px 0 6px; font-size: 14px; font-weight: 600; color: var(--color-ink); }
+  .lg .field[aria-invalid="true"] { border-color: var(--color-bad); box-shadow: 0 0 0 3px rgb(198 40 40 / 0.12); }
+  .lg .msg { margin-top: 6px; border: 0; border-radius: 0; background: none; padding: 0; font-size: 14px; }
+  .lg .msg.erro { color: var(--color-bad); }
+  .lg-btn { display: flex; width: 100%; min-height: 52px; margin-top: 12px; cursor: pointer; align-items: center; justify-content: center; border-radius: 12px; background: var(--color-brand); font-family: var(--font-sans); font-size: 16px; font-weight: 600; color: var(--color-lime); }
+  .lg-btn:hover { background: var(--color-ink); }
+  .lg-btn[disabled] { cursor: default; opacity: 0.6; }
+  .lg-btn-2 { background: #fff; color: var(--color-brand); box-shadow: 0 0 0 1px var(--color-line-2) inset; }
+  .lg-btn-2:hover { background: #fff; box-shadow: 0 0 0 1px var(--color-brand) inset; }
+  .lg-hint { margin-top: 14px; font-size: 14px; color: var(--color-ink-3); }
+  .lg-join { margin-top: 10px; font-size: 15px; color: var(--color-ink-2); }
+  .lg-join a, .lg-outro { font-weight: 600; color: var(--color-brand-dark); text-decoration: underline; text-underline-offset: 3px; }
+  .lg-outro { cursor: pointer; }
+  .lg-mail { display: inline-block; max-width: 100%; margin-top: 12px; border-radius: 10px; background: var(--color-page); padding: 8px 12px; font-weight: 600; overflow-wrap: anywhere; }
+  .lg-right { position: relative; isolation: isolate; display: flex; min-width: 0; flex-direction: column; justify-content: center; overflow: hidden; border-radius: 0 24px 24px 0; background: #060B08 url("assets/textures/bg-main.webp") center / cover; padding: 44px; color: #F1F7EE; }
+  .lg-right::before { content: ""; position: absolute; z-index: -1; inset: -20% -30% -10% -10%; background: url("assets/textures/glow.webp") center / 100% 100% no-repeat; mix-blend-mode: screen; opacity: 0.4; }
+  .lg-right h2 { max-width: 16ch; font-size: 26px; line-height: 1.15; letter-spacing: -0.03em; font-weight: 600; }
+  .lg-right h2 > span { color: var(--color-lime); }
+  .lg-card { max-width: 384px; margin-top: 26px; overflow: hidden; border-radius: 18px; background: #fff; color: var(--color-ink); box-shadow: 0 30px 60px -24px #000; }
+  .lg-card-top { position: relative; background: #EAF5D2; padding: 14px 76px 16px 16px; }
+  .lg-card-top .cc-status { position: static; background: #fff; }
+  .lg-card-top .cc-ring { top: 14px; right: 14px; bottom: auto; }
+  .lg-card-n { display: block; margin-top: 12px; font-size: 18px; letter-spacing: -0.02em; line-height: 1.25; }
+  .lg-card-s { font-size: 13px; color: var(--color-ink-3); }
+  .lg-card-b { padding: 14px 16px 16px; }
+  .lg-card-l { margin: 14px 0 8px; font-size: 12.5px; font-weight: 600; color: var(--color-ink-3); }
+  .lg-flags { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .lg-flags li { display: flex; align-items: center; gap: 5px; border-radius: 8px; background: #F4F8F1; padding: 6px 7px; font-size: 12px; font-weight: 600; color: var(--color-ink-2); white-space: nowrap; }
+  .lg-flags li .cp-flag { width: 20px; height: 14px; flex-shrink: 0; }
+  .lg-flags li i { margin-left: auto; font-style: normal; font-weight: 700; color: #1F6B42; }
+  .lg-flags li.best { background: var(--color-brand); color: var(--color-lime); }
+  .lg-flags li.best i { color: var(--color-lime); }
+  .lg-cap { max-width: 384px; margin-top: 12px; font-size: 12.5px; line-height: 1.5; color: #B9C9BD; }
+  @media (max-width: 899px) {
+    .lg { grid-template-columns: minmax(0, 1fr); margin-top: 6px; }
+    .lg-left { border-right: 1px solid var(--color-line); border-bottom: 0; border-radius: 20px 20px 0 0; padding: 26px 22px 24px; }
+    .lg-logo { display: none; }
+    .lg-mid { padding: 6px 0 0; }
+    .lg-right { border-radius: 0 0 20px 20px; padding: 26px 22px 28px; }
+    .lg-right h2 { font-size: 22px; }
+    .lg-flags { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
   /* collection panel: when the analysis was written */
   .cp-why-d { margin-bottom: 4px; font-size: 12.5px; color: var(--color-ink-3); }
   .cp-why-s { margin-top: 8px; font-size: 13px; color: var(--color-ink-3); }
@@ -510,3 +559,8 @@
 
 /* app: the sidebar only exists while signed in (app.js toggles #tabs[hidden]). */
 body:has(#tabs[hidden]) #side { display: none; }
+/* signed out: a compact footer, with the photo notice more discreet */
+body:has(#tabs[hidden]) footer { border-top: 0; padding-block: 14px !important; }
+body:has(#tabs[hidden]) main { padding-bottom: 20px !important; }
+body:has(#tabs[hidden]) footer p:first-child { font-size: 11.5px; opacity: 0.85; }
+body:has(#tabs[hidden]) footer p + p { margin-top: 6px; }
