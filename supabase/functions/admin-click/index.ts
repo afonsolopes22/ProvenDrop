@@ -126,6 +126,7 @@ async function listar() {
   const q = await admin.from("subscritores")
     .select("email,nome,telefone,loja,codigo_compra,criado_em,estado,cartao_ultimos4,teste_repetido,teste_motivo")
     .eq("origem", "click").eq("estado_click", "pendente")
+    .eq("is_test", false)   // contas de teste (0026): fora da lista e dos totais
     .order("criado_em", { ascending: false });
   if (q.error) throw q.error;
   return (q.data ?? []).map((r) => paraPendente(r as Record<string, unknown>));
@@ -137,6 +138,7 @@ async function listarAuto() {
   const q = await admin.from("subscritores")
     .select("email,nome,telefone,loja,codigo_compra,criado_em,estado_click,validado_auto_em,estado,cartao_ultimos4,teste_repetido,teste_motivo")
     .eq("origem", "click").gte("validado_auto_em", desde)
+    .eq("is_test", false)   // contas de teste (0026): fora da lista e dos totais
     .order("validado_auto_em", { ascending: false });
   if (q.error) throw q.error;
   return (q.data ?? []).map((r) => ({ ...paraPendente(r as Record<string, unknown>), estado_click: String(r.estado_click ?? ""), validado_auto_em: String(r.validado_auto_em ?? "") }));
