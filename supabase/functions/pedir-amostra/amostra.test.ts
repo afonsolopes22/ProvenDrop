@@ -1,6 +1,6 @@
 // deno test --allow-env supabase/functions/pedir-amostra/amostra.test.ts
 import { assert, assertEquals } from "jsr:@std/assert@1";
-import { AMOSTRA, moldeAmostra, moldeAmostraPt, PRECO_MES, RODAPE } from "./amostra.ts";
+import { AMOSTRA, IMAGEM_CRIATIVO, moldeAmostra, moldeAmostraPt, PRECO_MES, RODAPE } from "./amostra.ts";
 
 const PLANOS = "https://provendrop.com/?utm_source=sample_email#plans";
 const CANCELAR = "https://provendrop.com/unsubscribe.html?t=00000000-0000-4000-8000-000000000000";
@@ -72,4 +72,20 @@ Deno.test("sample e-mail: 2026-12-01 adjustments (score badge with its label, no
   // the price in the e-mail is the one published on the site
   const config = Deno.readTextFileSync(new URL("../../../config.js", import.meta.url));
   assertEquals(config.match(/PRICE_MONTHLY:\s*"(\d+)"/)?.[1], PRECO_MES);
+});
+
+Deno.test("sample e-mail: one AI image made from the adapted prompt, hosted on the site, before the prompt excerpt", () => {
+  const en = moldeAmostra(PLANOS, CANCELAR).html, pt = moldeAmostraPt(PLANOS, CANCELAR).html;
+  for (const h of [en, pt]) {
+    const imgs = h.match(/<img[^>]*>/gi) ?? [];
+    assertEquals(imgs.length, 2, "the logo and the creative, nothing else");
+    assert(imgs.every((i) => /src="https:\/\/provendrop\.com\//.test(i)));
+    assert(imgs[1].includes(IMAGEM_CRIATIVO) && /alt="[^"]{20,}"/.test(imgs[1]));
+  }
+  assert(en.includes("Made with a prompt adapted from this collection&#39;s kit. No store photos.") || en.includes("Made with a prompt adapted from this collection's kit. No store photos."));
+  assert(pt.includes("Feita com um prompt adaptado do kit desta coleção. Sem fotos de lojas."));
+  assert(en.indexOf(IMAGEM_CRIATIVO) < en.indexOf("From the creative prompt of this collection"));
+  // the file the e-mail points to is in the repository (the site serves it)
+  const f = Deno.statSync(new URL("../../../assets/email/amostra-criativo.jpg", import.meta.url));
+  assert(f.size > 20_000 && f.size < 200_000);
 });
