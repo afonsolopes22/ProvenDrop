@@ -552,7 +552,8 @@
      phone's back button returns to the list. Data: the rows of feed_dia for that id (the newest sending wins; the
      first one gives the day it entered the list) and, for members whose plan is running, colecao_kit (all reference
      photos, reduced, and the two prompts; migration 0024). Members with a session only: without one, the address
-     goes to the sign-in (or the blurred public preview of 0019), never to this page. app.html is noindex. */
+     goes to the sign-in (or the blurred public preview of 0019), never to this page. app.html is noindex.
+     The layout is an analysis panel since the second design of 2026-12-01 (see paginaColecao below). */
   const ADLIB = id => `https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=ALL&view_all_page_id=${encodeURIComponent(id)}&search_type=page&media_type=all`;
   const TITULO_PAGINA = document.title;
   let colAtual = null, colAberta = false, colFotos = [];
@@ -564,24 +565,78 @@
     if(!(a > 0) || !(b > 0) || !/^[A-Z]{3}$/.test(m)) return "";
     return a === b ? preco(a, m) : `${preco(a, m)}–${preco(b, m)}`;
   };
-  const NA = '<dd class="na">Not available</dd>';
+  /* The page is an analysis panel (2026-12-01, second design). Header: status, name, niche and the links that must
+     always be in view (Store, See their ads; on a computer also Download kit). Left: gallery (one large photo and a
+     strip of thumbnails), "Why it's working" and the prompts in tabs. Right: days running, score ring, key facts,
+     score by market (flags and bars) and "Active ads over time". A fact, a market or the chart without data is
+     left out: nothing is shown as "Not available" and nothing is estimated. */
+  const IC = d => `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  const IC_LISTA = IC('<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>'), IC_CERTO = IC('<path d="M5 12.5l4.5 4.5L19 7"/>'),
+    IC_ADS = IC('<path d="M12 12c-1.8-3.6-3.3-5.5-5.5-5.5S3 9.5 3 12s1.3 5.5 3.5 5.5S10.2 15.6 12 12s3.3-5.5 5.5-5.5S21 9.5 21 12s-1.3 5.5-3.500 5.500S13.8 15.6 12 12z"/>'),
+    IC_ALCANCE = IC('<circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c.6-3.600 3.200-5.500 6.500-5.500s5.900 1.900 6.500 5.500M17 5.500a3 3 0 0 1 0 5.500"/>'),
+    IC_PRECO = IC('<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.500" cy="8.500" r="1.200"/>'), IC_PROCURA = IC('<circle cx="11" cy="11" r="6.500"/><path d="M20 20l-4.200-4.200"/>'),
+    IC_SOBE = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l5-5 4 4 8-9"/><path d="M15 7h5v5"/></svg>';
+  /* Small flags for the markets (simplified drawings; a market without one just shows its name). */
+  const tri = (a, b, c) => `<svg viewBox="0 0 3 2" aria-hidden="true"><rect width="1" height="2" fill="${a}"/><rect x="1" width="1" height="2" fill="${b}"/><rect x="2" width="1" height="2" fill="${c}"/></svg>`;
+  const lis = (a, b, c) => `<svg viewBox="0 0 3 3" preserveAspectRatio="none" aria-hidden="true"><rect width="3" height="1" fill="${a}"/><rect y="1" width="3" height="1" fill="${b}"/><rect y="2" width="3" height="1" fill="${c}"/></svg>`;
+  const BANDEIRA = {
+    IT: tri("#009246", "#fff", "#CE2B37"), FR: tri("#0055A4", "#fff", "#EF4135"), DE: lis("#000", "#D00", "#FFCE00"), NL: lis("#AE1C28", "#fff", "#21468B"),
+    AT: lis("#ED2939", "#fff", "#ED2939"), HU: lis("#CE2939", "#fff", "#477050"),
+    ES: '<svg viewBox="0 0 3 2" aria-hidden="true"><rect width="3" height="2" fill="#AA151B"/><rect y=".5" width="3" height="1" fill="#F1BF00"/></svg>',
+    GB: '<svg viewBox="0 0 60 40" aria-hidden="true"><rect width="60" height="40" fill="#012169"/><path d="M0 0L60 40M60 0L0 40" stroke="#fff" stroke-width="8"/><path d="M0 0L60 40M60 0L0 40" stroke="#C8102E" stroke-width="3"/><path d="M30 0v40M0 20h60" stroke="#fff" stroke-width="13"/><path d="M30 0v40M0 20h60" stroke="#C8102E" stroke-width="7"/></svg>',
+    US: '<svg viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#B22234"/><path d="M0 3h30M0 7h30M0 11h30M0 15h30M0 19h30" stroke="#fff" stroke-width="1.500"/><rect width="13" height="11" fill="#3C3B6E"/></svg>',
+    CA: '<svg viewBox="0 0 6 4" aria-hidden="true"><rect width="6" height="4" fill="#fff"/><rect width="1.500" height="4" fill="#D52B1E"/><rect x="4.500" width="1.500" height="4" fill="#D52B1E"/><path d="M3 .9l.5 1 .7-.2-.3 1 .5.3-1 .2-.1.6h-.6l-.1-.6-1-.2.5-.3-.3-1 .7.2z" fill="#D52B1E"/></svg>',
+    DK: '<svg viewBox="0 0 37 28" aria-hidden="true"><rect width="37" height="28" fill="#C8102E"/><path d="M12 0v28M0 14h37" stroke="#fff" stroke-width="4"/></svg>',
+    CH: '<svg viewBox="0 0 6 4" aria-hidden="true"><rect width="6" height="4" fill="#DA291C"/><path d="M3 1v2M2 2h2" stroke="#fff" stroke-width=".7"/></svg>',
+  };
   function notasMercado(r){
-    const sc = r.scores_mercado && typeof r.scores_mercado === "object" ? r.scores_mercado : {}, best = scoreMercado(r).mk, verdesMk = new Set((r.mercados_verdes || []).map(s => String(s).toUpperCase()));
-    const cols = MARKETS.concat(best && !MARKETS.includes(best) ? [best] : []);
-    const val = c => { const v = Number(sc[c]); return sc[c] != null && sc[c] !== "" && Number.isFinite(v) ? v : null; };
-    cols.sort((a, b) => (b === best) - (a === best) || ((val(b) ?? -1) - (val(a) ?? -1)));
-    return `<ul class="cp-mk">${cols.map(c => { const v = val(c); return `<li class="${c === best ? "best" : v == null ? "ns" : verdesMk.has(c) ? "g" : ""}"${c === best ? ' aria-label="' + esc(pais(c)) + ', strongest market"' : ""}><span>${esc(pais(c))}</span><b>${v == null ? "Not scored" : score(v)}</b></li>`; }).join("")}</ul>`;
+    const sc = r.scores_mercado && typeof r.scores_mercado === "object" ? r.scores_mercado : {}, best = scoreMercado(r).mk;
+    const val = c => { const v = Number(sc[c]); return sc[c] != null && sc[c] !== "" && Number.isFinite(v) ? Math.max(0, Math.min(10, v)) : null; };
+    const cols = MARKETS.concat(best && !MARKETS.includes(best) ? [best] : []).filter(c => val(c) != null);
+    if(!cols.length) return "";
+    cols.sort((a, b) => (b === best) - (a === best) || (val(b) - val(a)));
+    return `<section class="cp-card cp-sec cp-o-mk"><h2 class="cp-lbl">Score by market</h2><ul class="cp-mk">${cols.map(c => `<li${c === best ? ' class="best"' : ""}><span class="cp-flag">${BANDEIRA[c] || ""}</span><span class="cp-mk-n" title="${esc(pais(c))}">${esc(c === "GB" ? "UK" : c === "US" ? "USA" : pais(c))}${c === best ? '<span class="cp-best">Best</span>' : ""}</span><span class="cp-bar"><i style="width:${(val(c) * 10).toFixed(0)}%"></i></span><b>${score(val(c))}</b></li>`).join("")}</ul></section>`;
   }
-  function historico(r){
-    const ok = aprovada(r), aprov = r.data_analise || r.data_aprovacao || r.entrou_em, conf = r.data_confirmacao;
-    const it = [];
-    if(aprov) it.push(`<li><b>${esc(dia(aprov))} · ${ok || conf ? "Approved" : "Analysed"}</b>${ok || conf ? "Passed the analysis: running ads in its markets." : "Analysed and put under observation."}</li>`);
-    if(conf) it.push(`<li><b>${esc(dia(conf))} · Confirmed</b>Second check, 24 hours later: still advertising.</li>`);
-    else it.push(`<li class="wait"><b>Second check pending</b>${situacao(r) === "nova" ? "It is checked again 24 hours after it was approved." : "Not confirmed by a second check yet."}</li>`);
-    return `<ol class="cp-tl">${it.join("")}</ol>`;
+  /* "Active ads over time": one point per day this collection was in a list (feed_dia.anuncios_ativos) and, when the
+     Library has it, the last check of the approved archive. Fewer than three points: no chart. */
+  function graficoAnuncios(rows, r){
+    const porDia = new Map();
+    for(const x of rows){ const n = Number(x.anuncios_ativos); if(x.dia && x.anuncios_ativos != null && Number.isFinite(n) && !porDia.has(String(x.dia))) porDia.set(String(x.dia), n); }
+    if(r.ultima_verificacao && r.anuncios_ultima_verificacao != null && Number.isFinite(Number(r.anuncios_ultima_verificacao))) porDia.set(String(r.ultima_verificacao), Number(r.anuncios_ultima_verificacao));
+    const pts = [...porDia.entries()].map(([d, n]) => ({ d, t: parse(d)?.getTime(), n })).filter(p => p.t).sort((a, b) => a.t - b.t);
+    if(pts.length < 3) return "";
+    const W = 600, H = 120, t0 = pts[0].t, t1 = pts.at(-1).t, max = Math.max(1, ...pts.map(p => p.n)) * 1.15;
+    const X = p => t1 === t0 ? W / 2 : ((p.t - t0) / (t1 - t0)) * W, Y = p => H - 8 - (p.n / max) * (H - 20);
+    const linha = pts.map((p, i) => `${i ? "L" : "M"}${X(p).toFixed(1)} ${Y(p).toFixed(1)}`).join(" "), u = pts.at(-1);
+    return `<section class="cp-card cp-sec cp-chart cp-o-chart"><div class="cp-chart-h"><h2 class="cp-lbl">Active ads over time</h2><b>${fmt(u.n)}<small>ads on ${esc(diaMes(u.d))}</small></b></div>
+      <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Active ads on each day it was checked: ${esc(pts.map(p => `${diaMes(p.d)}, ${p.n}`).join("; "))}"><defs><linearGradient id="cpG" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#2E8B57" stop-opacity=".25"/><stop offset="1" stop-color="#2E8B57" stop-opacity="0"/></linearGradient></defs>
+        <path d="${linha} L${W} ${H} L0 ${H}Z" fill="url(#cpG)"/><path d="${linha}" fill="none" stroke="#2E8B57" stroke-width="2.500" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>
+      <div class="cp-chart-x"><span>${esc(diaMes(pts[0].d))} · ${fmt(pts[0].n)} ads</span><span>${pts.length} checks</span><span>${esc(diaMes(u.d))} · ${fmt(u.n)} ads</span></div></section>`;
   }
-  function blocoPrompt(nome, texto){
-    return `<div class="cp-pr"><div class="cp-pr-h"><b>${nome}</b><button class="cp-copy" type="button" data-copiar>Copy</button></div><pre>${esc(texto)}</pre>${texto.length > 260 ? '<button class="cp-pr-mais" type="button" data-mais>Show all</button>' : ""}</div>`;
+  /* Highlight card: how long the ads have been running and whether they still are (from the approved archive's
+     last check, when the Library has it; otherwise the status of the collection). */
+  function cartaoDias(r){
+    const parou = r.ainda_a_anunciar === false, ativo = r.ainda_a_anunciar === true, sit = situacao(r);
+    const n = parou ? r.dias_ativo : (diasAgora(r) ?? r.dias_ativo), tem = n != null && n !== "" && Number.isFinite(Number(n));
+    const estado = ativo ? "Still active" : parou ? "No longer advertising" : sit === "aprovada" ? "Approved" : sit === "nova" ? "Confirmation tomorrow" : "Under observation";
+    const sub = (ativo || parou) && r.ultima_verificacao ? `Last checked on ${esc(diaMes(r.ultima_verificacao))}` : r.data_inicio ? `Advertising since ${esc(diaMes(r.data_inicio))}` : "";
+    return `<section class="cp-run${ativo || (!parou && sit === "aprovada") ? "" : " obs"}"><span class="cp-run-ic">${IC_SOBE}</span><span class="cp-live"><i></i>${estado}</span>
+      ${tem ? `<p class="cp-run-n">${fmt(n)}<small>${parou ? "days running when sent" : "days running"}</small></p>` : ""}${sub ? `<p class="cp-run-s">${sub}</p>` : ""}</section>`;
+  }
+  function anelGrande(r, ok){
+    const tem = r.score != null && r.score !== "" && Number.isFinite(Number(r.score)), c = 2 * Math.PI * 52, v = tem ? Math.max(0, Math.min(10, Number(r.score))) : 0;
+    return `<section class="cp-card cp-score"><div class="cp-ring"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" fill="none" stroke="#EEF4EC" stroke-width="10"/><circle cx="60" cy="60" r="52" fill="none" stroke="${ok ? "#2E8B57" : "#C98A1B"}" stroke-width="10" stroke-linecap="round" stroke-dasharray="${(c * v / 10).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 60 60)"/></svg><div><b>${score(r.score)}</b><span>/ 10</span></div></div><p>Collection score</p></section>`;
+  }
+  function factos(r, precos){
+    const [adsL, adsV] = kpiAds(r), l = [];
+    const li = (ic, nome, v) => l.push(`<li><span class="cp-ic">${ic}</span><span>${nome}</span><b>${v}</b></li>`);
+    if(r.entrou_em) li(IC_LISTA, "On the list", esc(diaMes(r.entrou_em)));
+    if(r.data_confirmacao) li(IC_CERTO, "Confirmed", esc(diaMes(r.data_confirmacao)));
+    if(adsV !== "—") li(IC_ADS, adsL, adsV);
+    if(Number(r.alcance_eu) > 0) li(IC_ALCANCE, "Reach", fmt(r.alcance_eu));
+    if(precos) li(IC_PRECO, "Store prices", esc(precos));
+    if(r.trends_validados != null) li(IC_PROCURA, "Demand", Number(r.trends_total) > 0 ? `${esc(r.trends_validados)} of ${esc(r.trends_total)} markets` : `${esc(r.trends_validados)} ${Number(r.trends_validados) === 1 ? "market" : "markets"}`);
+    return l.length ? `<section class="cp-card cp-sec cp-o-facts"><h2 class="cp-lbl">Key facts</h2><ul class="cp-facts">${l.join("")}</ul></section>` : "";
   }
   function paginaColecao(id){
     const rows = linhasDa(id), box = $("#colBox");
@@ -593,49 +648,58 @@
     }
     const r = Object.assign({}, rows[0], { entrou_em: rows.reduce((m, x) => !m || String(x.dia) < m ? String(x.dia) : m, "") });
     const lib = verdes ? biblioteca().find(x => chave(x) === chave(r)) : null;
-    if(lib) Object.assign(r, { data_aprovacao: lib.data_aprovacao, ainda_a_anunciar: lib.ainda_a_anunciar });
-    const ok = aprovada(r), sm = scoreMercado(r), lk = ligacao(r), [adsL, adsV, adsT] = kpiAds(r), t = titulo(r), porqueT = porque(r), precos = faixaPrecos(r);
+    if(lib) Object.assign(r, { data_aprovacao: lib.data_aprovacao, ainda_a_anunciar: lib.ainda_a_anunciar, ultima_verificacao: lib.ultima_verificacao, anuncios_ultima_verificacao: lib.anuncios_ultima_verificacao });
+    const ok = aprovada(r), lk = ligacao(r), t = titulo(r), porqueT = porque(r), precos = faixaPrecos(r);
     const pagina = /^\d{5,20}$/.test(String(r.meta_page_id || "")) ? String(r.meta_page_id) : "";
-    const alc = Number(r.alcance_eu) > 0 ? `<dd title="People reached by its Meta ads in the EU">${fmt(r.alcance_eu)}</dd>` : NA;
-    const procuraT = r.trends_validados == null ? "" : Number(r.trends_total) > 0 ? `Validated in ${esc(r.trends_validados)} of ${esc(r.trends_total)} markets` : `Validated in ${esc(r.trends_validados)} ${Number(r.trends_validados) === 1 ? "market" : "markets"}`;
-    const kit = r.zip_path ? `<button class="cp-kit" type="button" data-zip="${esc(r.zip_path)}">Download kit</button>`
-      : kitExterno(r) ? `<a class="cp-kit" href="${esc(kitExterno(r))}" target="_blank" rel="noopener noreferrer">Download kit</a>`
-      : `<span class="cp-kit off">Kit being prepared</span>`;
+    const kit = cls => r.zip_path ? `<button class="${cls}" type="button" data-zip="${esc(r.zip_path)}">Download kit</button>`
+      : kitExterno(r) ? `<a class="${cls}" href="${esc(kitExterno(r))}" target="_blank" rel="noopener noreferrer">Download kit</a>`
+      : `<span class="${cls} off">Kit being prepared</span>`;
     document.title = `${t} · ProvenDrop`;
-    box.innerHTML = voltar + `
-      <article class="cp-card" data-c="${esc(id)}">
-        <div class="cp-top">
-          <span class="cc-status ${ok ? "ok" : "obs"}"><i></i>${rotulo(r, "Observing")}</span>${anel(r, ok)}
-          <h1>${esc(t)}</h1>
-          <p class="cp-niche">${esc(nicho(r.nicho))}</p>
-          <div class="cp-meta"><span>On the list <b>${esc(diaMes(r.entrou_em))}</b></span>${sm.mk ? `<span>Best market <b>${esc(pais(sm.mk))}${sm.proprio ? " · " + esc(sm.valor) : ""}</b></span>` : ""}</div>
+    box.innerHTML = `<div class="cp-page" data-c="${esc(id)}">${voltar}
+      <header class="cp-head">
+        <div class="cp-id"><span class="cc-status ${ok ? "ok" : "obs"}"><i></i>${rotulo(r, "Observing")}</span><h1>${esc(t)}</h1><p class="cp-niche">${esc(nicho(r.nicho))}</p></div>
+        <div class="cp-acts">${lk ? `<a class="cc-btn bl" href="${esc(lk.href)}" target="_blank" rel="noopener" data-ev="colecao_aberta">Store ${SETA}</a>` : ""}${pagina ? `<a class="cc-btn bl" href="${esc(ADLIB(pagina))}" target="_blank" rel="noopener noreferrer" data-ev="anuncios_abertos">See their ads ${SETA}</a>` : ""}${kit("cc-btn bd cp-kit-top")}</div>
+      </header>
+      <div class="cp-cols">
+        <div class="cp-left">
+          <section class="cp-card cp-galeria" id="colGaleria"></section>
+          ${porqueT ? `<section class="cp-card cp-sec cp-o-why"><h2 class="cp-lbl">${LAMPADA}Why it’s working</h2><p class="cp-why">${esc(porqueT)}</p></section>` : ""}
+          <section class="cp-card cp-sec cp-o-pr" id="colPrompts"><h2 class="cp-lbl">Prompts</h2><p class="text-[13px] text-ink-3">Loading…</p></section>
         </div>
-        <div id="colGaleria"></div>
-      </article>
-      ${porqueT ? `<section class="cp-card cp-sec"><h2 class="cp-lbl">${LAMPADA}Why it’s working</h2><p class="cp-why">${esc(porqueT)}</p></section>` : ""}
-      <section class="cp-card cp-sec"><h2 class="cp-lbl">Numbers</h2>
-        <dl class="cp-kpis">
-          <div${adsT ? ` title="${esc(adsT)}"` : ""}><dt>${adsL}</dt><dd>${adsV}</dd></div>
-          <div><dt>Days live</dt><dd>${kpiDias(r)}</dd></div>
-          <div><dt>Reach</dt>${alc}</div>
-          <div><dt>Store prices</dt>${precos ? `<dd>${esc(precos)}</dd>` : NA}</div>
-          <div class="w2"><dt>Demand</dt>${procuraT ? `<dd>${procuraT}</dd>` : NA}</div>
-        </dl>
-      </section>
-      <section class="cp-card cp-sec"><h2 class="cp-lbl">Score by market</h2>${notasMercado(r)}</section>
-      ${lk || pagina ? `<section class="cp-card cp-sec"><h2 class="cp-lbl">Links</h2><div class="cp-links">${lk ? `<a class="cc-btn bl" href="${esc(lk.href)}" target="_blank" rel="noopener" data-ev="colecao_aberta">Store ${SETA}</a>` : ""}${pagina ? `<a class="cc-btn bl" href="${esc(ADLIB(pagina))}" target="_blank" rel="noopener noreferrer" data-ev="anuncios_abertos">See their ads ${SETA}</a>` : ""}</div></section>` : ""}
-      <section class="cp-card cp-sec" id="colPrompts"><h2 class="cp-lbl">Prompts</h2><p class="text-[13px] text-ink-3">Loading…</p></section>
-      ${kit}
-      <section class="cp-card cp-sec"><h2 class="cp-lbl">History</h2>${historico(r)}</section>`;
+        <div class="cp-grid">
+          <div class="cp-pair">${cartaoDias(r)}${anelGrande(r, ok)}</div>
+          ${factos(r, precos)}${notasMercado(r)}${graficoAnuncios(rows, r)}
+        </div>
+      </div>
+      <div class="cp-mobkit">${kit("cp-kit")}</div></div>`;
     galeria(r, null);
     carregarKitPagina(id, r);
   }
+  /* Gallery: one large photo and up to five thumbnails ("+N" opens the rest in the viewer). */
+  const MINIATURAS = 5;
+  let colFoto = 0;
   function galeria(r, fotos){
     const g = $("#colGaleria"); if(!g) return;
-    colFotos = (fotos && fotos.length ? fotos : [r.imagem_url]).map(fotoOk).filter(Boolean);
-    if(!colFotos.length){ g.innerHTML = ""; return; }
-    g.innerHTML = `<div class="cp-gal" aria-label="Reference photos">${colFotos.map((u, i) => `<button type="button" data-zoom="${i}" aria-label="Enlarge photo ${i + 1} of ${colFotos.length}"><img src="${esc(u)}" alt="" ${i > 1 ? 'loading="lazy" ' : ""}decoding="async" data-foto></button>`).join("")}</div>
-      <p class="cp-gal-n">${colFotos.length === 1 ? (fotos ? "1 reference photo" : emTeste() ? "All reference photos are in the kit" : "1 reference photo") : `${colFotos.length} reference photos`} · tap to enlarge</p>`;
+    colFotos = (fotos && fotos.length ? fotos : [r.imagem_url]).map(fotoOk).filter(Boolean); colFoto = 0;
+    if(!colFotos.length){ g.hidden = true; g.innerHTML = ""; return; }
+    g.hidden = false;
+    const n = colFotos.length, extra = n > MINIATURAS + 1 ? n - MINIATURAS : 0, mostra = extra ? MINIATURAS : n;
+    g.innerHTML = `<button class="cp-big" type="button" data-zoom="0" aria-label="Enlarge the photo"><img src="${esc(colFotos[0])}" alt="" decoding="async" data-foto></button>
+      ${n > 1 ? `<div class="cp-strip">${colFotos.slice(0, mostra).map((u, i) => `<button type="button" data-thumb="${i}"${i === 0 ? ' aria-current="true"' : ""} aria-label="Show photo ${i + 1} of ${n}"><img src="${esc(u)}" alt="" loading="lazy" decoding="async" data-foto></button>`).join("")}${extra ? `<button type="button" class="cp-more" data-zoom="${MINIATURAS}" aria-label="See the other ${extra} photos">+${extra}</button>` : ""}</div>` : ""}
+      ${!fotos && emTeste() ? '<p class="cp-gal-n">All reference photos are in the kit</p>' : ""}`;
+  }
+  function mostrarFoto(i){
+    const g = $("#colGaleria"), big = g?.querySelector(".cp-big"); if(!big || !colFotos[i]) return;
+    colFoto = i; big.dataset.zoom = String(i); big.querySelector("img")?.remove();
+    big.insertAdjacentHTML("afterbegin", `<img src="${esc(colFotos[i])}" alt="" decoding="async" data-foto>`);
+    g.querySelectorAll("[data-thumb]").forEach(b => { if(Number(b.dataset.thumb) === i) b.setAttribute("aria-current", "true"); else b.removeAttribute("aria-current"); });
+  }
+  /* Prompts in tabs (Creative / Video), one Copy button for the one in view. */
+  function blocoPrompts(pc, pv){
+    const lista = [["Creative", pc], ["Video", pv]].filter(x => x[1]);
+    const tabs = lista.length > 1 ? `<div class="cp-tabs" role="tablist" aria-label="Prompts">${lista.map((x, i) => `<button type="button" role="tab" class="cp-tab" aria-selected="${i === 0}" data-ptab="${i}">${x[0]}</button>`).join("")}</div>` : `<h2 class="cp-lbl">${lista[0][0]} prompt</h2>`;
+    return `<div class="cp-pr"><div class="cp-pr-h">${tabs}<button class="cp-copy" type="button" data-copiar>Copy</button></div>
+      ${lista.map((x, i) => `<pre data-ppre="${i}"${i ? " hidden" : ""}>${esc(x[1])}</pre>`).join("")}${lista.some(x => x[1].length > 260) ? '<button class="cp-pr-mais" type="button" data-mais>Show all</button>' : ""}</div>`;
   }
   async function carregarKitPagina(id, r){
     const box = $("#colPrompts");
@@ -645,8 +709,7 @@
     if(colAtual !== id) return;   // the member already left this page
     if(k && Array.isArray(k.fotos) && k.fotos.length) galeria(r, k.fotos);
     const pc = String(k?.prompt_criativos || "").trim(), pv = String(k?.prompt_video || "").trim();
-    box.innerHTML = `<h2 class="cp-lbl">Prompts</h2>` + (pc || pv ? (pc ? blocoPrompt("Creative prompt", pc) : "") + (pv ? blocoPrompt("Video prompt", pv) : "")
-      : `<p class="text-[13.5px] text-ink-2">The prompts for this collection are in the kit.</p>`);
+    box.innerHTML = pc || pv ? blocoPrompts(pc, pv) : `<h2 class="cp-lbl">Prompts</h2><p class="text-[13.5px] text-ink-2">The prompts for this collection are in the kit.</p>`;
   }
   /* Opens the page. historico: "push" (from a click), "replace" (from a shared link) or false (back/forward). */
   function abrirPagina(id, historico = "push"){
@@ -659,6 +722,8 @@
     document.querySelectorAll("#tabs [data-tab]").forEach(b => b.setAttribute("aria-selected", "false"));
     $("#tColecao").hidden = false;
     paginaColecao(id);
+    /* phones: the fixed "Download kit" bar sits right above the bottom tab bar */
+    { const barra = $("#tabs")?.closest("aside"), fixa = barra && getComputedStyle(barra).position === "fixed"; $("#colBox").style.setProperty("--cp-tabs", (fixa ? Math.round(barra.getBoundingClientRect().height) : 0) + "px"); }
     scrollTo({ top: 0 });
     window.pdTrack("pagina_colecao_aberta", { id_curto: id });
   }
@@ -677,9 +742,13 @@
     const v = e.target.closest("[data-voltar]");
     if(v){ e.preventDefault(); if(colAberta && history.state && history.state.c){ history.back(); } else { fecharPagina(); go("hoje", "replace"); } return; }
     const c = e.target.closest("[data-copiar]");
-    if(c){ const t = c.closest(".cp-pr").querySelector("pre").textContent; copiar(t).then(okC => { c.textContent = okC ? "Copied" : "Copy failed"; setTimeout(() => { c.textContent = "Copy"; }, 2000); }); window.pdTrack("prompt_copiado", { id_curto: colAtual || "" }); return; }
+    if(c){ const t = c.closest(".cp-pr").querySelector("pre:not([hidden])").textContent; copiar(t).then(okC => { c.textContent = okC ? "Copied" : "Copy failed"; setTimeout(() => { c.textContent = "Copy"; }, 2000); }); window.pdTrack("prompt_copiado", { id_curto: colAtual || "" }); return; }
     const m = e.target.closest("[data-mais]");
     if(m){ const p = m.closest(".cp-pr"); p.classList.toggle("aberto"); m.textContent = p.classList.contains("aberto") ? "Show less" : "Show all"; return; }
+    const pt = e.target.closest("[data-ptab]");
+    if(pt){ const box = pt.closest(".cp-pr"), k = pt.dataset.ptab; box.querySelectorAll("[data-ptab]").forEach(b => b.setAttribute("aria-selected", String(b === pt))); box.querySelectorAll("[data-ppre]").forEach(x => { x.hidden = x.dataset.ppre !== k; }); return; }
+    const th = e.target.closest("[data-thumb]");
+    if(th){ mostrarFoto(Number(th.dataset.thumb)); return; }
     const z = e.target.closest("[data-zoom]");
     if(z){ abrirZoom(Number(z.dataset.zoom)); return; }
     const a = e.target.closest("#tColecao a[data-ev]");
