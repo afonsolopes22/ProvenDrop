@@ -7,6 +7,7 @@ Para cada coleção de feed_dia:
      link da coleção), para todas terem página (app.html?c=<id>).
   2. Da nota da coleção no vault (pasta "Coleções", ligada pelo link_colecao): nota por mercado (score_gb … score_dk),
      faixa de preços (preco_min, preco_max, moeda), meta_page_id, data (data_analise) e confirmada_em (data_confirmacao).
+     Sem meta_page_id na nota, usa o da loja no base.json da rotina (colecoes, lojas_genericas, meta_pages).
      Só escreve campos com valor; nunca apaga o que já lá está.
   3. Do kit (o mesmo zip do bucket privado "kits" que os membros descarregam): todas as fotos product_N reduzidas
      (lado maior <= --lado, JPEG) para o bucket público "fotos", com nome impossível de adivinhar
@@ -113,6 +114,37 @@ def campos_da_nota(fm):
     if data_iso(fm.get("confirmada_em")):
         out["data_confirmacao"] = data_iso(fm.get("confirmada_em"))
     return out
+
+
+def dominio(v):
+    u = re.sub(r"^https?://", "", str(v or "").strip().lower())
+    return re.sub(r"^www\.", "", u.split("/")[0].split("?")[0].split("#")[0])
+
+
+def paginas_meta(caminho_base):
+    """({id_curto: page_id}, {domínio da loja: page_id}) do base.json da rotina (colecoes, lojas_genericas, meta_pages).
+    O id da página da loja na Meta é da loja, por isso serve a qualquer coleção dessa loja."""
+    por_id, por_loja = {}, {}
+    try:
+        with open(caminho_base, encoding="utf-8") as f:
+            b = json.load(f)
+    except (OSError, ValueError):
+        return por_id, por_loja
+    limpo = lambda v: (lambda x: x if 5 <= len(x) <= 20 else None)(re.sub(r"\D", "", str(v or "")))
+    col = b.get("colecoes") or {}
+    for link, c in (col.items() if isinstance(col, dict) else []):
+        pg = limpo(isinstance(c, dict) and c.get("meta_page_id"))
+        if pg and id_curto(link):
+            por_id[id_curto(link)] = pg
+    for lj in b.get("lojas_genericas") or []:
+        pg = limpo(isinstance(lj, dict) and lj.get("meta_page_id"))
+        if pg and dominio(lj.get("loja")):
+            por_loja.setdefault(dominio(lj.get("loja")), pg)
+    mp = b.get("meta_pages") or {}
+    for d, pg in (mp.items() if isinstance(mp, dict) else []):
+        if limpo(pg) and dominio(d):
+            por_loja.setdefault(dominio(d), limpo(pg))
+    return por_id, por_loja
 
 
 def ler_notas(pasta):
@@ -240,7 +272,7 @@ def main():
 
     cli = Cliente(a.url.strip(), ler_chave(a.key_file), a.aplicar)
     pre = "" if a.aplicar else "[simulação] "
-    linhas = cli.json("/rest/v1/feed_dia?select=dia,ordem,id_curto,link_colecao,zip_path,retirada&order=dia.desc,ordem", "ler feed_dia")
+    linhas = cli.json("/rest/v1/feed_dia?select=dia,ordem,id_curto,link_colecao,loja,zip_path,retirada&order=dia.desc,ordem", "ler feed_dia")
     falhas = 0
 
     # 1. códigos curtos em falta
@@ -264,10 +296,15 @@ def main():
 
     # 2. dados da nota
     notas = ler_notas(pasta_notas)
+    pg_id, pg_loja = paginas_meta(os.path.join(a.vault, "_dados", "base.json"))
     com_nota = 0
-    for idc in colecoes:
+    for idc, l in colecoes.items():
         fm = notas.get(idc)
         campos = campos_da_nota(fm) if fm else {}
+        if "meta_page_id" not in campos:
+            pg = pg_id.get(idc) or pg_loja.get(dominio(l.get("loja"))) or pg_loja.get(dominio(l.get("link_colecao")))
+            if pg:
+                campos["meta_page_id"] = pg
         if not campos:
             print(f"  {idc}  sem nota ou sem dados novos na nota")
             continue

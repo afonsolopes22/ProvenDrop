@@ -44,6 +44,17 @@ class Testes(unittest.TestCase):
         self.assertEqual(Image.open(io.BytesIO(fotos[0])).size, (1200, 800))
         self.assertEqual((cri, vid), ("Studio photo", "8-second video"))
 
+    def test_paginas_meta_do_base(self):
+        import json, tempfile
+        with tempfile.TemporaryDirectory() as d:
+            f = os.path.join(d, "base.json")
+            json.dump({"colecoes": {"https://a.com/collections/x": {"meta_page_id": "111112"}},
+                       "lojas_genericas": [{"loja": "www.b.com", "meta_page_id": "222223"}], "meta_pages": {"c.com": "333334"}}, open(f, "w"))
+            por_id, por_loja = p.paginas_meta(f)
+        self.assertEqual(por_id[p.id_curto("https://a.com/collections/x")], "111112")
+        self.assertEqual((por_loja["b.com"], por_loja["c.com"]), ("222223", "333334"))
+        self.assertEqual(p.dominio("https://www.B.com/collections/y?z"), "b.com")
+
     def test_token_reutilizado(self):
         u = "https://x.supabase.co/storage/v1/object/public/fotos/kit/ABCDEF-" + "a" * 32 + "-1.jpg"
         self.assertEqual(p.token_de([u]), "a" * 32)
