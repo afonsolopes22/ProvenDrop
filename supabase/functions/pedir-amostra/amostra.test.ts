@@ -9,7 +9,8 @@ Deno.test("sample e-mail: product type and numbers, never a store, a link to a s
   const m = moldeAmostra(PLANOS, CANCELAR);
   assertEquals(m.subject, "Your ProvenDrop sample collection");
   for (const parte of [m.html, m.text]) {
-    assert(parte.includes("7.51 / 10") && parte.includes("8 Meta ads running") && parte.includes("Spain"));
+    assert(parte.includes("7.51 / 10") && parte.includes("8 Meta ads") && parte.includes("Spain") && parte.includes("334k") && parte.includes("6/6"));
+    assert(!/<img(?![^>]*provendrop\.com)/i.test(parte), "no photo of the store: only the ProvenDrop logo");
     assert(!/\/collections\/|\.zip|zip_|myshopify|https?:\/\/(?!provendrop\.com)/i.test(parte), "no store link, no kit");
   }
   const links = [...m.html.matchAll(/href="([^"]+)"/g)].map((x) => x[1]);
@@ -18,12 +19,14 @@ Deno.test("sample e-mail: product type and numbers, never a store, a link to a s
   assert(Object.values(AMOSTRA).every((v) => !/https?:|www\./.test(v)));
 });
 
-Deno.test("sample e-mail: 2026-11-30 wording (kit with the video prompt, no 'still running', unsubscribe footer)", () => {
+Deno.test("sample e-mail: 2026-12-01 wording (still running on 12 Nov, three reasons, the kit, unsubscribe footer)", () => {
   const m = moldeAmostra(PLANOS, CANCELAR);
   for (const parte of [m.html, m.text]) {
-    assert(!/still running/i.test(parte) && !/no newsletter|only e-mail/i.test(parte));
-    assert(parte.includes("Approved on 12 Nov"));
-    assert(/reference photos, a creative prompt, a video prompt and the report/.test(parte));
+    assert(!/approved on 12 Nov|no newsletter|only e-mail|Not available/i.test(parte));
+    assert(parte.includes("still running on 12 Nov") && parte.includes("30 October"));
+    assert(/8 reference photos/.test(parte) && /Creative prompt/.test(parte) && /Video prompt/.test(parte) && /Collection report/.test(parte));
+    assert(parte.includes("Members see the store link.") && parte.includes("New collections every morning at 09:00."));
+    assert(parte.includes("€37.95") && parte.includes("€119.95") && parte.includes("7.3") && parte.includes("7.2"));
     assert(parte.includes("We&#39;ll send you a few more e-mails about ProvenDrop. Unsubscribe anytime.") || parte.includes(RODAPE));
   }
   assert(m.text.includes(`Unsubscribe: ${CANCELAR}`));
@@ -37,12 +40,13 @@ Deno.test("sample e-mail in PT-PT (origem pt): same collection, 'tu', video prom
   assertEquals(m.subject, "A tua coleção de exemplo da ProvenDrop");
   assert(m.html.startsWith('<!doctype html><html lang="pt-PT">'));
   for (const parte of [m.html, m.text]) {
-    assert(parte.includes("Casacos de inverno para homem") && parte.includes("7,51 / 10") && parte.includes("8 anúncios na Meta a correr") && parte.includes("Espanha"));
-    assert(parte.includes("Aprovada a 12 de novembro"));
-    assert(/fotos de referência, um prompt para criativos, um prompt de vídeo e o relatório/.test(parte));
+    assert(parte.includes("Casacos de inverno para homem") && parte.includes("7,51 / 10") && parte.includes("8 anúncios na Meta") && parte.includes("Espanha"));
+    assert(parte.includes("ainda a anunciar a 12 de novembro") && parte.includes("30 de outubro"));
+    assert(/8 fotos de referência/.test(parte) && /Prompt para criativos/.test(parte) && /Prompt de vídeo/.test(parte) && /Relatório da coleção/.test(parte));
+    assert(parte.includes("Os membros veem o link da loja.") && parte.includes("Coleções novas todas as manhãs às 09:00."));
     assert(parte.includes("Vamos enviar-te mais alguns e-mails sobre a ProvenDrop. Podes cancelar quando quiseres."));
     assert(!/\b(você|lhe|seu e-mail|sua área|Receba|Veja|Pode cancelar)\b/.test(parte), "tu, not você");
-    assert(!/still running|\bthe store\b|Unsubscribe(?!\.html)|See the plans/i.test(parte), "no English left");
+    assert(!/still running|\bthe store\b|Unsubscribe(?!\.html)|See the plans|Get today|Why it|Members see/i.test(parte), "no English left besides the prompt excerpt");
     assert(!/\/collections\/|\.zip|myshopify|https?:\/\/(?!provendrop\.com)/i.test(parte), "no store link, no kit");
   }
   const links = [...m.html.matchAll(/href="([^"]+)"/g)].map((x) => x[1]);
