@@ -248,7 +248,10 @@
   function go(tab, historico = "push"){
     if(!paineis[tab]) tab = "hoje";
     const rota = ROTAS[tab];
-    if(historico && location.pathname !== rota) history[historico === "replace" || !tabAtual ? "replaceState" : "pushState"](null, "", rota + location.search + location.hash);
+    /* ?c=<id> belongs to the collection page only: a tab address never keeps it. */
+    if(historico){ const q = new URLSearchParams(location.search); q.delete("c"); const destino = rota + (q.toString() ? "?" + q : "") + location.hash;
+      if(location.pathname + location.search + location.hash !== destino) history[historico === "replace" || !tabAtual ? "replaceState" : "pushState"](null, "", destino); }
+    if(colAtual) fecharPagina();
     tabAtual = tab;
     Object.entries(paineis).forEach(([k, s]) => { $(s).hidden = k !== tab; });
     document.querySelectorAll("#tabs [data-tab]").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === tab));
@@ -257,7 +260,14 @@
   }
   $("#tabs").addEventListener("click", e => { const b = e.target.closest("[data-tab]"); if(b) go(b.dataset.tab); });
   /* Back/forward between tabs: the address already changed, only the panel follows. */
-  addEventListener("popstate", () => { const t = tabDoCaminho(location.pathname); if(t && !$("#vApp").hidden) go(t, false); });
+  /* Back/forward also moves between a list and a collection page (app.html?c=<id>, 2026-12-01). */
+  addEventListener("popstate", () => {
+    if($("#vApp").hidden) return;
+    if(!$("#colZoom").hidden) fecharZoom();
+    const c = String(new URLSearchParams(location.search).get("c") || "").toUpperCase();
+    if(C_RE.test(c)) return abrirPagina(c, false);
+    const t = tabDoCaminho(location.pathname); if(t) go(t, false);
+  });
   document.addEventListener("click", e => { const a = e.target.closest("[data-go]"); if(a){ e.preventDefault(); go(a.dataset.go); } });
 
   /* ── today ──────────────────────────────────────────────────────── */
@@ -331,28 +341,19 @@
   $("#prevAcesso").addEventListener("click", () => { window.pdTrack("preview_get_access_click", { id_curto: cPedido || "" }); });
 
   /* Attribute for /c/<id>: lets abrirColecao() find a collection in Today (card or "From your library" row) or in the Library table. */
-  const attrC = r => C_RE.test(String(r.id_curto || "")) ? ` data-c="${esc(r.id_curto)}"` : "";
+  /* data-c: the card/row opens the collection page (click or Enter); tabindex makes it reachable by keyboard. */
+  const attrC = r => C_RE.test(String(r.id_curto || "")) ? ` data-c="${esc(r.id_curto)}" tabindex="0"` : "";
   /* Opens the collection a /c/<id> link asked for (R7), once the feed is in: the newest sending with that id_curto
      that is still visible (not withdrawn). Today when it sits in the day's list or in "Earlier this week", else the
      Library ("Show all" is ticked if the niche filter would hide it). Unknown id or withdrawn only → Library with a
      notice. The id is forgotten either way. */
+  /* A /c/<id> link or a shared app.html?c=<id> address opens that collection's page (2026-12-01; before, the card was
+     only highlighted in the list). Unknown or withdrawn ids get the page's own "no longer available" notice. */
   async function abrirColecao(){
     const c = cPedido; if(!c) return; esquecerC();
     window.pdTrack("link_colecao_aberto", { id_curto: c });
-    const linha = feedTodos.find(r => String(r.id_curto || "").toUpperCase() === c && visivel(r));
-    const sel = `[data-c="${c}"]`;
-    if(!linha){ go("arquivo", "replace"); msg($("#msgArquivo"), "This collection is no longer available."); return; }
-    let tr = $("#tHoje " + sel);
-    if(tr) go("hoje", "replace");
-    else {
-      go("arquivo", "replace");
-      if(!verdes) await carregarArquivo();
-      tr = $("#arqBox " + sel);
-      if(!tr && !$("#fTodosWrap").hidden && !$("#fTodos").checked){ $("#fTodos").checked = true; renderArquivo(); tr = $("#arqBox " + sel); }
-      if(!tr) return;
-    }
-    tr.classList.add("hit");
-    requestAnimationFrame(() => tr.scrollIntoView({ block: "center", behavior: "instant" }));
+    if(!verdes && !emTeste()) await carregarArquivo();   // approval date and tracking from the Library, when there is one
+    abrirPagina(c, "replace");
   }
 
   /* Preferred niches first (the stored countries are no longer used to order or filter anything, 2026-11-08). */
@@ -544,6 +545,171 @@
     const c = a.closest("[data-c]")?.dataset.c || "";
     window.pdTrack(a.classList.contains("bl") ? "colecao_aberta" : "kit_descarregado", { id_curto: c });
   });
+
+  /* ── collection page, app.html?c=<id> (2026-12-01) ────────────────── */
+  /* Clicking a card in Today, a row of "From your library" or a row of the Library (anywhere except its buttons and
+     links) opens that collection's own page, with its own address (app.html?c=<id>) so members can share it and the
+     phone's back button returns to the list. Data: the rows of feed_dia for that id (the newest sending wins; the
+     first one gives the day it entered the list) and, for members whose plan is running, colecao_kit (all reference
+     photos, reduced, and the two prompts; migration 0024). Members with a session only: without one, the address
+     goes to the sign-in (or the blurred public preview of 0019), never to this page. app.html is noindex. */
+  const ADLIB = id => `https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=ALL&view_all_page_id=${encodeURIComponent(id)}&search_type=page&media_type=all`;
+  const TITULO_PAGINA = document.title;
+  let colAtual = null, colAberta = false, colFotos = [];
+  const linhasDa = id => feedTodos.filter(r => String(r.id_curto || "").toUpperCase() === id && visivel(r));
+  const fotoOk = u => { const s = String(u || "").trim(); return s.startsWith(FOTOS_BASE) && s.length > FOTOS_BASE.length && !/[\s"'<>\\]/.test(s) && !s.includes("..") ? s : ""; };
+  const preco = (v, moeda) => { try { const n = Number(v); return new Intl.NumberFormat("en-GB", { style: "currency", currency: moeda, minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 }).format(n); } catch { return `${fmt(v)} ${esc(moeda)}`; } };
+  const faixaPrecos = r => {
+    const a = Number(r.preco_min), b = Number(r.preco_max), m = String(r.moeda || "").toUpperCase();
+    if(!(a > 0) || !(b > 0) || !/^[A-Z]{3}$/.test(m)) return "";
+    return a === b ? preco(a, m) : `${preco(a, m)}–${preco(b, m)}`;
+  };
+  const NA = '<dd class="na">Not available</dd>';
+  function notasMercado(r){
+    const sc = r.scores_mercado && typeof r.scores_mercado === "object" ? r.scores_mercado : {}, best = scoreMercado(r).mk, verdesMk = new Set((r.mercados_verdes || []).map(s => String(s).toUpperCase()));
+    const cols = MARKETS.concat(best && !MARKETS.includes(best) ? [best] : []);
+    const val = c => { const v = Number(sc[c]); return sc[c] != null && sc[c] !== "" && Number.isFinite(v) ? v : null; };
+    cols.sort((a, b) => (b === best) - (a === best) || ((val(b) ?? -1) - (val(a) ?? -1)));
+    return `<ul class="cp-mk">${cols.map(c => { const v = val(c); return `<li class="${c === best ? "best" : v == null ? "ns" : verdesMk.has(c) ? "g" : ""}"${c === best ? ' aria-label="' + esc(pais(c)) + ', strongest market"' : ""}><span>${esc(pais(c))}</span><b>${v == null ? "Not scored" : score(v)}</b></li>`; }).join("")}</ul>`;
+  }
+  function historico(r){
+    const ok = aprovada(r), aprov = r.data_analise || r.data_aprovacao || r.entrou_em, conf = r.data_confirmacao;
+    const it = [];
+    if(aprov) it.push(`<li><b>${esc(dia(aprov))} · ${ok || conf ? "Approved" : "Analysed"}</b>${ok || conf ? "Passed the analysis: running ads in its markets." : "Analysed and put under observation."}</li>`);
+    if(conf) it.push(`<li><b>${esc(dia(conf))} · Confirmed</b>Second check, 24 hours later: still advertising.</li>`);
+    else it.push(`<li class="wait"><b>Second check pending</b>${situacao(r) === "nova" ? "It is checked again 24 hours after it was approved." : "Not confirmed by a second check yet."}</li>`);
+    return `<ol class="cp-tl">${it.join("")}</ol>`;
+  }
+  function blocoPrompt(nome, texto){
+    return `<div class="cp-pr"><div class="cp-pr-h"><b>${nome}</b><button class="cp-copy" type="button" data-copiar>Copy</button></div><pre>${esc(texto)}</pre>${texto.length > 260 ? '<button class="cp-pr-mais" type="button" data-mais>Show all</button>' : ""}</div>`;
+  }
+  function paginaColecao(id){
+    const rows = linhasDa(id), box = $("#colBox");
+    const voltar = `<a class="cp-back" href="/today" data-voltar>← Back</a>`;
+    if(!rows.length){
+      document.title = TITULO_PAGINA;
+      box.innerHTML = voltar + `<div class="cp-card cp-sec"><p class="text-[15px] font-semibold text-ink">${emTeste() ? "This collection is from an earlier list" : "This collection is no longer available"}</p><p class="mt-1 text-[14px] text-ink-2">${emTeste() ? "During the free trial you see the latest list. Earlier collections open when your plan starts." : "It may have been withdrawn after it was sent."}</p></div>`;
+      return;
+    }
+    const r = Object.assign({}, rows[0], { entrou_em: rows.reduce((m, x) => !m || String(x.dia) < m ? String(x.dia) : m, "") });
+    const lib = verdes ? biblioteca().find(x => chave(x) === chave(r)) : null;
+    if(lib) Object.assign(r, { data_aprovacao: lib.data_aprovacao, ainda_a_anunciar: lib.ainda_a_anunciar });
+    const ok = aprovada(r), sm = scoreMercado(r), lk = ligacao(r), [adsL, adsV, adsT] = kpiAds(r), t = titulo(r), porqueT = porque(r), precos = faixaPrecos(r);
+    const pagina = /^\d{5,20}$/.test(String(r.meta_page_id || "")) ? String(r.meta_page_id) : "";
+    const alc = Number(r.alcance_eu) > 0 ? `<dd title="People reached by its Meta ads in the EU">${fmt(r.alcance_eu)}</dd>` : NA;
+    const procuraT = r.trends_validados == null ? "" : Number(r.trends_total) > 0 ? `Validated in ${esc(r.trends_validados)} of ${esc(r.trends_total)} markets` : `Validated in ${esc(r.trends_validados)} ${Number(r.trends_validados) === 1 ? "market" : "markets"}`;
+    const kit = r.zip_path ? `<button class="cp-kit" type="button" data-zip="${esc(r.zip_path)}">Download kit</button>`
+      : kitExterno(r) ? `<a class="cp-kit" href="${esc(kitExterno(r))}" target="_blank" rel="noopener noreferrer">Download kit</a>`
+      : `<span class="cp-kit off">Kit being prepared</span>`;
+    document.title = `${t} · ProvenDrop`;
+    box.innerHTML = voltar + `
+      <article class="cp-card" data-c="${esc(id)}">
+        <div class="cp-top">
+          <span class="cc-status ${ok ? "ok" : "obs"}"><i></i>${rotulo(r, "Observing")}</span>${anel(r, ok)}
+          <h1>${esc(t)}</h1>
+          <p class="cp-niche">${esc(nicho(r.nicho))}</p>
+          <div class="cp-meta"><span>On the list <b>${esc(diaMes(r.entrou_em))}</b></span>${sm.mk ? `<span>Best market <b>${esc(pais(sm.mk))}${sm.proprio ? " · " + esc(sm.valor) : ""}</b></span>` : ""}</div>
+        </div>
+        <div id="colGaleria"></div>
+      </article>
+      ${porqueT ? `<section class="cp-card cp-sec"><h2 class="cp-lbl">${LAMPADA}Why it’s working</h2><p class="cp-why">${esc(porqueT)}</p></section>` : ""}
+      <section class="cp-card cp-sec"><h2 class="cp-lbl">Numbers</h2>
+        <dl class="cp-kpis">
+          <div${adsT ? ` title="${esc(adsT)}"` : ""}><dt>${adsL}</dt><dd>${adsV}</dd></div>
+          <div><dt>Days live</dt><dd>${kpiDias(r)}</dd></div>
+          <div><dt>Reach</dt>${alc}</div>
+          <div><dt>Store prices</dt>${precos ? `<dd>${esc(precos)}</dd>` : NA}</div>
+          <div class="w2"><dt>Demand</dt>${procuraT ? `<dd>${procuraT}</dd>` : NA}</div>
+        </dl>
+      </section>
+      <section class="cp-card cp-sec"><h2 class="cp-lbl">Score by market</h2>${notasMercado(r)}</section>
+      ${lk || pagina ? `<section class="cp-card cp-sec"><h2 class="cp-lbl">Links</h2><div class="cp-links">${lk ? `<a class="cc-btn bl" href="${esc(lk.href)}" target="_blank" rel="noopener" data-ev="colecao_aberta">Store ${SETA}</a>` : ""}${pagina ? `<a class="cc-btn bl" href="${esc(ADLIB(pagina))}" target="_blank" rel="noopener noreferrer" data-ev="anuncios_abertos">See their ads ${SETA}</a>` : ""}</div></section>` : ""}
+      <section class="cp-card cp-sec" id="colPrompts"><h2 class="cp-lbl">Prompts</h2><p class="text-[13px] text-ink-3">Loading…</p></section>
+      ${kit}
+      <section class="cp-card cp-sec"><h2 class="cp-lbl">History</h2>${historico(r)}</section>`;
+    galeria(r, null);
+    carregarKitPagina(id, r);
+  }
+  function galeria(r, fotos){
+    const g = $("#colGaleria"); if(!g) return;
+    colFotos = (fotos && fotos.length ? fotos : [r.imagem_url]).map(fotoOk).filter(Boolean);
+    if(!colFotos.length){ g.innerHTML = ""; return; }
+    g.innerHTML = `<div class="cp-gal" aria-label="Reference photos">${colFotos.map((u, i) => `<button type="button" data-zoom="${i}" aria-label="Enlarge photo ${i + 1} of ${colFotos.length}"><img src="${esc(u)}" alt="" ${i > 1 ? 'loading="lazy" ' : ""}decoding="async" data-foto></button>`).join("")}</div>
+      <p class="cp-gal-n">${colFotos.length === 1 ? (fotos ? "1 reference photo" : emTeste() ? "All reference photos are in the kit" : "1 reference photo") : `${colFotos.length} reference photos`} · tap to enlarge</p>`;
+  }
+  async function carregarKitPagina(id, r){
+    const box = $("#colPrompts");
+    if(emTeste()){ box.innerHTML = `<h2 class="cp-lbl">Prompts</h2><p class="cp-note">During the free trial the prompts and all reference photos are in the kit (one kit download a day). They show here when your plan starts.</p>`; return; }
+    let k = null;
+    try { const { data, error } = await sb.from("colecao_kit").select("fotos,prompt_criativos,prompt_video").eq("id_curto", id).maybeSingle(); if(!error) k = data; } catch { /* network: keep what is shown */ }
+    if(colAtual !== id) return;   // the member already left this page
+    if(k && Array.isArray(k.fotos) && k.fotos.length) galeria(r, k.fotos);
+    const pc = String(k?.prompt_criativos || "").trim(), pv = String(k?.prompt_video || "").trim();
+    box.innerHTML = `<h2 class="cp-lbl">Prompts</h2>` + (pc || pv ? (pc ? blocoPrompt("Creative prompt", pc) : "") + (pv ? blocoPrompt("Video prompt", pv) : "")
+      : `<p class="text-[13.5px] text-ink-2">The prompts for this collection are in the kit.</p>`);
+  }
+  /* Opens the page. historico: "push" (from a click), "replace" (from a shared link) or false (back/forward). */
+  function abrirPagina(id, historico = "push"){
+    id = String(id || "").toUpperCase(); if(!C_RE.test(id)) return;
+    const url = "/app.html?c=" + id;
+    if(historico && location.pathname + location.search !== url) history[historico === "replace" ? "replaceState" : "pushState"]({ c: id }, "", url);
+    colAberta = colAberta || historico === "push";
+    colAtual = id;
+    Object.values(paineis).forEach(s => { $(s).hidden = true; });
+    document.querySelectorAll("#tabs [data-tab]").forEach(b => b.setAttribute("aria-selected", "false"));
+    $("#tColecao").hidden = false;
+    paginaColecao(id);
+    scrollTo({ top: 0 });
+    window.pdTrack("pagina_colecao_aberta", { id_curto: id });
+  }
+  function fecharPagina(){ colAtual = null; $("#tColecao").hidden = true; document.title = TITULO_PAGINA; }
+  /* Click anywhere on a card/row except its buttons, links and form fields. */
+  const ABRE = ".cc[data-c], .lrow[data-c], #arqBox tr[data-c]";
+  document.addEventListener("click", e => {
+    if($("#vApp").hidden) return;
+    const el = e.target.closest(ABRE); if(!el || el.closest("#tColecao")) return;
+    if(e.target.closest("a, button, input, select, label, summary")) return;
+    if(window.getSelection && String(window.getSelection()).length) return;   // selecting text, not opening
+    e.preventDefault(); abrirPagina(el.dataset.c);
+  });
+  document.addEventListener("keydown", e => { if(e.key !== "Enter" || !e.target.matches?.(ABRE)) return; e.preventDefault(); abrirPagina(e.target.dataset.c); });
+  document.addEventListener("click", e => {
+    const v = e.target.closest("[data-voltar]");
+    if(v){ e.preventDefault(); if(colAberta && history.state && history.state.c){ history.back(); } else { fecharPagina(); go("hoje", "replace"); } return; }
+    const c = e.target.closest("[data-copiar]");
+    if(c){ const t = c.closest(".cp-pr").querySelector("pre").textContent; copiar(t).then(okC => { c.textContent = okC ? "Copied" : "Copy failed"; setTimeout(() => { c.textContent = "Copy"; }, 2000); }); window.pdTrack("prompt_copiado", { id_curto: colAtual || "" }); return; }
+    const m = e.target.closest("[data-mais]");
+    if(m){ const p = m.closest(".cp-pr"); p.classList.toggle("aberto"); m.textContent = p.classList.contains("aberto") ? "Show less" : "Show all"; return; }
+    const z = e.target.closest("[data-zoom]");
+    if(z){ abrirZoom(Number(z.dataset.zoom)); return; }
+    const a = e.target.closest("#tColecao a[data-ev]");
+    if(a) window.pdTrack(a.dataset.ev, { id_curto: colAtual || "" });
+  });
+  async function copiar(t){
+    try { await navigator.clipboard.writeText(t); return true; } catch { /* older browsers: textarea + execCommand */ }
+    const ta = document.createElement("textarea"); ta.value = t; ta.setAttribute("readonly", ""); ta.style.position = "fixed"; ta.style.opacity = "0"; document.body.appendChild(ta); ta.select();
+    let ok = false; try { ok = document.execCommand("copy"); } catch { ok = false; } ta.remove(); return ok;
+  }
+  /* Photo viewer: every photo full screen, swipe sideways on the phone, arrows and keys on the computer. */
+  let zoomAntes = null;
+  function abrirZoom(i){
+    const z = $("#colZoom"), rail = $("#colZoomRail");
+    zoomAntes = document.activeElement;
+    rail.innerHTML = colFotos.map((u, k) => `<figure><img src="${esc(u)}" alt="Reference photo ${k + 1} of ${colFotos.length}" decoding="async"></figure>`).join("");
+    z.hidden = false; document.documentElement.style.overflow = "hidden";
+    rail.scrollTo({ left: i * rail.clientWidth, behavior: "instant" }); zoomN();
+    $("#colZoomX").focus();
+  }
+  const zoomIdx = () => { const rail = $("#colZoomRail"); return Math.round(rail.scrollLeft / Math.max(1, rail.clientWidth)); };
+  function zoomN(){ $("#colZoomN").textContent = `${zoomIdx() + 1} / ${colFotos.length}`; }
+  function fecharZoom(){ $("#colZoom").hidden = true; document.documentElement.style.overflow = ""; $("#colZoomRail").innerHTML = ""; if(zoomAntes && zoomAntes.focus) zoomAntes.focus(); }
+  const zoomIr = d => { const rail = $("#colZoomRail"); rail.scrollTo({ left: Math.max(0, Math.min(colFotos.length - 1, zoomIdx() + d)) * rail.clientWidth, behavior: "smooth" }); };
+  $("#colZoomRail").addEventListener("scroll", () => requestAnimationFrame(zoomN), { passive: true });
+  $("#colZoomX").addEventListener("click", fecharZoom);
+  $("#colZoomPrev").addEventListener("click", () => zoomIr(-1));
+  $("#colZoomNext").addEventListener("click", () => zoomIr(1));
+  $("#colZoom").addEventListener("click", e => { if(e.target.matches("figure, .cz-rail")) fecharZoom(); });
+  document.addEventListener("keydown", e => { if($("#colZoom").hidden) return; if(e.key === "Escape") fecharZoom(); else if(e.key === "ArrowLeft") zoomIr(-1); else if(e.key === "ArrowRight") zoomIr(1); });
 
   /* ── library (was "Archive" until 2026-11-08) ───────────────────── */
   /* One load at a time (go("arquivo") and abrirColecao() may both ask for it); a failed load can be retried. */

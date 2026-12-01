@@ -181,6 +181,10 @@
           </section>
         </div>
 
+        <!-- Collection page (2026-12-01): opened from a card in Today, a row in the Library or a shared link
+             app.html?c=<id> (also provendrop.com/c/<id>). Members with a session only; filled by app.js (paginaColecao). -->
+        <div id="tColecao" hidden><div class="cp" id="colBox"></div></div>
+
         <div id="tArquivo" role="tabpanel" hidden>
           <div><h1 class="text-[clamp(28px,3.4vw,40px)] font-semibold leading-[1.05] tracking-[-0.035em] text-ink">Library</h1><p class="mt-1 max-w-[64ch] text-[14px] text-ink-2">All collections we have sent, with their kits. Where each one advertises (Meta, Google or both), its Meta reach and whether the store is still advertising it.</p></div>
           <!-- Notice for a /c/<id> link whose collection is unknown or withdrawn (app.js abrirColecao). -->
@@ -250,6 +254,14 @@
       </div>
     </footer>
   </div>
+</div>
+
+<!-- collection page: photo viewer (app.js abrirZoom) -->
+<div class="cz" id="colZoom" role="dialog" aria-modal="true" aria-label="Reference photos" hidden>
+  <div class="cz-bar"><span id="colZoomN"></span><button class="cz-x" type="button" id="colZoomX" aria-label="Close the photos">✕</button></div>
+  <div class="cz-rail" id="colZoomRail"></div>
+  <button class="cz-nav prev" type="button" id="colZoomPrev" aria-label="Previous photo">‹</button>
+  <button class="cz-nav next" type="button" id="colZoomNext" aria-label="Next photo">›</button>
 </div>
 
 <!-- first-visit guide -->
