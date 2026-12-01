@@ -163,6 +163,7 @@ Deno.serve(async (req) => {
   const limiteAtraso = new Date(Date.now() - TOLERANCIA_DIAS * 864e5).toISOString();
   const subs = await admin.from("subscritores").select("email")
     .eq("origem", "direto").is("bloqueado_em", null).not("user_id", "is", null)
+    .eq("is_test", false)   // contas de teste (0026): nunca recebem o e-mail diário
     .or(`estado.eq.ativo,and(estado.eq.em_atraso,em_atraso_desde.gt.${limiteAtraso})`);
   if (subs.error) return json({ erro: semSegredos(subs.error.message) }, 500);
 

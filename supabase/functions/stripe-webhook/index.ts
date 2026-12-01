@@ -617,6 +617,7 @@ async function varrerBoasVindas(): Promise<Record<string, unknown>> {
   const limite = new Date(Date.now() - RESERVA_MIN * 60e3).toISOString();
   const q = await admin.from("subscritores").select(CAMPOS)
     .is("boas_vindas_em", null).is("bloqueado_em", null)
+    .eq("is_test", false)   // contas de teste (0026): sem e-mails
     .in("estado", ["ativo", "teste", "em_atraso"])
     .lte("boas_vindas_tentativas", MAX_TENTATIVAS)
     .or(`boas_vindas_tentativa_em.is.null,boas_vindas_tentativa_em.lt.${limite}`)

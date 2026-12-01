@@ -15,6 +15,9 @@ import { createClient } from "npm:@supabase/supabase-js@2.49.1";
 import { cronSecretOk } from "../_shared/auth.ts";
 import { idEmail, semSegredos } from "../_shared/log.ts";
 import { alertar } from "../_shared/alerta.ts";
+import { deContaDeTeste, emailsDeTeste, semTeste } from "../_shared/teste.ts";
+
+type Membro = { email: string; origem: string; estado: string; user_id: string | null; bloqueado_em: string | null; em_atraso_desde: string | null; boas_vindas_em: string | null; is_test?: boolean | null };
 
 const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY") ?? "", {
   apiVersion: "2025-02-24.acacia", // a versão do SDK stripe@17.7.0 (só lê status e customer: igual nas duas formas)
@@ -55,8 +58,12 @@ Deno.serve(async (req) => {
     const subs = await admin.from("subscricoes").select("stripe_subscription_id,email,origem,estado");
     if (subs.error) throw subs.error;
     const naBase = new Map((subs.data ?? []).map((s) => [s.stripe_subscription_id, s]));
-    const membros = await admin.from("subscritores").select("email,origem,estado,user_id,bloqueado_em,em_atraso_desde,boas_vindas_em");
+    const membros = await admin.from("subscritores").select("email,origem,estado,user_id,bloqueado_em,em_atraso_desde,boas_vindas_em,is_test");
     if (membros.error) throw membros.error;
+    // Contas de teste (0026): não contam como membros e as subscrições delas (de teste) não são divergências.
+    const todos = (membros.data ?? []) as Membro[];
+    const teste = emailsDeTeste(todos);
+    const reais = semTeste(todos);
 
     const divergencias: string[] = [];
     // a) No Stripe e não na base (ou com estado diferente).
@@ -67,10 +74,10 @@ Deno.serve(async (req) => {
     }
     // b) Na base e não no Stripe (apagada no Stripe, ou de outro modo/conta).
     for (const [id, b] of naBase) {
-      if (!noStripe.has(id) && b.estado !== "cancelado") divergencias.push(`• ${id}: na base como ${b.estado} mas não existe no Stripe deste modo`);
+      if (!noStripe.has(id) && b.estado !== "cancelado" && !deContaDeTeste(b.email, teste)) divergencias.push(`• ${id}: na base como ${b.estado} mas não existe no Stripe deste modo`);
     }
     // c) Acesso sem subscrição direto viva.
-    const comAcesso = (membros.data ?? []).filter((m) => m.origem === "direto" && !m.bloqueado_em &&
+    const comAcesso = reais.filter((m) => m.origem === "direto" && !m.bloqueado_em &&
       (m.estado === "ativo" || m.estado === "teste" || (m.estado === "em_atraso" && m.em_atraso_desde && Date.now() - new Date(m.em_atraso_desde).getTime() < TOLERANCIA_DIAS * 864e5)));
     for (const m of comAcesso) {
       const viva = (subs.data ?? []).some((s) => s.email === m.email && s.origem === "direto" && (s.estado === "ativo" || s.estado === "teste" || s.estado === "em_atraso"));
@@ -80,7 +87,7 @@ Deno.serve(async (req) => {
 
     const resumo = {
       ok: true, modo: (Deno.env.get("STRIPE_ACCEPT_TEST") ?? "") === "1" ? "teste" : "real",
-      stripe: noStripe.size, base: naBase.size, membros_com_acesso: comAcesso.length, divergencias: divergencias.length,
+      stripe: noStripe.size, base: naBase.size, membros_com_acesso: comAcesso.length, contas_teste: teste.size, divergencias: divergencias.length,
       detalhe: divergencias,
     };
     if (divergencias.length) {
