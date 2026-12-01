@@ -1,6 +1,6 @@
 // deno test --allow-env supabase/functions/pedir-amostra/amostra.test.ts
 import { assert, assertEquals } from "jsr:@std/assert@1";
-import { AMOSTRA, moldeAmostra, moldeAmostraPt, RODAPE } from "./amostra.ts";
+import { AMOSTRA, moldeAmostra, moldeAmostraPt, PRECO_MES, RODAPE } from "./amostra.ts";
 
 const PLANOS = "https://provendrop.com/?utm_source=sample_email#plans";
 const CANCELAR = "https://provendrop.com/unsubscribe.html?t=00000000-0000-4000-8000-000000000000";
@@ -58,4 +58,18 @@ Deno.test("English sample e-mail unchanged by the Portuguese one", () => {
   const m = moldeAmostra(PLANOS, CANCELAR);
   assert(m.html.startsWith('<!doctype html><html lang="en">'));
   assertEquals(m.subject, "Your ProvenDrop sample collection");
+});
+
+Deno.test("sample e-mail: 2026-12-01 adjustments (score badge with its label, no 'Best market' row, price under the button)", () => {
+  const en = moldeAmostra("https://provendrop.com/#plans", "https://provendrop.com/unsubscribe.html?t=x");
+  const pt = moldeAmostraPt("https://provendrop.com/pt/#plans", "https://provendrop.com/unsubscribe.html?l=pt&t=x");
+  const semTags = (h: string) => h.replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ");
+  assert(semTags(en.html).includes("ProvenDrop score 7.51 / 10") && semTags(pt.html).includes("Nota ProvenDrop 7,51 / 10"));
+  for (const parte of [en.html, en.text, pt.html, pt.text]) assert(!/Best market|Melhor mercado/.test(parte));
+  for (const parte of [en.html, en.text]) assert(parte.includes("Plans from €15/month · cancel anytime"));
+  for (const parte of [pt.html, pt.text]) assert(parte.includes("Planos desde 15 €/mês · cancela quando quiseres"));
+  assert(en.html.indexOf("Plans from") > en.html.indexOf("Get today"), "the price sits below the button");
+  // the price in the e-mail is the one published on the site
+  const config = Deno.readTextFileSync(new URL("../../../config.js", import.meta.url));
+  assertEquals(config.match(/PRICE_MONTHLY:\s*"(\d+)"/)?.[1], PRECO_MES);
 });
