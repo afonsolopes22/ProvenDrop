@@ -85,7 +85,9 @@ a:hover{color:#0A1C12}
 .checks{list-style:none;margin:0;padding:0;display:flex;gap:18px;flex-wrap:wrap;color:#3A5444;font-size:14px}
 .checks li{display:inline-flex;align-items:center;gap:6px}
 .heroshot{position:relative;perspective:1600px}
-.dot{width:8px;height:8px;border-radius:50%;background:#3FB06A;display:inline-block;animation:pulse 1.6s ease-in-out infinite}
+.dot{position:relative;width:8px;height:8px;border-radius:50%;background:#3FB06A;display:inline-block}
+/* the pulse is a ring scaled on the compositor (transform/opacity), not an animated box-shadow, so it does not repaint the page every frame */
+.dot::after{content:"";position:absolute;inset:0;border-radius:50%;background:rgba(63,176,106,.55);animation:pulse 1.6s ease-in-out infinite}
 .dot-8{margin-right:8px}
 
 /* Example mock-ups (hero and "How it works"). Everything in them is example data, labelled as such. */
@@ -320,7 +322,7 @@ a:hover{color:#0A1C12}
 /* Motion */
 @keyframes tiltin{from{opacity:0;transform:rotateY(-24deg) rotateX(10deg) translateY(30px)}to{opacity:1;transform:rotateY(-14deg) rotateX(6deg) rotateZ(1deg)}}
 @keyframes drift{0%,100%{transform:translateY(0)}50%{transform:translateY(-14px)}}
-@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(63,176,106,.55)}70%{box-shadow:0 0 0 8px rgba(63,176,106,0)}}
+@keyframes pulse{0%,100%{transform:scale(1);opacity:1}70%{transform:scale(3);opacity:0}}
 @keyframes marq{to{transform:translateX(-50%)}}
 @keyframes lit{from{color:#5E7A66}to{color:#F1F7EE}}
 @keyframes litg{from{color:#5E7A66}to{color:#D4F57A}}
@@ -345,7 +347,7 @@ a:hover{color:#0A1C12}
 }
 @media (prefers-reduced-motion:reduce){
  html{scroll-behavior:auto}
- .tile,.track,.dot,.pill,.tilt{animation:none!important}
+ .tile,.track,.dot::after,.pill,.tilt{animation:none!important}
 }
 
 /* Narrow screens (the mock-up used container queries on a full-width wrapper; media queries are equivalent here) */
