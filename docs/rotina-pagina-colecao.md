@@ -276,6 +276,61 @@ No `except SystemExit:` do upsert de `feed_dia`, junta as colunas novas ao tuplo
 
 Assim, se um dia a migração 0024 não estiver aplicada numa base de testes, a publicação do dia segue sem estes campos.
 
+### 3e. Correção de 2026-12-01: enviar as linhas agrupadas pelas colunas que têm
+
+**O que falhou.** A 1 de dezembro as 3 coleções do dia chegaram à área de membros sem foto, sem a frase "why it's
+working" e sem os dados da página. As fotos estavam no bucket `fotos`; o que faltou foi o endereço em
+`feed_dia.imagem_url`.
+
+**Porquê.** O `campos_da_nota` só devolve as colunas que têm valor. Nesse dia só uma das três notas tinha
+`confirmada_em`, por isso só uma linha levava `data_confirmacao`. O PostgREST recusa um envio em que as linhas não
+têm todas as mesmas chaves ("All object keys must match"). O plano B do `except SystemExit:` repetiu o envio sem as
+colunas novas, e com isso tirou também `imagem_url`, `porque_funciona` e `trends_total`. O script acabou com código 0
+e um aviso.
+
+**Correção.** Não se pode igualar as chaves com `None`: com `resolution=merge-duplicates` isso apagava o valor que a
+linha já tem (por exemplo a foto de uma linha republicada sem zip). Em vez disso, envia um pedido por cada conjunto
+de chaves. Junta esta função ao lado de `campos_da_nota`:
+
+```python
+def por_chaves(linhas):
+    """2026-12-01: grupos de linhas com exatamente as mesmas chaves (o PostgREST recusa chaves diferentes num envio)."""
+    grupos = {}
+    for l in linhas:
+        grupos.setdefault(tuple(sorted(l)), []).append(l)
+    return list(grupos.values())
+```
+
+E troca o bloco do upsert de `feed_dia` por:
+
+```python
+    try:
+        for grupo in por_chaves(linhas):
+            cli.upsert("feed_dia", grupo, "dia,ordem")
+    except SystemExit:
+        # 2026-11-11: se uma coluna nova ainda não existir na base, tenta sem as colunas novas
+        novas = ("porque_funciona", "imagem_url", "trends_total",
+                 "scores_mercado", "preco_min", "preco_max", "moeda", "meta_page_id", "data_analise", "data_confirmacao")
+        if a.dry_run or not any(k in l for l in linhas for k in novas):
+            raise
+        print("  AVISO GRAVE: upsert falhou; a repetir sem as colunas novas. As coleções de hoje ficam SEM FOTO, sem frase"
+              " e sem dados da página até alguém corrigir: regista no Diário e avisa.")
+        for grupo in por_chaves([{k: v for k, v in l.items() if k not in novas} for l in linhas]):
+            cli.upsert("feed_dia", grupo, "dia,ordem")
+```
+
+Junta um teste a `_dados/tests/test_publicar_plataforma.py`: três linhas em que só uma tem `data_confirmacao` dão
+dois grupos, e dentro de cada grupo todas as linhas têm as mesmas chaves.
+
+**Verificação no fim de cada publicação** (junta ao passo da plataforma em `passos_extra.md`): depois de publicar, a
+rotina confirma que nenhuma linha do dia com kit ficou sem foto. Se a consulta devolver linhas, a publicação não está
+boa, mesmo com código 0:
+
+```sql
+select ordem, id_curto from feed_dia
+where dia = (select max(dia) from feed_dia) and kit_pronto and imagem_url is null;
+```
+
 ## Mudança 4: guardar sempre o id da página da loja na Meta
 
 Hoje só cerca de um terço das notas tem `meta_page_id`. A rotina já obtém este número quando abre a Ad Library
