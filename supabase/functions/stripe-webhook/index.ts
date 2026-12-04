@@ -6,7 +6,7 @@
 //   checkout.session.completed                 → sincroniza a subscrição da sessão
 //   customer.subscription.created/updated/deleted → sincroniza a subscrição
 //   invoice.paid / invoice.payment_failed      → sincroniza a subscrição da fatura
-//   customer.updated / payment_method.attached → cartão novo durante um atraso: cobra logo a fatura em aberto (cobrar_ja.ts)
+//   customer.updated (cartão por omissão novo)  → durante um atraso: cobra logo a fatura em aberto (cobrar_ja.ts)
 //   charge.dispute.created                     → marca o subscritor (bloqueado_em) e revoga o acesso + alerta (A4)
 //   charge.refunded (total)                    → marca o subscritor e revoga o acesso + alerta; parcial → só alerta (A4, 2026-11-06)
 //
@@ -207,7 +207,7 @@ Deno.serve(async (req) => {
         const antes = (evento.data as { previous_attributes?: Record<string, unknown> }).previous_attributes;
         const pmSub = typeof sub.default_payment_method === "string" ? sub.default_payment_method : sub.default_payment_method?.id ?? null;
         if (evento.type === "customer.subscription.updated" && antes && "default_payment_method" in antes && pmSub) {
-          resultado = { ...resultado, cobranca: await aoMudarCartao(typeof sub.customer === "string" ? sub.customer : sub.customer.id, pmSub) };
+          resultado = { ...resultado, cobranca: await aoMudarCartao(typeof sub.customer === "string" ? sub.customer : sub.customer.id, pmSub, sub.id) };
         }
         break;
       }
@@ -219,12 +219,6 @@ Deno.serve(async (req) => {
         const pmId = typeof pm === "string" ? pm : pm?.id ?? null;
         if (!antes?.invoice_settings || !("default_payment_method" in antes.invoice_settings) || !pmId) break;
         resultado = { cobranca: await aoMudarCartao(c.id, pmId) };
-        break;
-      }
-      case "payment_method.attached": {
-        const pm = evento.data.object as Stripe.PaymentMethod;
-        const customer = typeof pm.customer === "string" ? pm.customer : pm.customer?.id ?? null;
-        if (customer) resultado = { cobranca: await aoMudarCartao(customer, pm.id) };
         break;
       }
       case "invoice.paid":
@@ -475,11 +469,12 @@ function depsAtraso(): DepsAtraso {
 /**
  * Cartão novo num cliente (cobrar_ja.ts): se tem uma subscrição em_atraso dentro do prazo, paga-se já a fatura em
  * aberto com esse cartão e relê-se a subscrição (acesso de volta, "You're all set"). Sem atraso, não faz nada.
+ * `soSub`: quando foi UMA subscrição a mudar de cartão, só essa é cobrada.
  */
-async function aoMudarCartao(customer: string, pm: string): Promise<ResumoCobrar | null> {
+async function aoMudarCartao(customer: string, pm: string, soSub: string | null = null): Promise<ResumoCobrar | null> {
   const q = await admin.from("subscricoes").select("stripe_subscription_id,email,estado,prazo_pagamento,corte_em").eq("stripe_customer_id", customer).eq("estado", "em_atraso").limit(20);
   if (q.error) throw q.error;
-  const linhas = (q.data ?? []) as unknown as LinhaCobrar[];
+  const linhas = ((q.data ?? []) as unknown as LinhaCobrar[]).filter((l) => !soSub || l.stripe_subscription_id === soSub);
   if (!linhas.length) return null;
   const r = await cobrarAposCartaoNovo({
     agora: () => Date.now(),
@@ -489,8 +484,7 @@ async function aoMudarCartao(customer: string, pm: string): Promise<ResumoCobrar
       return s.data ? { is_test: s.data.is_test === true } : null;
     },
     faturasAbertas: async (id) => (await stripe.invoices.list({ subscription: id, status: "open", limit: 20 })).data.map((f: { id?: string | null }) => f.id).filter((x: string | null | undefined): x is string => !!x),
-    metodoPorOmissao: () => Promise.resolve(null), // os três eventos trazem sempre o cartão
-    // A chave de idempotência junta fatura e cartão: os três eventos do mesmo cartão novo só cobram uma vez.
+    // A chave de idempotência junta fatura e cartão: dois eventos do mesmo cartão novo só cobram uma vez.
     pagar: async (fatura, cartao) => {
       try { await stripe.invoices.pay(fatura, { payment_method: cartao }, { idempotencyKey: `cobrar-ja:${fatura}:${cartao}` }); }
       catch (e) { console.warn(`cobrança imediata da fatura ${fatura} não entrou: ${semSegredos((e as Error).message)}`); throw e; }

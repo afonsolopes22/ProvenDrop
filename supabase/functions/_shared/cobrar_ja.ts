@@ -2,9 +2,11 @@
 //
 // O Stripe só usa o cartão novo na tentativa seguinte do seu calendário, e depois da última tentativa não cobra mais:
 // um cliente que atualiza o cartão dentro dos 3 dias (_shared/atraso.ts) podia ficar à espera, ou ser cortado, sem que
-// ninguém lhe cobrasse. Aqui, quando o webhook vê um cartão novo (customer.updated com outro cartão por omissão,
-// payment_method.attached, ou a subscrição a mudar de default_payment_method), paga-se a fatura em aberto com ESSE
-// cartão e relê-se a subscrição: fica 'ativo', os campos do atraso são limpos e sai o "You're all set".
+// ninguém lhe cobrasse. Aqui, quando o webhook vê um cartão novo (customer.updated com outro cartão por omissão, ou a
+// própria subscrição a mudar de default_payment_method), paga-se a fatura em aberto com ESSE cartão e relê-se a
+// subscrição: fica 'ativo', os campos do atraso são limpos e sai o "You're all set". O cartão novo fica também como
+// cartão da subscrição, pague ou não: é o que o Stripe usa nas tentativas e renovações seguintes (o cartão da
+// subscrição passa à frente do cartão por omissão do cliente).
 //
 // Só dentro do prazo, só em_atraso por cortar, nunca em contas de teste. Um cartão recusado não é um erro: fica tudo
 // como estava (o invoice.payment_failed que o Stripe envia a seguir não mexe no prazo). Sem rede nem Deno.env: o Stripe
@@ -20,8 +22,6 @@ export interface DepsCobrar {
   membro: (email: string) => Promise<{ is_test: boolean } | null>;
   /** ids das faturas 'open' da subscrição. */
   faturasAbertas: (subId: string) => Promise<string[]>;
-  /** Quando o evento não traz o cartão: o cartão por omissão do cliente (ou, sem ele, o da subscrição). */
-  metodoPorOmissao: (subId: string) => Promise<string | null>;
   /** invoices.pay com este cartão; lança se o pagamento não entrar. */
   pagar: (faturaId: string, pm: string) => Promise<void>;
   /** subscription.default_payment_method = pm (as renovações seguintes usam o cartão novo). */
@@ -32,7 +32,7 @@ export interface DepsCobrar {
 
 export interface ResumoCobrar { vistas: number; pagas: number; recusadas: number; erros: number }
 
-export async function cobrarAposCartaoNovo(deps: DepsCobrar, linhas: LinhaCobrar[], pm: string | null): Promise<ResumoCobrar> {
+export async function cobrarAposCartaoNovo(deps: DepsCobrar, linhas: LinhaCobrar[], pm: string): Promise<ResumoCobrar> {
   const r: ResumoCobrar = { vistas: 0, pagas: 0, recusadas: 0, erros: 0 };
   for (const l of linhas) {
     if (l.estado !== "em_atraso" || l.corte_em) continue;
@@ -40,17 +40,15 @@ export async function cobrarAposCartaoNovo(deps: DepsCobrar, linhas: LinhaCobrar
     try {
       if ((await deps.membro(l.email))?.is_test) continue;
       r.vistas++;
-      const cartao = pm ?? await deps.metodoPorOmissao(l.stripe_subscription_id);
-      if (!cartao) continue;
       const abertas = await deps.faturasAbertas(l.stripe_subscription_id);
       if (!abertas.length) continue;
       let recusou = false;
       for (const f of abertas) {
-        try { await deps.pagar(f, cartao); } catch { recusou = true; break; }
+        try { await deps.pagar(f, pm); } catch { recusou = true; break; }
       }
+      try { await deps.fixarMetodo(l.stripe_subscription_id, pm); } catch { /* não desfaz o pagamento; fica o cartão que lá estava */ }
       if (recusou) { r.recusadas++; continue; }
       r.pagas++;
-      try { await deps.fixarMetodo(l.stripe_subscription_id, cartao); } catch { /* o pagamento entrou; o cartão por omissão do cliente continua a valer */ }
       await deps.sincronizar(l.stripe_subscription_id);
     } catch {
       r.erros++;

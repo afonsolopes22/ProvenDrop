@@ -6,7 +6,7 @@ const DIA = 864e5;
 const T0 = Date.parse("2026-12-04T10:00:00Z");
 const iso = (ms: number) => new Date(ms).toISOString();
 
-function mundo(inicial: Partial<LinhaCobrar> = {}, o: { is_test?: boolean; abertas?: string[]; porOmissao?: string | null; recusa?: boolean; falhaFixar?: boolean } = {}) {
+function mundo(inicial: Partial<LinhaCobrar> = {}, o: { is_test?: boolean; abertas?: string[]; recusa?: boolean; falhaFixar?: boolean } = {}) {
   const linha: LinhaCobrar = { stripe_subscription_id: "sub_1", email: "membro@example.com", estado: "em_atraso", prazo_pagamento: iso(T0 + 3 * DIA), corte_em: null, ...inicial };
   const m = {
     linha, agora: T0 + DIA, abertas: o.abertas ?? ["in_1"], pagamentos: [] as Array<{ fatura: string; pm: string }>, tentativas: 0,
@@ -16,7 +16,6 @@ function mundo(inicial: Partial<LinhaCobrar> = {}, o: { is_test?: boolean; abert
     agora: () => m.agora,
     membro: () => Promise.resolve({ is_test: !!o.is_test }),
     faturasAbertas: () => Promise.resolve([...m.abertas]),
-    metodoPorOmissao: () => Promise.resolve(o.porOmissao ?? null),
     pagar: (fatura, pm) => {
       m.tentativas++;
       if (o.recusa) return Promise.reject(new Error("card_declined"));
@@ -46,12 +45,12 @@ Deno.test("dois eventos do mesmo cartão → uma só cobrança", async () => {
   assertEquals(r2.pagas, 0);
 });
 
-Deno.test("cartão recusado → não lança, não sincroniza, fica em atraso com o mesmo prazo", async () => {
+Deno.test("cartão recusado → não lança, não sincroniza, fica em atraso com o mesmo prazo; o cartão novo fica na subscrição", async () => {
   const { m, deps } = mundo({}, { recusa: true });
   const r = await cobrarAposCartaoNovo(deps, [m.linha], "pm_mau");
   assertEquals(r, { vistas: 1, pagas: 0, recusadas: 1, erros: 0 });
   assertEquals(m.sincronizacoes, 0);
-  assertEquals(m.metodoDaSub, null);
+  assertEquals(m.metodoDaSub, "pm_mau"); // é o cartão que o cliente escolheu: as tentativas seguintes do Stripe usam-no
   assertEquals(m.linha.estado, "em_atraso");
   assertEquals(m.linha.prazo_pagamento, iso(T0 + 3 * DIA));
 });
@@ -84,15 +83,6 @@ Deno.test("sem fatura em aberto → nada a cobrar, nada sincronizado", async () 
   assertEquals(m.tentativas, 0);
   assertEquals(m.sincronizacoes, 0);
   assertEquals(r.pagas, 0);
-});
-
-Deno.test("evento sem cartão → usa o cartão por omissão; se não houver nenhum, não cobra", async () => {
-  const a = mundo({}, { porOmissao: "pm_omissao" });
-  await cobrarAposCartaoNovo(a.deps, [a.m.linha], null);
-  assertEquals(a.m.pagamentos, [{ fatura: "in_1", pm: "pm_omissao" }]);
-  const b = mundo();
-  await cobrarAposCartaoNovo(b.deps, [b.m.linha], null);
-  assertEquals(b.m.tentativas, 0);
 });
 
 Deno.test("pagou mas o Stripe falhou ao fixar o cartão na subscrição → sincroniza na mesma", async () => {
