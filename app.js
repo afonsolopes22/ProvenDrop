@@ -258,7 +258,7 @@
   }
 
   /* Which plan this member is on (design §5): in the top of Today and in Subscription. */
-  const PLANO = { click: "Plan: ProvenDrop × Click — member area + daily list in the Click WhatsApp group", direto: "Plan: ProvenDrop Platform — member area + daily e-mail" };
+  const PLANO = { click: "Plan: ProvenDrop × Click — member area + daily e-mail + daily list in the Click WhatsApp group", direto: "Plan: ProvenDrop Platform — member area + daily e-mail" };
   const planoTexto = () => ehClick(sub) ? PLANO.click : PLANO.direto;
   function renderPlano(){ $("#plano").textContent = planoTexto(); }
 
@@ -1191,7 +1191,7 @@
     $("#contaDesde").textContent = dia(sub.criado_em) || "";
     $("#contaDesdeL").hidden = !dia(sub.criado_em);
     $("#contaPlano").textContent = ehClick(sub) ? "ProvenDrop × Click" : "ProvenDrop Platform";
-    $("#contaEntrega").textContent = ehClick(sub) ? "Member area + daily list in the Click WhatsApp group" : "Member area + daily e-mail";
+    $("#contaEntrega").textContent = ehClick(sub) ? "Member area + daily e-mail + daily list in the Click WhatsApp group" : "Member area + daily e-mail";
     const d = $("#contaData");
     d.textContent = cancelada ? "Access until " + dia(sub.acesso_fim) : sub.estado === "teste" ? (sub.teste_fim ? "Free trial until " + dia(sub.teste_fim) : "") : sub.estado === "em_atraso" ? Math.max(0, TOLERANCIA_DIAS - (diasAtraso(sub) ?? 0)) + " days of access left" : ativo && dia(sub.periodo_fim) ? "Next payment on " + dia(sub.periodo_fim) : "";
     d.hidden = !d.textContent;

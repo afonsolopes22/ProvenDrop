@@ -27,7 +27,7 @@ const fonte = (rel: string) => Deno.readTextFileSync(new URL(rel, import.meta.ur
 const consulta = (codigo: string, inicio: string) => { const i = codigo.indexOf(inicio); assert(i >= 0, inicio); return codigo.slice(i, codigo.indexOf(";", i)); };
 
 Deno.test("e-mail diário: os destinatários excluem as contas de teste", () => {
-  assert(consulta(fonte("../email-diario/index.ts"), 'const subs = await admin.from("subscritores").select("email")').includes(FILTRO));
+  assert(consulta(fonte("../email-diario/index.ts"), 'const subs = await admin.from("subscritores")').includes(FILTRO));
 });
 
 Deno.test("boas-vindas (stripe-webhook): o reenvio exclui as contas de teste", () => {
