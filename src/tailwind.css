@@ -432,7 +432,7 @@
   .cc[data-c]:focus-visible, .lrow[data-c]:focus-visible, #arqBox tr[data-c]:focus-visible { outline: 2px solid var(--color-brand-dark); outline-offset: 2px; }
   /* analysis panel (second design, 2026-12-01): header with the links, two columns on a computer, one on a phone */
   .cp { display: block; }
-  .cp-page { display: flex; flex-direction: column; gap: 14px; max-width: 1180px; }
+  .cp-page { display: flex; flex-direction: column; gap: 14px; max-width: 1480px; }
   .cp-back { display: inline-flex; min-height: 40px; align-self: flex-start; align-items: center; gap: 6px; font-size: 14px; color: var(--color-ink-2); }
   .cp-back:hover { color: var(--color-ink); }
   .cp-card { min-width: 0; border-radius: 18px; border: 1px solid var(--color-line); background: #fff; box-shadow: 0 10px 30px rgb(18 48 31 / 0.05); }
@@ -444,6 +444,10 @@
   .cp-acts { display: flex; flex-shrink: 0; flex-wrap: wrap; justify-content: flex-end; gap: 8px; padding-top: 8px; }
   .cp-acts .cc-btn { flex: none; min-width: 112px; padding-inline: 16px; font-size: 14px; }
   .cp-cols { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 16px; align-items: start; }
+  /* Wide screens (2026-12-04): the page grows to 1480px and the extra width goes to the analysis column; the photo
+     column stops at 524px, its width when the page was 1180px, so the photo is never taller than before. Below
+     1500px the page is narrower than 1180px and nothing changes. */
+  @media (min-width: 1500px) { .cp-cols { grid-template-columns: 524px minmax(0, 1fr); } }
   .cp-left { display: grid; min-width: 0; gap: 16px; }
   .cp-grid { display: grid; min-width: 0; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
   .cp-pair { display: contents; }
