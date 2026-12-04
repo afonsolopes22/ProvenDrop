@@ -1,4 +1,4 @@
-// conta-membro · regras puras (testadas em regras.test.ts): 1 kit por dia em teste e "Start my plan now".
+// conta-membro · regras puras (testadas em regras.test.ts): 1 kit por dia em teste, "Start my plan now" e o portal do Stripe.
 
 /** Dia (AAAA-MM-DD) no calendário de Lisboa. */
 export function diaLisboa(d: Date = new Date()): string {
@@ -23,4 +23,14 @@ export function decidirKit(i: { emTeste: boolean; pedido: string; daLista: strin
 export function decidirComecar(i: { emTeste: boolean; statusStripe: string }): { ok: true } | { ok: false; erro: "nao_em_teste" | "ja_comecou" } {
   if (!i.emTeste) return { ok: false, erro: "nao_em_teste" };
   return i.statusStripe === "trialing" ? { ok: true } : { ok: false, erro: "ja_comecou" };
+}
+
+/**
+ * Portal do Stripe ("Update payment", 0029): para qualquer membro com cliente no Stripe, tenha ou não acesso (quem está
+ * em atraso é precisamente quem precisa dele). Nunca para uma conta bloqueada por disputa.
+ */
+export function decidirPortal(i: { stripe_customer_id: string | null; bloqueado_em: string | null } | null): { ok: true; customer: string } | { ok: false; erro: "sem_cliente" | "bloqueado" } {
+  if (!i || !i.stripe_customer_id) return { ok: false, erro: "sem_cliente" };
+  if (i.bloqueado_em) return { ok: false, erro: "bloqueado" };
+  return { ok: true, customer: i.stripe_customer_id };
 }
