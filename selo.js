@@ -1,0 +1,72 @@
+/* ProvenDrop · trend badge of a collection (2026-12-04).
+   ONE implementation, the same for every member, shown on the Library, on the collection page and on the cards of
+   the daily list. Classic script on purpose (no export statement), like titulo.js and evolucao.js: app.html loads
+   it before app.js (window.pdSelo) and the tests import it for its side effect (globalThis.pdSelo).
+   Tests: supabase/functions/_shared/selo.test.ts.
+
+   Data (migration 0027): the collection's rows of colecao_historico (one per day the research routine measured it)
+   and its day in colecao_terminada, when it has one.
+
+   Rule:
+     - in colecao_terminada                         → "No longer advertising" (stopped), whatever the measurements say;
+     - otherwise, with anuncios_meta of the REAL measurements only (no day is interpolated or filled in):
+         last = the most recent measurement;
+         base = the measurement closest to 7 days before it, among those 5 to 9 days before it
+                (a tie, 6 and 8 days, goes to the older one, like the trend of the chart);
+         fewer than 3 measurements, no base, or a base of 0 → no badge;
+         change = (last − base) / base:  ≥ +30% "Growing", ≤ −30% "Slowing down", in between → no badge.
+   This is not the arrow of the chart (evolucao.js, ±15%, the routine's own rule): the badge is stricter on purpose. */
+(function (g) {
+  "use strict";
+  /* The thresholds and the window, in one place. */
+  var LIMIAR = 0.30, JANELA = 7, MIN = 5, MAX = 9, MIN_MEDICOES = 3;
+  var MESES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  var TIPOS = {
+    growing: { icone: "📈", rotulo: "Growing" },
+    slowing: { icone: "📉", rotulo: "Slowing down" },
+    stopped: { icone: "⏹", rotulo: "No longer advertising" },
+  };
+
+  /* A value that is really there: null, "" and anything that is not a finite number ≥ 0 are "no measurement". */
+  function num(v) { if (v == null || v === "") return null; var n = Number(v); return Number.isFinite(n) && n >= 0 ? n : null; }
+  function diaDe(v) { var s = String(v == null ? "" : v).slice(0, 10); return /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : ""; }
+  /* Whole days since 1970 of an AAAA-MM-DD date, in UTC (no time zones, no summer time). */
+  function nDia(d) { return Math.round(Date.UTC(Number(d.slice(0, 4)), Number(d.slice(5, 7)) - 1, Number(d.slice(8, 10))) / 864e5); }
+  /* "2026-12-01" → "1 Dec" */
+  function diaMes(d) { return Number(d.slice(8, 10)) + " " + MESES[Number(d.slice(5, 7)) - 1]; }
+  function fmt(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ","); }
+  function selo(tipo, texto, extra) {
+    var s = { tipo: tipo, icone: TIPOS[tipo].icone, rotulo: TIPOS[tipo].rotulo, texto: texto };
+    if (extra) { s.base = extra.base; s.ultima = extra.ultima; s.dias = extra.dias; }
+    return s;
+  }
+
+  /* tendencia(medicoes, terminada_em) → null (no badge) or
+       { tipo: "growing" | "slowing" | "stopped", icone, rotulo, texto [, base, ultima, dias] }
+     medicoes: rows with { dia, anuncios_meta } (other fields are ignored). terminada_em: "AAAA-MM-DD" or empty. */
+  function tendencia(medicoes, terminada_em) {
+    if (terminada_em != null && terminada_em !== "") {
+      var fim = diaDe(terminada_em);
+      return selo("stopped", fim ? "Stopped advertising on " + diaMes(fim) : "");
+    }
+    var p = (Array.isArray(medicoes) ? medicoes : []).map(function (x) { return { dia: diaDe(x && x.dia), v: num(x && x.anuncios_meta) }; })
+      .filter(function (x) { return x.dia && x.v != null; })
+      .sort(function (a, b) { return a.dia < b.dia ? -1 : a.dia > b.dia ? 1 : 0; });
+    if (p.length < MIN_MEDICOES) return null;
+    var ult = p[p.length - 1], nu = nDia(ult.dia), base = null, dias = 0;
+    for (var i = 0; i < p.length - 1; i++) {
+      var d = nu - nDia(p[i].dia);
+      if (d < MIN || d > MAX) continue;
+      /* closest to JANELA; on a tie the older one (the bigger distance) */
+      if (!base || Math.abs(d - JANELA) < Math.abs(dias - JANELA) || (Math.abs(d - JANELA) === Math.abs(dias - JANELA) && d > dias)) { base = p[i]; dias = d; }
+    }
+    if (!base || !(base.v > 0)) return null;
+    /* (last − base) / base against ±LIMIAR, in whole numbers so that exactly 30% is 30% (20 → 26, 20 → 14) */
+    var dif = (ult.v - base.v) * 100, lim = Math.round(LIMIAR * 100) * base.v;
+    var tipo = dif >= lim ? "growing" : dif <= -lim ? "slowing" : "";
+    if (!tipo) return null;
+    return selo(tipo, fmt(base.v) + " → " + fmt(ult.v) + " ads in " + dias + (dias === 1 ? " day" : " days"), { base: base.v, ultima: ult.v, dias: dias });
+  }
+
+  g.pdSelo = { tendencia: tendencia, CONST: { LIMIAR: LIMIAR, JANELA: JANELA, MIN: MIN, MAX: MAX, MIN_MEDICOES: MIN_MEDICOES } };
+})(typeof globalThis !== "undefined" ? globalThis : window);
