@@ -916,7 +916,8 @@
     const pt = e.target.closest("[data-ptab]");
     if(pt){ const box = pt.closest(".cp-pr"), k = pt.dataset.ptab; box.querySelectorAll("[data-ptab]").forEach(b => b.setAttribute("aria-selected", String(b === pt))); box.querySelectorAll("[data-ppre]").forEach(x => { x.hidden = x.dataset.ppre !== k; }); return; }
     const gt = e.target.closest("[data-gtab]");
-    if(gt){ const sec = gt.closest(".cp-chart"), k = gt.dataset.gtab; sec.querySelectorAll("[data-gtab]").forEach(b => b.setAttribute("aria-selected", String(b === gt))); sec.querySelectorAll("[data-gpainel]").forEach(x => { x.hidden = x.dataset.gpainel !== k; }); return; }
+    if(gt){ const sec = gt.closest(".cp-chart"), k = gt.dataset.gtab; sec.querySelectorAll("[data-gtab]").forEach(b => b.setAttribute("aria-selected", String(b === gt))); sec.querySelectorAll("[data-gpainel]").forEach(x => { x.hidden = x.dataset.gpainel !== k; });
+      const h = sec.querySelector(".cp-chart-top .cp-lbl"); if(h) h.textContent = k === "reach" ? "Reach over time" : "Active ads over time"; return; }
     const th = e.target.closest("[data-thumb]");
     if(th){ mostrarFoto(Number(th.dataset.thumb)); return; }
     const z = e.target.closest("[data-zoom]");
