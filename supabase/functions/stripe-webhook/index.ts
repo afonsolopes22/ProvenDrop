@@ -334,7 +334,7 @@ async function sincronizarSubscricao(subId: string, origemHint: Origem | null, n
     atraso = await entrouEmAtraso(depsAtraso(), linhaAtraso, jaEmAtraso ? new Date().toISOString() : emAtrasoDesde!);
   } else if (fimPorPagamento && jaEmAtraso) {
     atraso = { corte: await fecharCorte(depsAtraso(), linhaAtraso) };
-  } else if (estado !== "cancelado" && existente.data?.prazo_pagamento) {
+  } else if ((estado === "ativo" || estado === "teste") && existente.data?.prazo_pagamento) {
     atraso = { regularizado: await saiuDeAtraso(depsAtraso(), linhaAtraso) }; // pagou: campos limpos, "You're all set"
   }
   const rec = await admin.rpc("recalcular_subscritor", { p_email: email });
