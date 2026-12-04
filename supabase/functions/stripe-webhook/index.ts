@@ -92,7 +92,8 @@ import {
 const ENSAIO = (globalThis as { __PD_ENSAIO?: boolean }).__PD_ENSAIO === true;
 const envStripe = (k: string) => Deno.env.get(ENSAIO ? `TESTE_${k}` : k);
 
-const stripe = new Stripe(envStripe("STRIPE_SECRET_KEY") ?? "", {
+// No ensaio, sem a chave ainda definida, a função arranca na mesma (e o Stripe recusa qualquer pedido).
+const stripe = new Stripe(envStripe("STRIPE_SECRET_KEY") || (ENSAIO ? "sk_test_por_definir" : ""), {
   apiVersion: "2025-02-24.acacia", // a versão do SDK stripe@17.7.0 (forma "acacia"); os eventos chegam na 2026-10-28.endive (compat.ts)
   httpClient: Stripe.createFetchHttpClient(),
 });
