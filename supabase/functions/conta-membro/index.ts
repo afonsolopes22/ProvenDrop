@@ -6,6 +6,10 @@
 //                                        pode voltar a ser descarregado nesse dia). Regras em regras.ts.
 //     {"acao":"comecar_plano"}         → {ok:true}  "Start my plan now": acaba o teste (trial_end = now) e cobra
 //                                        o primeiro mês já. Se o cartão falhar, o Stripe não muda nada (402).
+//     {"acao":"portal"}                → {url}  sessão do portal do Stripe para atualizar o cartão ("Update payment",
+//                                        0029). Não exige acesso: é para quem está com o pagamento em atraso.
+//                                        Sem cliente no Stripe 409 {"erro":"sem_cliente"}; conta bloqueada 403;
+//                                        portal por ativar no Stripe 503 {"erro":"portal_inativo"}.
 //
 // Só atua sobre a subscrição de quem chama (a linha de subscritores com user_id do JWT). O JWT é validado aqui
 // (verify_jwt = false em config.toml). Respostas:
@@ -22,7 +26,7 @@ import Stripe from "npm:stripe@17.7.0";
 import { createClient } from "npm:@supabase/supabase-js@2.49.1";
 import { temAcesso } from "../_shared/acesso.ts";
 import { semSegredos } from "../_shared/log.ts";
-import { decidirComecar, decidirKit, diaLisboa } from "./regras.ts";
+import { decidirComecar, decidirKit, decidirPortal, diaLisboa } from "./regras.ts";
 
 const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY") ?? "", { apiVersion: "2025-02-24.acacia", httpClient: Stripe.createFetchHttpClient() });
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
@@ -56,7 +60,25 @@ async function utilizador(req: Request): Promise<string | null> {
   return error || !data.user ? null : data.user.id;
 }
 
-interface Linha { email: string; origem: string; estado: string; estado_click: string | null; bloqueado_em: string | null; em_atraso_desde: string | null; stripe_subscription_id: string | null }
+interface Linha { email: string; origem: string; estado: string; estado_click: string | null; bloqueado_em: string | null; em_atraso_desde: string | null; stripe_subscription_id: string | null; stripe_customer_id: string | null }
+
+/**
+ * Sessão do portal do Stripe, direta à página de atualizar o método de pagamento; se essa página não estiver ligada
+ * na configuração do portal, abre o portal normal. O método novo fica como o do cliente, que é o que o Stripe usa
+ * para voltar a cobrar a fatura em aberto.
+ */
+async function sessaoPortal(customer: string): Promise<string> {
+  try {
+    const s = await stripe.billingPortal.sessions.create({
+      customer, return_url: APP_URL,
+      flow_data: { type: "payment_method_update", after_completion: { type: "redirect", redirect: { return_url: APP_URL } } },
+    });
+    return s.url;
+  } catch (e) {
+    if ((e as { type?: string }).type !== "StripeInvalidRequestError") throw e;
+    return (await stripe.billingPortal.sessions.create({ customer, return_url: APP_URL })).url;
+  }
+}
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors(req) });
@@ -66,11 +88,23 @@ Deno.serve(async (req) => {
     if (!uid) return json(req, { erro: "sem_sessao" }, 401);
     const corpo = await req.json().catch(() => null) as { acao?: unknown; zip_path?: unknown } | null;
     const acao = corpo?.acao;
-    if (acao !== "kit" && acao !== "comecar_plano") return json(req, { erro: "corpo_invalido" }, 400);
+    if (acao !== "kit" && acao !== "comecar_plano" && acao !== "portal") return json(req, { erro: "corpo_invalido" }, 400);
 
-    const q = await admin.from("subscritores").select("email,origem,estado,estado_click,bloqueado_em,em_atraso_desde,stripe_subscription_id").eq("user_id", uid).maybeSingle();
+    const q = await admin.from("subscritores").select("email,origem,estado,estado_click,bloqueado_em,em_atraso_desde,stripe_subscription_id,stripe_customer_id").eq("user_id", uid).maybeSingle();
     if (q.error) throw q.error;
     const s = q.data as Linha | null;
+
+    if (acao === "portal") {
+      const d = decidirPortal(s);
+      if (!d.ok) return json(req, { erro: d.erro }, d.erro === "bloqueado" ? 403 : 409);
+      try {
+        return json(req, { url: await sessaoPortal(d.customer) });
+      } catch (e) {
+        // Portal por ativar/configurar no Stripe (Settings → Billing → Customer portal): a página usa o link fixo.
+        if ((e as { type?: string }).type === "StripeInvalidRequestError") { console.error("conta-membro portal:", semSegredos((e as Error).message)); return json(req, { erro: "portal_inativo" }, 503); }
+        throw e;
+      }
+    }
     const emTeste = !!s && s.estado === "teste" && temAcesso(s);
 
     if (acao === "kit") {

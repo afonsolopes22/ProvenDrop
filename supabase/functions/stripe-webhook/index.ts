@@ -18,9 +18,15 @@
 //
 // Acesso: subscritores.origem/estado são derivados de subscricoes pela função
 // SQL recalcular_subscritor (a melhor direto manda; um evento click nunca
-// retira acesso a uma direto — C2/S3). tem_acesso() (0009) = não bloqueado,
-// e (direto, ou click com estado_click = 'validado'), e ativo ou em_atraso há
-// menos de 7 dias (M1).
+// retira acesso a uma direto — C2/S3). tem_acesso() (0029) = não bloqueado,
+// e (direto, ou click com estado_click = 'validado'), e ativo ou em teste.
+//
+// Pagamento em atraso (0029, _shared/atraso.ts): em_atraso NÃO tem acesso. Ao entrar em atraso a
+// subscrição fica com prazo_pagamento = falha + 3 dias e o cliente recebe "Your ProvenDrop payment
+// failed" (uma vez por atraso); ao pagar, os campos são limpos e recebe "You're all set". O varrimento
+// ?atrasos=1 (pg_cron, de hora a hora) envia "1 day left" a 24 h do prazo e, passado o prazo, cancela a
+// subscrição no Stripe: fica 'cancelado' com acesso_fim = prazo e, no plano Click, sai o alerta
+// "Click subscription ended (payment)" (em vez de "Click subscription cancelled").
 //
 // Plano Click (0008/0009/0016): cada checkout Click grava codigo_compra, telefone,
 // nome e loja. Desde 2026-11-13 (CLICK_AUTO_VALIDAR, por omissão ligado) a compra
@@ -42,7 +48,8 @@
 // Modos manuais (x-cron-secret, comparação em tempo constante — S5):
 //   POST …?reenviar_boas_vindas=<email>   reenvia a quem tem acesso (B3)
 //   POST …?varrer_boas_vindas=1           o mesmo que o pg_cron faz
-//   POST …?teste_email=boas_vindas|regresso|click   envia esse e-mail SÓ para ALERT_EMAIL, com o
+//   POST …?atrasos=1                      avisos e cortes dos pagamentos em atraso (o mesmo que o pg_cron faz)
+//   POST …?teste_email=boas_vindas|regresso|click|pagamento_falhou|ultimo_dia|regularizado   envia esse e-mail SÓ para ALERT_EMAIL, com o
 //        botão a abrir a área (nenhum link de entrada é criado); não lê nem escreve em subscritores
 //
 // Deploy:  supabase functions deploy stripe-webhook --no-verify-jwt
@@ -70,6 +77,7 @@ import { codigoDeCompra } from "../_shared/codigo.ts";
 import { lojaDaSessao } from "../_shared/loja.ts";
 import { autoValidarClick, type LinhaClick, registarCompraClick as decidirCompraClick } from "./compra_click.ts";
 import { temAcesso as regraAcesso } from "../_shared/acesso.ts";
+import { correrAtrasos, entrouEmAtraso, fecharCorte, moldeFalhou, moldeRegularizado, moldeUltimoDia, PRAZO_DIAS, saiuDeAtraso, type DepsAtraso, type LinhaAtraso } from "../_shared/atraso.ts";
 import { avaliarTesteClick, fimDaOferta, ofertaTerminou, type TipoDado } from "./teste_click.ts";
 import {
   chargeDe, clienteDe, fimDoPeriodo, motivoBloqueio, origemDaSessao as origemCompat, origemDaSubscricao as origemSubCompat,
@@ -94,7 +102,9 @@ const ACEITA_TESTE = (Deno.env.get("STRIPE_ACCEPT_TEST") ?? "") === "1";
 const EM_CURSO_MIN = 5;          // A2: janela em que um evento repetido recebe 503
 const RESERVA_MIN = 10;          // A3: nova tentativa de boas-vindas só passados 10 min
 const MAX_TENTATIVAS = 5;        // A3: depois disto, alerta
-const TOLERANCIA_DIAS = 7;       // M1
+// Botão "Update payment" dos e-mails de pagamento em atraso (0029): o link fixo do portal do Stripe (o mesmo de
+// config.js, STRIPE_PORTAL_LINK); sem ele, a área de membros, que mostra o ecrã de pagamento.
+const URL_PAGAMENTO = (Deno.env.get("STRIPE_PORTAL_LINK") ?? "").trim() || APP_URL;
 /** Click com acesso imediato (2026-11-13); por omissão ligado. "false" volta à validação manual (pendente). */
 const CLICK_AUTO_VALIDAR = autoValidarClick(Deno.env.get("CLICK_AUTO_VALIDAR"));
 // Fim da promoção do teste grátis (teste_click.ts): por omissão 2026-11-20T23:59:00+00:00.
@@ -134,10 +144,12 @@ Deno.serve(async (req) => {
   const reenviar = url.searchParams.get("reenviar_boas_vindas");
   const varrer = url.searchParams.get("varrer_boas_vindas");
   const testeEmail = url.searchParams.get("teste_email");
-  if (reenviar !== null || varrer !== null || testeEmail !== null) {
+  const atrasos = url.searchParams.get("atrasos");
+  if (reenviar !== null || varrer !== null || testeEmail !== null || atrasos !== null) {
     if (!(await cronSecretOk(req))) return json({ erro: "não autorizado" }, 401);
     try {
       if (testeEmail !== null) return await emailDeTeste(testeEmail.trim());
+      if (atrasos !== null) return json(await varrerAtrasos());
       if (varrer !== null) return json(await varrerBoasVindas());
       return await reenviarBoasVindas(reenviar!.trim().toLowerCase());
     } catch (e) {
@@ -269,7 +281,8 @@ async function sincronizarSubscricao(subId: string, origemHint: Origem | null, n
   const cliente = typeof sub.customer === "string" ? null : sub.customer;
   const emailStripe = cliente && !cliente.deleted ? (cliente.email ?? "").trim().toLowerCase() : "";
 
-  const existente = await admin.from("subscricoes").select("email,origem,estado,em_atraso_desde").eq("stripe_subscription_id", sub.id).maybeSingle();
+  const existente = await admin.from("subscricoes").select("email,origem,estado,em_atraso_desde,cancel_at," + CAMPOS_ATRASO).eq("stripe_subscription_id", sub.id).maybeSingle() as
+    { data: (Partial<LinhaAtraso> & { cancel_at?: string | null }) | null; error: unknown };
   if (existente.error) throw existente.error;
 
   const email = emailStripe || existente.data?.email || "";
@@ -283,8 +296,13 @@ async function sincronizarSubscricao(subId: string, origemHint: Origem | null, n
   const emAtrasoDesde = estado === "em_atraso" ? (existente.data?.em_atraso_desde ?? new Date().toISOString()) : null;
   // current_period_end no topo (acacia) ou em items.data[0] (endive): compat.ts
   const fim = fimDoPeriodo(sub);
-  const cancelAt = sub.cancel_at ? new Date(sub.cancel_at * 1000).toISOString()
+  let cancelAt = sub.cancel_at ? new Date(sub.cancel_at * 1000).toISOString()
     : sub.cancel_at_period_end && fim ? new Date(fim * 1000).toISOString() : null;
+  // Pagamento em atraso (0029, _shared/atraso.ts). Uma subscrição que acaba 'cancelado' com um atraso em curso acabou
+  // por falta de pagamento: cancel_at (→ acesso_fim) é o fim do prazo, que um evento repetido não pode apagar.
+  const jaEmAtraso = existente.data?.estado === "em_atraso";
+  const fimPorPagamento = estado === "cancelado" && !!existente.data?.prazo_pagamento && (jaEmAtraso || !!existente.data?.corte_em);
+  if (fimPorPagamento && existente.data?.corte_em) cancelAt = existente.data.cancel_at ?? cancelAt;
 
   const testeFim = sub.status === "trialing" && sub.trial_end ? new Date(sub.trial_end * 1000).toISOString() : null;
   const up = await admin.from("subscricoes").upsert({
@@ -302,12 +320,29 @@ async function sincronizarSubscricao(subId: string, origemHint: Origem | null, n
     const novo = await admin.from("subscritores").insert({ email, origem, estado });
     if (novo.error && novo.error.code !== "23505") throw novo.error;
   }
+
+  // Atraso: prazo e e-mails, ANTES de derivar o subscritor (recalcular copia prazo_pagamento) e antes de sair por
+  // falta de acesso (quem está em_atraso já não tem acesso).
+  const linhaAtraso: LinhaAtraso = {
+    stripe_subscription_id: sub.id, email, origem, estado, em_atraso_desde: emAtrasoDesde,
+    prazo_pagamento: existente.data?.prazo_pagamento ?? null, aviso_atraso_em: existente.data?.aviso_atraso_em ?? null,
+    aviso_ultimo_dia_em: existente.data?.aviso_ultimo_dia_em ?? null, corte_em: existente.data?.corte_em ?? null,
+  };
+  let atraso: Record<string, unknown> | null = null;
+  if (estado === "em_atraso") {
+    // Prazo = falha + 3 dias. Quem já estava em atraso sem prazo (antes da 0029) conta a partir de agora.
+    atraso = await entrouEmAtraso(depsAtraso(), linhaAtraso, jaEmAtraso ? new Date().toISOString() : emAtrasoDesde!);
+  } else if (fimPorPagamento && jaEmAtraso) {
+    atraso = { corte: await fecharCorte(depsAtraso(), linhaAtraso) };
+  } else if (estado !== "cancelado" && existente.data?.prazo_pagamento) {
+    atraso = { regularizado: await saiuDeAtraso(depsAtraso(), linhaAtraso) }; // pagou: campos limpos, "You're all set"
+  }
   const rec = await admin.rpc("recalcular_subscritor", { p_email: email });
   if (rec.error) throw rec.error;
   const depois = rec.data as Subscritor | null;
   if (!depois) throw new Error("recalcular_subscritor sem linha");
 
-  const resultado: Record<string, unknown> = { subscricao: sub.id, estado, origem, acesso: temAcesso(depois) };
+  const resultado: Record<string, unknown> = { subscricao: sub.id, estado, origem, acesso: temAcesso(depois), ...(atraso ? { atraso } : {}) };
 
   // C2: o mesmo e-mail com duas subscrições a cobrar.
   if (nova || estado === "ativo") {
@@ -324,7 +359,8 @@ async function sincronizarSubscricao(subId: string, origemHint: Origem | null, n
 
   // Subscrição Click que passa a cancelado (customer.subscription.deleted ou qualquer sincronização
   // que a encontre cancelada): o Afonso avisa a Click para tirar a pessoa do grupo. Direto: nada.
-  if (origem === "click" && estado === "cancelado" && existente.data?.estado !== "cancelado") {
+  // Fim por falta de pagamento: o alerta é outro ("Click subscription ended (payment)", fecharCorte), uma só vez.
+  if (origem === "click" && estado === "cancelado" && existente.data?.estado !== "cancelado" && !fimPorPagamento) {
     resultado.alerta_cancelamento_click = await alertarCancelamentoClick(email);
   }
 
@@ -357,6 +393,68 @@ async function alertarCancelamentoClick(email: string): Promise<boolean> {
     `Name: ${s.nome ?? "—"}`, `Phone: ${s.telefone ?? "—"}`, `Store: ${s.loja ?? "—"}`, `E-mail: ${email}`,
     "Tell Click to remove them from the WhatsApp group.",
   ]);
+}
+
+// ───────────────────────────────────────────────────────────────────────
+// Pagamento em atraso (0029): ligações de _shared/atraso.ts à base, ao Stripe e ao Resend
+
+const CAMPOS_ATRASO = "prazo_pagamento,aviso_atraso_em,aviso_ultimo_dia_em,corte_em";
+
+function depsAtraso(): DepsAtraso {
+  const ok = <T>(r: { data: T; error: unknown }) => { if (r.error) throw r.error; return r.data; };
+  const deSub = (_id: string) => admin.from("subscricoes");
+  return {
+    agora: () => Date.now(),
+    fixarPrazo: async (id, prazo) => {
+      ok(await deSub(id).update({ prazo_pagamento: prazo }).eq("stripe_subscription_id", id).is("prazo_pagamento", null));
+      const l = ok(await deSub(id).select("prazo_pagamento").eq("stripe_subscription_id", id).maybeSingle()) as { prazo_pagamento: string | null } | null;
+      return l?.prazo_pagamento ?? prazo;
+    },
+    // A condição vai na própria escrita (is null): dois eventos ao mesmo tempo só deixam um reclamar.
+    reclamar: async (id, campo) => ((ok(await deSub(id).update({ [campo]: new Date().toISOString() }).eq("stripe_subscription_id", id).is(campo, null).select("stripe_subscription_id")) as unknown[]) ?? []).length > 0,
+    libertar: async (id, campo) => { ok(await deSub(id).update({ [campo]: null }).eq("stripe_subscription_id", id)); },
+    limpar: async (id) => {
+      const a = ok(await deSub(id).select("aviso_atraso_em").eq("stripe_subscription_id", id).maybeSingle()) as { aviso_atraso_em: string | null } | null;
+      const u = ok(await deSub(id).update({ prazo_pagamento: null, aviso_atraso_em: null, aviso_ultimo_dia_em: null, corte_em: null })
+        .eq("stripe_subscription_id", id).not("prazo_pagamento", "is", null).select("stripe_subscription_id")) as unknown[] | null;
+      return { limpou: (u?.length ?? 0) > 0, avisado: !!a?.aviso_atraso_em };
+    },
+    membro: async (email) => {
+      const s = ok(await admin.from("subscritores").select("is_test,bloqueado_em,origem,estado_click").eq("email", email).maybeSingle()) as
+        { is_test: boolean | null; bloqueado_em: string | null; origem: string | null; estado_click: string | null } | null;
+      return s ? { is_test: s.is_test === true, bloqueado: !!s.bloqueado_em, com_porta: s.origem === "direto" || (s.origem === "click" && s.estado_click === "validado") } : null;
+    },
+    enviar: (para, m) => enviarEmail({ to: para, ...m }),
+    estadoStripe: async (id) => (await stripe.subscriptions.retrieve(id)).status,
+    cancelarStripe: async (id) => {
+      await stripe.subscriptions.cancel(id, { prorate: false, invoice_now: false });
+      // O cancelamento deixa a fatura em aberto e pagável à mão (só desliga a cobrança automática): anula-se, para
+      // ninguém pagar uma subscrição que já acabou. Falhar aqui não desfaz o corte (fica no log).
+      try {
+        const abertas = await stripe.invoices.list({ subscription: id, status: "open", limit: 20 });
+        for (const f of abertas.data) if (f.id) await stripe.invoices.voidInvoice(f.id);
+      } catch (e) { console.error(`corte ${id}: faturas em aberto por anular: ${semSegredos((e as Error).message)}`); }
+    },
+    marcarCortada: async (id, fim) => {
+      const l = ok(await deSub(id).update({ estado: "cancelado", cancel_at: fim, em_atraso_desde: null }).eq("stripe_subscription_id", id).select("email")) as Array<{ email: string }> | null;
+      for (const x of l ?? []) { const rec = await admin.rpc("recalcular_subscritor", { p_email: x.email }); if (rec.error) throw rec.error; }
+    },
+    sincronizar: async (id) => { await sincronizarSubscricao(id, null, false); },
+    dadosClick: async (email) => (ok(await admin.from("subscritores").select("nome,telefone,loja,codigo_compra").eq("email", email).maybeSingle()) ?? { nome: null, telefone: null, loja: null, codigo_compra: null }) as
+      { nome: string | null; telefone: string | null; loja: string | null; codigo_compra: string | null },
+    alertar,
+    urlPagamento: URL_PAGAMENTO,
+    appUrl: APP_URL,
+  };
+}
+
+/** pg_cron (de hora a hora, 0029): e-mail da falha a quem falta, "1 day left" a 24 h do prazo, e o corte de quem o passou. */
+async function varrerAtrasos(): Promise<Record<string, unknown>> {
+  const q = await admin.from("subscricoes").select("stripe_subscription_id,email,origem,estado,em_atraso_desde," + CAMPOS_ATRASO).eq("estado", "em_atraso").limit(200);
+  if (q.error) throw q.error;
+  const r = await correrAtrasos(depsAtraso(), (q.data ?? []) as unknown as LinhaAtraso[]);
+  console.log(`atrasos: ${JSON.stringify(r)}`);
+  return { ok: true, ...r };
 }
 
 async function aoCompletarCheckout(s: Stripe.Checkout.Session): Promise<Record<string, unknown>> {
@@ -610,8 +708,8 @@ async function tentarBoasVindas(email: string, tipo: "boas_vindas" | "regresso")
 /**
  * pg_cron (15 em 15 min) e modo manual: repete as boas-vindas que faltam a quem tem acesso
  * (direto, ou Click validado). O SQL filtra o que PostgREST filtra (sem envio, não bloqueado,
- * ativo/em atraso, tentativa antiga); a regra completa de acesso (origem + estado_click +
- * tolerância de 7 dias) aplica-se em memória com temAcesso, o espelho de tem_acesso().
+ * ativo/em atraso, tentativa antiga); a regra completa de acesso (origem + estado_click;
+ * em atraso não tem acesso desde a 0029) aplica-se em memória com temAcesso, o espelho de tem_acesso().
  */
 async function varrerBoasVindas(): Promise<Record<string, unknown>> {
   const limite = new Date(Date.now() - RESERVA_MIN * 60e3).toISOString();
@@ -643,7 +741,11 @@ async function emailDeTeste(tipo: string): Promise<Response> {
   if (tipo === "boas_vindas") await enviarBoasVindas(para, APP_URL);
   else if (tipo === "regresso") await enviarRegresso(para, APP_URL);
   else if (tipo === "click") await enviarEmail({ to: para, ...moldeBoasVindasClick(APP_URL, MINUTOS) });
-  else return json({ erro: "teste_email desconhecido: boas_vindas, regresso ou click" }, 400);
+  // Pagamento em atraso (0029): os três e-mails, com um prazo de exemplo (agora + 3 dias).
+  else if (tipo === "pagamento_falhou") await enviarEmail({ to: para, ...moldeFalhou(new Date(Date.now() + PRAZO_DIAS * 864e5).toISOString(), URL_PAGAMENTO) });
+  else if (tipo === "ultimo_dia") await enviarEmail({ to: para, ...moldeUltimoDia(new Date(Date.now() + 864e5).toISOString(), URL_PAGAMENTO) });
+  else if (tipo === "regularizado") await enviarEmail({ to: para, ...moldeRegularizado(APP_URL) });
+  else return json({ erro: "teste_email desconhecido: boas_vindas, regresso, click, pagamento_falhou, ultimo_dia ou regularizado" }, 400);
   return json({ ok: true, teste: true, tipo, destinatarios: 1 });
 }
 

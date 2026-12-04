@@ -26,7 +26,6 @@ const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY") ?? "", {
 const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
   auth: { persistSession: false, autoRefreshToken: false },
 });
-const TOLERANCIA_DIAS = 7;
 
 const json = (b: unknown, status = 200) =>
   new Response(JSON.stringify(b), { status, headers: { "Content-Type": "application/json" } });
@@ -78,7 +77,7 @@ Deno.serve(async (req) => {
     }
     // c) Acesso sem subscrição direto viva.
     const comAcesso = reais.filter((m) => m.origem === "direto" && !m.bloqueado_em &&
-      (m.estado === "ativo" || m.estado === "teste" || (m.estado === "em_atraso" && m.em_atraso_desde && Date.now() - new Date(m.em_atraso_desde).getTime() < TOLERANCIA_DIAS * 864e5)));
+      (m.estado === "ativo" || m.estado === "teste")); // em_atraso não tem acesso desde a 0029 (3 dias para regularizar)
     for (const m of comAcesso) {
       const viva = (subs.data ?? []).some((s) => s.email === m.email && s.origem === "direto" && (s.estado === "ativo" || s.estado === "teste" || s.estado === "em_atraso"));
       if (!viva) divergencias.push(`• ${await idEmail(m.email)}: tem acesso sem subscrição direto ativa/em atraso em subscricoes`);
