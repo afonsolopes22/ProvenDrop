@@ -537,7 +537,7 @@
   const chipMercado = r => { const sm = scoreMercado(r); return sm.mk ? `<span class="pd-chip" title="Best market: ${esc(pais(sm.mk))}"><span class="cp-flag">${BANDEIRA[sm.mk] || ""}</span>${esc(nomeCurto(sm.mk))}${sm.proprio ? " " + esc(sm.valor) : ""}</span>` : ""; };
   const estadoAnuncios = r => r.ainda_a_anunciar === true ? ["live", "Still active"] : r.ainda_a_anunciar === false ? ["off", "No longer advertising"] : situacao(r) === "aprovada" ? ["live", "Approved"] : situacao(r) === "nova" ? ["obs", "Confirmation tomorrow"] : ["obs", "Under observation"];
   const chipEstado = (r, comDias) => { const [c, t] = estadoAnuncios(r), n = r.ainda_a_anunciar === false ? r.dias_ativo : (diasAgora(r) ?? r.dias_ativo), tem = comDias && n != null && n !== "" && Number(n) > 0;
-    return `<span class="pd-chip ${c}"><i></i>${tem ? fmt(n) + " days · " : ""}${t}</span>`; };
+    return `<span class="pd-chip ${c}"${r.ainda_a_anunciar === false && r.terminada_em ? ` title="Stopped advertising on ${esc(diaMes(r.terminada_em))}"` : ""}><i></i>${tem ? fmt(n) + " days · " : ""}${t}</span>`; };
   /* A list row with what the approved archive knows about it (once the Library has loaded). */
   const doArquivo = r => { if(r.ainda_a_anunciar !== undefined || !verdes) return r; const v = verdes.find(x => chave(x) === chave(r)); return v ? Object.assign({}, r, { ainda_a_anunciar: v.ainda_a_anunciar, ultima_verificacao: v.ultima_verificacao }) : r; };
   /* One card per collection. Every collection in the list comes with its kit (approved and under observation) since
@@ -674,13 +674,118 @@
         <path d="${linha} L${W} ${H} L0 ${H}Z" fill="url(#cpG)"/><path d="${linha}" fill="none" stroke="#2E8B57" stroke-width="2.500" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>
       <div class="cp-chart-x"><span>${esc(diaMes(pts[0].d))} · ${fmt(pts[0].n)} ads</span><span>${pts.length} checks</span><span>${esc(diaMes(u.d))} · ${fmt(u.n)} ads</span></div></section>`;
   }
+  /* ── history of the ads (2026-12-03; migration 0027, rules in evolucao.js) ──────── */
+  /* The research routine measures every collection of the platform every day (colecao_historico) and records the
+     ones that stopped advertising (colecao_terminada). Both are read once per visit, whole (in pages of 1000 rows:
+     RLS already limits them to what this member may see), and serve the chart of every collection page and the
+     arrows of the Library. While the tables are empty, or do not exist yet, nothing changes anywhere: the page keeps
+     the chart above and the Library has no arrows. */
+  const EV = window.pdEvolucao || null;
+  let historico = null, terminadas = new Map(), tendencias = new Map(), historicoACarregar = null, grafN = 0;
+  const linkDe = r => String(r?.link_colecao ?? "");
+  function carregarHistorico(){
+    if(!EV || !sb) return Promise.resolve(false);
+    if(historico) return Promise.resolve(true);
+    if(historicoACarregar) return historicoACarregar;
+    historicoACarregar = (async () => {
+      const mapa = new Map(), fim = new Map(), PAG = 1000;
+      try {
+        for(let de = 0; de < 100 * PAG; de += PAG){
+          const { data, error } = await sb.from("colecao_historico").select("link_colecao,dia,anuncios_meta,anuncios_google,alcance_eu").order("link_colecao").order("dia").range(de, de + PAG - 1);
+          if(error) throw error;
+          for(const h of data || []){ const k = String(h.link_colecao); if(!mapa.has(k)) mapa.set(k, []); mapa.get(k).push(h); }
+          if(!data || data.length < PAG) break;
+        }
+        const t = await sb.from("colecao_terminada").select("link_colecao,terminada_em");
+        if(!t.error) for(const x of t.data || []) if(x.terminada_em) fim.set(String(x.link_colecao), String(x.terminada_em));
+      } catch { mapa.clear(); fim.clear(); /* tables not there yet (before 0027) or network: same as no history */ }
+      historico = mapa; terminadas = fim; tendencias = new Map();
+      return true;
+    })().finally(() => { historicoACarregar = null; });
+    return historicoACarregar;
+  }
+  /* The series of one collection (history + the days it was in a list), or null while it has no history row. */
+  const serieDe = lk => EV && historico && lk && historico.get(lk)?.length ? EV.serie(historico.get(lk), feedTodos.filter(x => linkDe(x) === lk && visivel(x))) : null;
+  /* Library: a small arrow next to Ads, with the trend of the same series the page draws. Nothing without enough data. */
+  const setaTendencia = r => {
+    const lk = linkDe(r), s = serieDe(lk); if(!s) return "";
+    let t = tendencias.get(lk); if(!t){ t = EV.tendenciaDaSerie(s); tendencias.set(lk, t); }
+    if(t.estado === "not_enough") return "";
+    const e = EV.etiqueta(t), tip = `${EV.pctTexto(t.pct)} in 7 days`;
+    return `<span class="tend ${e.cls}" role="img" title="${esc(tip)}" aria-label="${esc(t.estado + ", " + tip)}">${e.seta}</span>`;
+  };
+  /* One chart: a line through the real measurements (a dot each; days never measured have none), a soft area under
+     it and, when given, a second lighter line. The drawing stretches with the card, so the dots are HTML (they stay
+     round). The dot nearest to the pointer or finger shows its tooltip (ligarGrafico). */
+  function painelGrafico(pts, segunda, dica){
+    const W = 600, H = 120, todos = pts.concat(segunda), dias = todos.map(p => EV.nDia(p.dia));
+    const n0 = Math.min(...dias), n1 = Math.max(...dias), max = Math.max(1, ...todos.map(p => p.valor)) * 1.15;
+    const X = p => n1 === n0 ? W / 2 : ((EV.nDia(p.dia) - n0) / (n1 - n0)) * W, Y = p => H - 8 - (p.valor / max) * (H - 20);
+    const cam = l => l.map((p, i) => `${i ? "L" : "M"}${X(p).toFixed(1)} ${Y(p).toFixed(1)}`).join(" ");
+    const pc = (v, t) => (v / t * 100).toFixed(2);
+    const pontos = (l, cls, ativo) => l.map(p => `<i class="${cls}" style="left:${pc(X(p), W)}%;top:${pc(Y(p), H)}%"${ativo ? ` data-x="${pc(X(p), W)}" data-y="${pc(Y(p), H)}" data-t="${esc(dica(p.dia))}"` : ""}></i>`).join("");
+    const id = "cpG" + (++grafN), linha = cam(pts);
+    return `<div class="cp-ch" data-grafico><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${esc(pts.slice(-40).map(p => dica(p.dia)).join("; "))}"><defs><linearGradient id="${id}" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#2E8B57" stop-opacity=".25"/><stop offset="1" stop-color="#2E8B57" stop-opacity="0"/></linearGradient></defs>
+        ${pts.length > 1 ? `<path d="${linha} L${X(pts.at(-1)).toFixed(1)} ${H} L${X(pts[0]).toFixed(1)} ${H}Z" fill="url(#${id})"/>` : ""}
+        ${segunda.length > 1 ? `<path d="${cam(segunda)}" fill="none" stroke="#9CC7AE" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>` : ""}
+        ${pts.length > 1 ? `<path d="${linha}" fill="none" stroke="#2E8B57" stroke-width="2.500" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>` : ""}</svg>
+      ${pontos(segunda, "cp-dot2", false)}${pontos(pts, "cp-dot", true)}<span class="cp-ch-l" hidden></span><span class="cp-ch-t" hidden></span></div>`;
+  }
+  /* "Active ads over time" with the history: tabs Ads / Reach, last measurement, trend, first and last check. */
+  function graficoHistorico(r, s){
+    const a = EV.anuncios(s), alc = EV.alcance(s), fim = terminadas.get(linkDe(r));
+    if(!a.pontos.length) return "";
+    const doDia = new Map(s.map(x => [x.dia, x])), g = a.fonte === "google", nome = g ? "Google ads" : "ads";
+    const dica = d => { const x = doDia.get(d) || {}, v = g ? x.google : x.meta, p = [diaMes(d)];
+      if(v != null) p.push(`${fmt(v)} ${nome}`); if(!g && x.google != null) p.push(`${fmt(x.google)} Google ads`); if(x.alcance != null) p.push(`reach ${compacto(x.alcance)}`);
+      return p.join(" · "); };
+    const u = a.pontos.at(-1), e = EV.etiqueta(EV.tendencia(a.pontos)), ua = alc.at(-1);
+    const tab = (k, t, on) => `<button type="button" role="tab" class="cp-tab" aria-selected="${on}" data-gtab="${k}">${t}</button>`;
+    return `<section class="cp-card cp-sec cp-chart cp-o-chart" data-hist>
+      <div class="cp-chart-top"><h2 class="cp-lbl">Active ads over time</h2><div class="cp-tabs" role="tablist" aria-label="What the chart shows">${tab("ads", "Ads", true)}${tab("reach", "Reach", false)}</div></div>
+      <div data-gpainel="ads"><div class="cp-chart-h"><b>${fmt(u.valor)}<small>${nome} on ${esc(diaMes(u.dia))}</small></b><span class="cp-tend ${e.cls}">${esc(e.texto)}</span></div>
+        ${painelGrafico(a.pontos, a.segunda, dica)}${g ? '<p class="cp-chart-n">Google ads (weekly check)</p>' : a.segunda.length ? '<p class="cp-chart-n"><i></i>Lighter line: Google ads (weekly check)</p>' : ""}</div>
+      <div data-gpainel="reach" hidden>${alc.length >= 2 ? `<div class="cp-chart-h"><b>${compacto(ua.valor)}<small>reach on ${esc(diaMes(ua.dia))}</small></b></div>${painelGrafico(alc, [], dica)}` : `<p class="cp-chart-vazio">${esc(EV.razaoSemAlcance(r))}</p>`}</div>
+      <div class="cp-chart-x"><span>First seen ${esc(diaMes(s[0].dia))} · ${s.length} ${s.length === 1 ? "check" : "checks"} · last check ${esc(diaMes(s.at(-1).dia))}</span>${fim ? `<span class="cp-chart-fim">Stopped advertising on ${esc(diaMes(fim))}</span>` : ""}</div></section>`;
+  }
+  /* Tooltip of the nearest dot: mouse over, and tap or drag on the phone (the page still scrolls up and down). */
+  function ligarGrafico(sec){
+    sec.querySelectorAll("[data-grafico]").forEach(ch => {
+      const dots = [...ch.querySelectorAll(".cp-dot")], l = ch.querySelector(".cp-ch-l"), t = ch.querySelector(".cp-ch-t");
+      if(!dots.length) return;
+      const esconder = () => { l.hidden = true; t.hidden = true; dots.forEach(d => d.classList.remove("on")); };
+      const mostrar = e => {
+        const b = ch.getBoundingClientRect(); if(!b.width) return;
+        const x = (e.clientX - b.left) / b.width * 100;
+        let m = dots[0]; for(const d of dots) if(Math.abs(Number(d.dataset.x) - x) < Math.abs(Number(m.dataset.x) - x)) m = d;
+        dots.forEach(d => d.classList.toggle("on", d === m));
+        const px = Number(m.dataset.x);
+        l.style.left = px + "%"; l.hidden = false;
+        t.textContent = m.dataset.t; t.style.left = px + "%"; t.dataset.lado = px < 22 ? "e" : px > 78 ? "d" : "c"; t.hidden = false;
+      };
+      ch.addEventListener("pointermove", mostrar); ch.addEventListener("pointerdown", mostrar);
+      ch.addEventListener("pointerleave", e => { if(e.pointerType === "mouse") esconder(); });
+    });
+  }
+  /* The collection page shows the chart above at once and swaps it for the one with the history when there is any.
+     A collection in colecao_terminada is shown as no longer advertising, with the day it stopped. */
+  async function carregarGraficoPagina(id, r){
+    if(!EV) return;
+    await carregarHistorico();
+    if(colAtual !== id) return;   // the member already left this page
+    const lk = linkDe(r), fim = terminadas.get(lk), grid = document.querySelector("#colBox .cp-grid"); if(!grid) return;
+    if(fim && r.terminada_em !== fim){ Object.assign(r, { ainda_a_anunciar: false, terminada_em: fim }); const c = grid.querySelector(".cp-run"); if(c) c.outerHTML = cartaoDias(r); }
+    const s = serieDe(lk), html = s && s.length ? graficoHistorico(r, s) : ""; if(!html) return;
+    const velho = grid.querySelector(".cp-chart"); if(velho) velho.outerHTML = html; else grid.insertAdjacentHTML("beforeend", html);
+    ligarGrafico(grid.querySelector(".cp-chart"));
+  }
   /* Highlight card: how long the ads have been running and whether they still are (from the approved archive's
      last check, when the Library has it; otherwise the status of the collection). */
   function cartaoDias(r){
     const parou = r.ainda_a_anunciar === false, ativo = r.ainda_a_anunciar === true, sit = situacao(r);
     const n = parou ? r.dias_ativo : (diasAgora(r) ?? r.dias_ativo), tem = n != null && n !== "" && Number.isFinite(Number(n));
     const estado = ativo ? "Still active" : parou ? "No longer advertising" : sit === "aprovada" ? "Approved" : sit === "nova" ? "Confirmation tomorrow" : "Under observation";
-    const sub = (ativo || parou) && r.ultima_verificacao ? `Last checked on ${esc(diaMes(r.ultima_verificacao))}` : r.data_inicio ? `Advertising since ${esc(diaMes(r.data_inicio))}` : "";
+    const sub = parou && r.terminada_em ? `Stopped advertising on ${esc(diaMes(r.terminada_em))}` : (ativo || parou) && r.ultima_verificacao ? `Last checked on ${esc(diaMes(r.ultima_verificacao))}` : r.data_inicio ? `Advertising since ${esc(diaMes(r.data_inicio))}` : "";
     return `<section class="cp-run${ativo || (!parou && sit === "aprovada") ? "" : " obs"}"><span class="cp-run-ic">${IC_SOBE}</span><span class="cp-live"><i></i>${estado}</span>
       ${tem ? `<p class="cp-run-n">${fmt(n)}<small>${parou ? "days running when sent" : "days running"}</small></p>` : ""}${sub ? `<p class="cp-run-s">${sub}</p>` : ""}</section>`;
   }
@@ -710,6 +815,7 @@
     const r = Object.assign({}, rows[0], { entrou_em: rows.reduce((m, x) => !m || String(x.dia) < m ? String(x.dia) : m, "") });
     const lib = verdes ? biblioteca().find(x => chave(x) === chave(r)) : null;
     if(lib) Object.assign(r, { data_aprovacao: lib.data_aprovacao, ainda_a_anunciar: lib.ainda_a_anunciar, ultima_verificacao: lib.ultima_verificacao, anuncios_ultima_verificacao: lib.anuncios_ultima_verificacao });
+    if(terminadas.has(linkDe(r))) Object.assign(r, { ainda_a_anunciar: false, terminada_em: terminadas.get(linkDe(r)) });
     const ok = aprovada(r), lk = ligacao(r), t = titulo(r), porqueT = porque(r), precos = faixaPrecos(r);
     const pagina = /^\d{5,20}$/.test(String(r.meta_page_id || "")) ? String(r.meta_page_id) : "";
     const kit = cls => r.zip_path ? `<button class="${cls}" type="button" data-zip="${esc(r.zip_path)}">Download kit</button>`
@@ -735,6 +841,7 @@
       <div class="cp-mobkit">${kit("cp-kit")}</div></div>`;
     galeria(r, null);
     carregarKitPagina(id, r);
+    carregarGraficoPagina(id, r);
   }
   /* Gallery: one large photo and up to five thumbnails ("+N" opens the rest in the viewer). */
   const MINIATURAS = 5;
@@ -808,6 +915,9 @@
     if(m){ const p = m.closest(".cp-pr"); p.classList.toggle("aberto"); m.textContent = p.classList.contains("aberto") ? "Show less" : "Show all"; return; }
     const pt = e.target.closest("[data-ptab]");
     if(pt){ const box = pt.closest(".cp-pr"), k = pt.dataset.ptab; box.querySelectorAll("[data-ptab]").forEach(b => b.setAttribute("aria-selected", String(b === pt))); box.querySelectorAll("[data-ppre]").forEach(x => { x.hidden = x.dataset.ppre !== k; }); return; }
+    const gt = e.target.closest("[data-gtab]");
+    if(gt){ const sec = gt.closest(".cp-chart"), k = gt.dataset.gtab; sec.querySelectorAll("[data-gtab]").forEach(b => b.setAttribute("aria-selected", String(b === gt))); sec.querySelectorAll("[data-gpainel]").forEach(x => { x.hidden = x.dataset.gpainel !== k; });
+      const h = sec.querySelector(".cp-chart-top .cp-lbl"); if(h) h.textContent = k === "reach" ? "Reach over time" : "Active ads over time"; return; }
     const th = e.target.closest("[data-thumb]");
     if(th){ mostrarFoto(Number(th.dataset.thumb)); return; }
     const z = e.target.closest("[data-zoom]");
@@ -859,6 +969,8 @@
       $("#fNicho").innerHTML = '<option value="">All</option>' + nichos.map(n => `<option value="${esc(n)}">${esc(nicho(n))}</option>`).join("");
       $("#fPais").innerHTML = '<option value="">All</option>' + paises.map(p => `<option value="${esc(p)}">${esc(pais(p))}</option>`).join("");
       renderArquivo();
+      /* the trend arrows and the "stopped advertising" days arrive on their own: the table never waits for them */
+      carregarHistorico().then(ok => { if(ok && (historico.size || terminadas.size) && verdes) renderArquivo(); });
     })().finally(() => { arquivoACarregar = null; });
     return arquivoACarregar;
   }
@@ -875,6 +987,8 @@
       if(f) Object.assign(f, { estado: "aprovada", data_aprovacao: v.data_aprovacao, ainda_a_anunciar: v.ainda_a_anunciar, anuncios_ultima_verificacao: v.anuncios_ultima_verificacao, ultima_verificacao: v.ultima_verificacao, scores_mercado: v.scores_mercado ?? f.scores_mercado, zip_path: f.zip_path || v.zip_path || null, zip_url: f.zip_url || v.zip_url || null });
       else porChave.set(k, Object.assign({}, v, { estado: v.estado || "aprovada", enviado_em: v.data_aprovacao }));
     }
+    /* 2026-12-03: a collection the routine recorded as stopped (colecao_terminada) is "No longer advertising", with that day. */
+    if(terminadas.size) for(const r of porChave.values()){ const fim = terminadas.get(linkDe(r)); if(fim) Object.assign(r, { ainda_a_anunciar: false, terminada_em: fim }); }
     return [...porChave.values()].sort((a, b) => ((b.ainda_a_anunciar === true) - (a.ainda_a_anunciar === true)) || ((Number(b.score) || 0) - (Number(a.score) || 0)) || String(b.enviado_em||"").localeCompare(String(a.enviado_em||"")));
   }
   ["#fNicho","#fPais","#fPlat","#fAtivas","#fTodos"].forEach(s => $(s).addEventListener("change", renderArquivo));
@@ -948,7 +1062,7 @@
         <td class="n lib-s whitespace-nowrap"><span>${esc(diaMes(r.enviado_em) || "")}</span></td>
         <td class="lib-m"><span class="lib-chips">${chipMercado(r)}${chipEstado(r, false)}</span></td>
         <td class="n lib-x md:text-right"><b class="font-bold">${score(r.score)}</b></td>
-        <td class="n lib-x md:text-right"${r.anuncios_ultima_verificacao != null ? ` title="At the last check, on ${esc(diaMes(r.ultima_verificacao) || "")}"` : ""}>${r.anuncios_ultima_verificacao != null ? fmt(r.anuncios_ultima_verificacao) : r.anuncios_ativos != null ? fmt(r.anuncios_ativos) : ""}</td>
+        <td class="n lib-x md:text-right"${r.anuncios_ultima_verificacao != null ? ` title="At the last check, on ${esc(diaMes(r.ultima_verificacao) || "")}"` : ""}>${r.anuncios_ultima_verificacao != null ? fmt(r.anuncios_ultima_verificacao) : r.anuncios_ativos != null ? fmt(r.anuncios_ativos) : ""}${setaTendencia(r)}</td>
         <td class="n lib-x md:text-right"${alc ? ` title="${fmt(r.alcance_eu)} people reached by its Meta ads in the EU"` : ""}>${alc ? compacto(Number(r.alcance_eu)) : ""}</td>
         <td class="n lib-x md:text-right">${n != null && n !== "" ? fmt(n) : ""}</td>
         <td class="lib-k">${kit}</td>
