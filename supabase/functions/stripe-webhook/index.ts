@@ -6,6 +6,7 @@
 //   checkout.session.completed                 → sincroniza a subscrição da sessão
 //   customer.subscription.created/updated/deleted → sincroniza a subscrição
 //   invoice.paid / invoice.payment_failed      → sincroniza a subscrição da fatura
+//   customer.updated (cartão por omissão novo)  → durante um atraso: cobra logo a fatura em aberto (cobrar_ja.ts)
 //   charge.dispute.created                     → marca o subscritor (bloqueado_em) e revoga o acesso + alerta (A4)
 //   charge.refunded (total)                    → marca o subscritor e revoga o acesso + alerta; parcial → só alerta (A4, 2026-11-06)
 //
@@ -78,13 +79,21 @@ import { lojaDaSessao } from "../_shared/loja.ts";
 import { autoValidarClick, type LinhaClick, registarCompraClick as decidirCompraClick } from "./compra_click.ts";
 import { temAcesso as regraAcesso } from "../_shared/acesso.ts";
 import { correrAtrasos, entrouEmAtraso, fecharCorte, moldeFalhou, moldeRegularizado, moldeUltimoDia, PRAZO_DIAS, saiuDeAtraso, type DepsAtraso, type LinhaAtraso } from "../_shared/atraso.ts";
+import { cobrarAposCartaoNovo, type LinhaCobrar, type ResumoCobrar } from "../_shared/cobrar_ja.ts";
 import { avaliarTesteClick, fimDaOferta, ofertaTerminou, type TipoDado } from "./teste_click.ts";
 import {
   chargeDe, clienteDe, fimDoPeriodo, motivoBloqueio, origemDaSessao as origemCompat, origemDaSubscricao as origemSubCompat,
   prazoDaDisputa, precosDasLinhas, reembolsoTotal, subscricaoDaInvoice, valorTexto, type Origem,
 } from "./compat.ts";
 
-const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY") ?? "", {
+// Ensaio (stripe-webhook-teste/index.ts): a MESMA função publicada com outro nome e as chaves de TESTE do Stripe
+// (segredos TESTE_STRIPE_…), para ensaiar de ponta a ponta sem tocar no webhook real. Só aceita eventos de teste e
+// não tem modos manuais (x-cron-secret): esses correriam sobre as subscrições reais com a chave de teste.
+const ENSAIO = (globalThis as { __PD_ENSAIO?: boolean }).__PD_ENSAIO === true;
+const envStripe = (k: string) => Deno.env.get(ENSAIO ? `TESTE_${k}` : k);
+
+// No ensaio, sem a chave ainda definida, a função arranca na mesma (e o Stripe recusa qualquer pedido).
+const stripe = new Stripe(envStripe("STRIPE_SECRET_KEY") || (ENSAIO ? "sk_test_por_definir" : ""), {
   apiVersion: "2025-02-24.acacia", // a versão do SDK stripe@17.7.0 (forma "acacia"); os eventos chegam na 2026-10-28.endive (compat.ts)
   httpClient: Stripe.createFetchHttpClient(),
 });
@@ -94,11 +103,11 @@ const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE
 });
 
 const APP_URL = Deno.env.get("APP_URL") ?? "https://provendrop.com/app.html";
-const LINK_DIRETO = Deno.env.get("STRIPE_PAYMENT_LINK_DIRETO") ?? "";
-const PRICE_DIRETO = Deno.env.get("STRIPE_PRICE_DIRETO") ?? "";
-const PRICE_CLICK = Deno.env.get("STRIPE_PRICE_CLICK") ?? "";
+const LINK_DIRETO = envStripe("STRIPE_PAYMENT_LINK_DIRETO") ?? "";
+const PRICE_DIRETO = envStripe("STRIPE_PRICE_DIRETO") ?? "";
+const PRICE_CLICK = envStripe("STRIPE_PRICE_CLICK") ?? "";
 const MINUTOS = Deno.env.get("MAGIC_LINK_MINUTOS") ?? "60";
-const ACEITA_TESTE = (Deno.env.get("STRIPE_ACCEPT_TEST") ?? "") === "1";
+const ACEITA_TESTE = ENSAIO || (Deno.env.get("STRIPE_ACCEPT_TEST") ?? "") === "1";
 const EM_CURSO_MIN = 5;          // A2: janela em que um evento repetido recebe 503
 const RESERVA_MIN = 10;          // A3: nova tentativa de boas-vindas só passados 10 min
 const MAX_TENTATIVAS = 5;        // A3: depois disto, alerta
@@ -146,6 +155,7 @@ Deno.serve(async (req) => {
   const testeEmail = url.searchParams.get("teste_email");
   const atrasos = url.searchParams.get("atrasos");
   if (reenviar !== null || varrer !== null || testeEmail !== null || atrasos !== null) {
+    if (ENSAIO) return json({ erro: "não existe no ensaio" }, 404);
     if (!(await cronSecretOk(req))) return json({ erro: "não autorizado" }, 401);
     try {
       if (testeEmail !== null) return await emailDeTeste(testeEmail.trim());
@@ -162,7 +172,7 @@ Deno.serve(async (req) => {
   const corpo = await req.text();
 
   // Verificação da assinatura: sem segredo configurado nada é aceite.
-  const segredo = Deno.env.get("STRIPE_WEBHOOK_SECRET") ?? "";
+  const segredo = envStripe("STRIPE_WEBHOOK_SECRET") ?? "";
   if (!segredo) return erroInterno();
   let evento: Stripe.Event;
   try {
@@ -201,6 +211,22 @@ Deno.serve(async (req) => {
       case "customer.subscription.deleted": {
         const sub = evento.data.object as Stripe.Subscription;
         resultado = await sincronizarSubscricao(sub.id, null, evento.type === "customer.subscription.created");
+        // A subscrição mudou de cartão (portal, link "payment update"): se está em atraso, cobra-se já.
+        const antes = (evento.data as { previous_attributes?: Record<string, unknown> }).previous_attributes;
+        const pmSub = typeof sub.default_payment_method === "string" ? sub.default_payment_method : sub.default_payment_method?.id ?? null;
+        if (evento.type === "customer.subscription.updated" && antes && "default_payment_method" in antes && pmSub) {
+          resultado = { ...resultado, cobranca: await aoMudarCartao(typeof sub.customer === "string" ? sub.customer : sub.customer.id, pmSub, sub.id) };
+        }
+        break;
+      }
+      case "customer.updated": {
+        // Só quando o cartão por omissão do cliente mudou (o portal do Stripe escreve-o aqui).
+        const c = evento.data.object as Stripe.Customer;
+        const antes = (evento.data as { previous_attributes?: { invoice_settings?: Record<string, unknown> } }).previous_attributes;
+        const pm = c.invoice_settings?.default_payment_method;
+        const pmId = typeof pm === "string" ? pm : pm?.id ?? null;
+        if (!antes?.invoice_settings || !("default_payment_method" in antes.invoice_settings) || !pmId) break;
+        resultado = { cobranca: await aoMudarCartao(c.id, pmId) };
         break;
       }
       case "invoice.paid":
@@ -446,6 +472,36 @@ function depsAtraso(): DepsAtraso {
     urlPagamento: URL_PAGAMENTO,
     appUrl: APP_URL,
   };
+}
+
+/**
+ * Cartão novo num cliente (cobrar_ja.ts): se tem uma subscrição em_atraso dentro do prazo, paga-se já a fatura em
+ * aberto com esse cartão e relê-se a subscrição (acesso de volta, "You're all set"). Sem atraso, não faz nada.
+ * `soSub`: quando foi UMA subscrição a mudar de cartão, só essa é cobrada.
+ */
+async function aoMudarCartao(customer: string, pm: string, soSub: string | null = null): Promise<ResumoCobrar | null> {
+  const q = await admin.from("subscricoes").select("stripe_subscription_id,email,estado,prazo_pagamento,corte_em").eq("stripe_customer_id", customer).eq("estado", "em_atraso").limit(20);
+  if (q.error) throw q.error;
+  const linhas = ((q.data ?? []) as unknown as LinhaCobrar[]).filter((l) => !soSub || l.stripe_subscription_id === soSub);
+  if (!linhas.length) return null;
+  const r = await cobrarAposCartaoNovo({
+    agora: () => Date.now(),
+    membro: async (email) => {
+      const s = await admin.from("subscritores").select("is_test").eq("email", email).maybeSingle();
+      if (s.error) throw s.error;
+      return s.data ? { is_test: s.data.is_test === true } : null;
+    },
+    faturasAbertas: async (id) => (await stripe.invoices.list({ subscription: id, status: "open", limit: 20 })).data.map((f: { id?: string | null }) => f.id).filter((x: string | null | undefined): x is string => !!x),
+    // A chave de idempotência junta fatura e cartão: dois eventos do mesmo cartão novo só cobram uma vez.
+    pagar: async (fatura, cartao) => {
+      try { await stripe.invoices.pay(fatura, { payment_method: cartao }, { idempotencyKey: `cobrar-ja:${fatura}:${cartao}` }); }
+      catch (e) { console.warn(`cobrança imediata da fatura ${fatura} não entrou: ${semSegredos((e as Error).message)}`); throw e; }
+    },
+    fixarMetodo: async (id, cartao) => { await stripe.subscriptions.update(id, { default_payment_method: cartao }); },
+    sincronizar: async (id) => { await sincronizarSubscricao(id, null, false); },
+  }, linhas, pm);
+  console.log(`cartão novo: ${JSON.stringify(r)}`);
+  return r;
 }
 
 /** pg_cron (de hora a hora, 0029): e-mail da falha a quem falta, "1 day left" a 24 h do prazo, e o corte de quem o passou. */
