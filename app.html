@@ -27,6 +27,8 @@
 <script src="titulo.js" defer></script>
 <!-- evolucao.js: trend and series of a collection's ad history (chart of the collection page, arrows of the Library). Must load before app.js. -->
 <script src="evolucao.js" defer></script>
+<!-- Trend badge (Growing / Slowing down / No longer advertising): one implementation, tested in supabase/functions/_shared/selo.test.ts. -->
+<script src="selo.js" defer></script>
 <script src="app.js" defer></script>
 <!-- Meta Pixel, only after "Accept" on the cookie banner (pixel.js). -->
 <script src="pixel.js"></script>
@@ -223,6 +225,7 @@
               <div><label class="mb-1.5 block font-mono text-[11px] font-medium uppercase tracking-[0.06em] text-ink-2" for="fPais">Strongest market</label><select class="field" id="fPais"><option value="">All</option></select></div>
               <div><label class="mb-1.5 block font-mono text-[11px] font-medium uppercase tracking-[0.06em] text-ink-2" for="fPlat">Platform</label><select class="field" id="fPlat"><option value="">All</option><option value="meta">Meta</option><option value="google">Google</option><option value="both">Meta and Google</option></select></div>
               <label class="check min-h-11"><input type="checkbox" id="fAtivas"> Only still advertising</label>
+              <label class="check min-h-11" title="Only the collections with the Growing badge: at least 30% more ads than about a week before"><input type="checkbox" id="fGrowing"> Growing only</label>
               <label class="check min-h-11" id="fTodosWrap" title="Also show the collections outside your niches"><input type="checkbox" id="fTodos"> Show all</label>
             </div>
             <!-- Phones: the table header is hidden (cards), so the sort order is chosen here (app.js, ordem da Library). -->

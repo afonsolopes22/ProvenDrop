@@ -321,6 +321,8 @@
     diaLista = d;
     renderFeed(); renderSemana(d);
     if(verdes) renderArquivo();
+    /* the trend badges arrive on their own: the cards never wait for the history */
+    carregarHistorico().then(ok => { if(ok && (historico.size || terminadas.size) && feedRows.length) renderFeed(); });
     return true;
   }
 
@@ -551,7 +553,7 @@
       <div class="cc-photo"><span class="cc-ph">${iconeNicho(r)}</span>${imagem(r)}<span class="cc-status ${ok ? "ok" : "obs"}"><i></i>${rotulo(r, "Observing")}</span>${chips(r, "cc-plats")}${anel(r, ok)}</div>
       <div class="cc-body">
         <div class="cc-title"><h3>${esc(titulo(r))}</h3><span>${esc(nicho(r.nicho))}</span></div>
-        <div class="cc-meta">${chipMercado(r)}${chipEstado(doArquivo(r), true)}</div>
+        <div class="cc-meta">${chipMercado(r)}${parouSelo(r) ? "" : chipEstado(doArquivo(r), true)}</div>${blocoSelo(r, "cc-selo")}
         <dl class="cc-kpis"><div${adsT ? ` title="${esc(adsT)}"` : ""}><dt>${adsL}</dt><dd>${adsV}</dd></div><div><dt>Days live</dt><dd>${kpiDias(r)}</dd></div>${Number(r.alcance_eu) > 0 ? `<div><dt>Reach</dt>${kpiAlcance(r)}</div>` : ""}</dl>
         ${ok ? "" : `<p class="cc-note">Test with a small budget, or wait for tomorrow’s re-check.</p>`}
         <div class="cc-acts">${kit}${lk ? `<a class="cc-btn bl" href="${esc(lk.href)}" target="_blank" rel="noopener" title="Opens the collection on the store, in a new tab">Store ${SETA}</a>` : ""}</div>
@@ -714,6 +716,15 @@
     const e = EV.etiqueta(t), tip = `${EV.pctTexto(t.pct)} in 7 days`;
     return `<span class="tend ${e.cls}" role="img" title="${esc(tip)}" aria-label="${esc(t.estado + ", " + tip)}">${e.seta}</span>`;
   };
+  /* ── trend badge (2026-12-04; rule and texts in selo.js) ──────────── */
+  /* Growing / Slowing down / No longer advertising, the same for every member, from the collection's real
+     measurements (colecao_historico.anuncios_meta) and colecao_terminada. Shown on the Library, on the collection page
+     and on the cards of the daily list, once the history has loaded. No badge: no element at all. */
+  const SELO = window.pdSelo || null;
+  const seloDe = r => { const lk = linkDe(r); return SELO && historico && lk ? SELO.tendencia(historico.get(lk) || [], terminadas.get(lk) || null) : null; };
+  const blocoSelo = (r, cls) => { const s = seloDe(r); return s ? `<span class="selo ${s.tipo}${cls ? " " + cls : ""}" data-selo="${s.tipo}"><b><span aria-hidden="true">${s.icone}</span>${esc(s.rotulo)}</b>${s.texto ? `<small>${esc(s.texto)}</small>` : ""}</span>` : ""; };
+  /* The badge already says "No longer advertising": the state chip next to it is left out, not to say it twice. */
+  const parouSelo = r => seloDe(r)?.tipo === "stopped";
   /* One chart: a line through the real measurements (a dot each; days never measured have none), a soft area under
      it and, when given, a second lighter line. The drawing stretches with the card, so the dots are HTML (they stay
      round). The dot nearest to the pointer or finger shows its tooltip (ligarGrafico). */
@@ -775,6 +786,7 @@
     if(colAtual !== id) return;   // the member already left this page
     const lk = linkDe(r), fim = terminadas.get(lk), grid = document.querySelector("#colBox .cp-grid"); if(!grid) return;
     if(fim && r.terminada_em !== fim){ Object.assign(r, { ainda_a_anunciar: false, terminada_em: fim }); const c = grid.querySelector(".cp-run"); if(c) c.outerHTML = cartaoDias(r); }
+    const cab = document.querySelector("#colBox .cp-id"); if(cab && !cab.querySelector(".selo")) cab.insertAdjacentHTML("beforeend", blocoSelo(r, "cp-selo"));
     const s = serieDe(lk), html = s && s.length ? graficoHistorico(r, s) : ""; if(!html) return;
     const velho = grid.querySelector(".cp-chart"); if(velho) velho.outerHTML = html; else grid.insertAdjacentHTML("beforeend", html);
     ligarGrafico(grid.querySelector(".cp-chart"));
@@ -824,7 +836,7 @@
     document.title = `${t} · ProvenDrop`;
     box.innerHTML = `<div class="cp-page" data-c="${esc(id)}">${voltar}
       <header class="cp-head">
-        <div class="cp-id"><span class="cc-status ${ok ? "ok" : "obs"}"><i></i>${rotulo(r, "Observing")}</span><h1>${esc(t)}</h1><p class="cp-niche">${esc(nicho(r.nicho))}</p></div>
+        <div class="cp-id"><span class="cc-status ${ok ? "ok" : "obs"}"><i></i>${rotulo(r, "Observing")}</span><h1>${esc(t)}</h1><p class="cp-niche">${esc(nicho(r.nicho))}</p>${blocoSelo(r, "cp-selo")}</div>
         <div class="cp-acts">${lk ? `<a class="cc-btn bl" href="${esc(lk.href)}" target="_blank" rel="noopener" data-ev="colecao_aberta">Store ${SETA}</a>` : ""}${pagina ? `<a class="cc-btn bl" href="${esc(ADLIB(pagina))}" target="_blank" rel="noopener noreferrer" data-ev="anuncios_abertos">See their ads ${SETA}</a>` : ""}${kit("cc-btn bd cp-kit-top")}</div>
       </header>
       <div class="cp-cols">
@@ -991,7 +1003,7 @@
     if(terminadas.size) for(const r of porChave.values()){ const fim = terminadas.get(linkDe(r)); if(fim) Object.assign(r, { ainda_a_anunciar: false, terminada_em: fim }); }
     return [...porChave.values()].sort((a, b) => ((b.ainda_a_anunciar === true) - (a.ainda_a_anunciar === true)) || ((Number(b.score) || 0) - (Number(a.score) || 0)) || String(b.enviado_em||"").localeCompare(String(a.enviado_em||"")));
   }
-  ["#fNicho","#fPais","#fPlat","#fAtivas","#fTodos"].forEach(s => $(s).addEventListener("change", renderArquivo));
+  ["#fNicho","#fPais","#fPlat","#fAtivas","#fGrowing","#fTodos"].forEach(s => $(s).addEventListener("change", renderArquivo));
 
   /* ── Library order by column (2026-11-28) ───────────────────────── */
   /* Every header is a button with aria-sort. 1st click: biggest / newest first (A→Z for the two text columns);
@@ -1043,10 +1055,10 @@
      plats() reads plataformas / anuncios_meta / anuncios_google, so a Google-only store is never shown as Meta. */
   const plataformaOk = (r, pl) => !pl || (pl === "both" ? plats(r).length === 2 : plats(r).includes(pl));
   function renderArquivo(){
-    const n = $("#fNicho").value, p = $("#fPais").value, pl = $("#fPlat").value, so = $("#fAtivas").checked;
+    const n = $("#fNicho").value, p = $("#fPais").value, pl = $("#fPlat").value, so = $("#fAtivas").checked, sg = $("#fGrowing").checked;
     const temPref = prefNichos().size > 0, todos = !temPref || $("#fTodos").checked;
     $("#fTodosWrap").hidden = !temPref;
-    const filtradas = biblioteca().filter(r => (todos || ehPref(r)) && (!n || r.nicho === n) && (!p || String(r.mercado_destaque||"").toUpperCase() === p) && plataformaOk(r, pl) && (!so || r.ainda_a_anunciar === true));
+    const filtradas = biblioteca().filter(r => (todos || ehPref(r)) && (!n || r.nicho === n) && (!p || String(r.mercado_destaque||"").toUpperCase() === p) && plataformaOk(r, pl) && (!so || r.ainda_a_anunciar === true) && (!sg || seloDe(r)?.tipo === "growing"));
     /* A chosen column replaces the default order; otherwise your niches first (stable: keeps "still advertising, then score"). */
     const rows = ordemLib ? ordenarLib(filtradas) : filtradas.sort((a, b) => ehPref(b) - ehPref(a));
     $("#fOrdem").value = ordemLib ? `${ordemLib.col}:${ordemLib.dir}` : "";
@@ -1060,7 +1072,7 @@
       return `<tr${attrC(r)}>
         <td class="lib-c"><span class="lib-col"><span class="lthumb">${iconeNicho(r)}${imagem(r)}</span><span class="min-w-0"><b class="lib-n">${esc(titulo(r))}</b><span class="sub">${esc(nicho(r.nicho))}</span></span></span></td>
         <td class="n lib-s whitespace-nowrap"><span>${esc(diaMes(r.enviado_em) || "")}</span></td>
-        <td class="lib-m"><span class="lib-chips">${chipMercado(r)}${chipEstado(r, false)}</span></td>
+        <td class="lib-m"><span class="lib-chips">${chipMercado(r)}${parouSelo(r) ? "" : chipEstado(r, false)}</span>${blocoSelo(r, "lib-selo")}</td>
         <td class="n lib-x md:text-right"><b class="font-bold">${score(r.score)}</b></td>
         <td class="n lib-x md:text-right"${r.anuncios_ultima_verificacao != null ? ` title="At the last check, on ${esc(diaMes(r.ultima_verificacao) || "")}"` : ""}>${r.anuncios_ultima_verificacao != null ? fmt(r.anuncios_ultima_verificacao) : r.anuncios_ativos != null ? fmt(r.anuncios_ativos) : ""}${setaTendencia(r)}</td>
         <td class="n lib-x md:text-right"${alc ? ` title="${fmt(r.alcance_eu)} people reached by its Meta ads in the EU"` : ""}>${alc ? compacto(Number(r.alcance_eu)) : ""}</td>
