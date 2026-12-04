@@ -86,7 +86,13 @@ import {
   prazoDaDisputa, precosDasLinhas, reembolsoTotal, subscricaoDaInvoice, valorTexto, type Origem,
 } from "./compat.ts";
 
-const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY") ?? "", {
+// Ensaio (stripe-webhook-teste/index.ts): a MESMA função publicada com outro nome e as chaves de TESTE do Stripe
+// (segredos TESTE_STRIPE_…), para ensaiar de ponta a ponta sem tocar no webhook real. Só aceita eventos de teste e
+// não tem modos manuais (x-cron-secret): esses correriam sobre as subscrições reais com a chave de teste.
+const ENSAIO = (globalThis as { __PD_ENSAIO?: boolean }).__PD_ENSAIO === true;
+const envStripe = (k: string) => Deno.env.get(ENSAIO ? `TESTE_${k}` : k);
+
+const stripe = new Stripe(envStripe("STRIPE_SECRET_KEY") ?? "", {
   apiVersion: "2025-02-24.acacia", // a versão do SDK stripe@17.7.0 (forma "acacia"); os eventos chegam na 2026-10-28.endive (compat.ts)
   httpClient: Stripe.createFetchHttpClient(),
 });
@@ -96,11 +102,11 @@ const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE
 });
 
 const APP_URL = Deno.env.get("APP_URL") ?? "https://provendrop.com/app.html";
-const LINK_DIRETO = Deno.env.get("STRIPE_PAYMENT_LINK_DIRETO") ?? "";
-const PRICE_DIRETO = Deno.env.get("STRIPE_PRICE_DIRETO") ?? "";
-const PRICE_CLICK = Deno.env.get("STRIPE_PRICE_CLICK") ?? "";
+const LINK_DIRETO = envStripe("STRIPE_PAYMENT_LINK_DIRETO") ?? "";
+const PRICE_DIRETO = envStripe("STRIPE_PRICE_DIRETO") ?? "";
+const PRICE_CLICK = envStripe("STRIPE_PRICE_CLICK") ?? "";
 const MINUTOS = Deno.env.get("MAGIC_LINK_MINUTOS") ?? "60";
-const ACEITA_TESTE = (Deno.env.get("STRIPE_ACCEPT_TEST") ?? "") === "1";
+const ACEITA_TESTE = ENSAIO || (Deno.env.get("STRIPE_ACCEPT_TEST") ?? "") === "1";
 const EM_CURSO_MIN = 5;          // A2: janela em que um evento repetido recebe 503
 const RESERVA_MIN = 10;          // A3: nova tentativa de boas-vindas só passados 10 min
 const MAX_TENTATIVAS = 5;        // A3: depois disto, alerta
@@ -148,6 +154,7 @@ Deno.serve(async (req) => {
   const testeEmail = url.searchParams.get("teste_email");
   const atrasos = url.searchParams.get("atrasos");
   if (reenviar !== null || varrer !== null || testeEmail !== null || atrasos !== null) {
+    if (ENSAIO) return json({ erro: "não existe no ensaio" }, 404);
     if (!(await cronSecretOk(req))) return json({ erro: "não autorizado" }, 401);
     try {
       if (testeEmail !== null) return await emailDeTeste(testeEmail.trim());
@@ -164,7 +171,7 @@ Deno.serve(async (req) => {
   const corpo = await req.text();
 
   // Verificação da assinatura: sem segredo configurado nada é aceite.
-  const segredo = Deno.env.get("STRIPE_WEBHOOK_SECRET") ?? "";
+  const segredo = envStripe("STRIPE_WEBHOOK_SECRET") ?? "";
   if (!segredo) return erroInterno();
   let evento: Stripe.Event;
   try {
