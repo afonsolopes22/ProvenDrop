@@ -18,6 +18,14 @@ Deno.test("erro da base (objeto sem ser Error) → código e mensagem; o valor d
   assertEquals(m, "[23505] duplicate key value violates unique constraint \"x\" Key (email)=(…) already exists.");
 });
 
+Deno.test("erro da base com a linha inteira no detalhe ou na mensagem → nomes e lojas nunca ficam", () => {
+  const linha = "Failing row contains (7, Maria Silva, Loja da Maria, null).";
+  const m1 = mensagemDeErro({ code: "23502", message: "null value in column \"plano\" violates not-null constraint", details: linha });
+  assertEquals(m1, "[23502] null value in column \"plano\" violates not-null constraint");
+  const m2 = mensagemDeErro(new Error("insert falhou: " + linha + " mais texto com Maria"));
+  assertEquals(m2, "insert falhou: Failing row contains (…)");
+});
+
 Deno.test("segredos, e-mails e números longos (telefone, cartão) nunca ficam", () => {
   const m = mensagemDeErro(new Error("falhou para ana.costa@example.com com sk_live_abc123DEF e whsec_zzz999, tel +351 912 345 678, cartão 4242424242424242"));
   for (const proibido of ["ana.costa", "example.com", "abc123DEF", "zzz999", "912", "4242"]) assertEquals(m.includes(proibido), false, proibido);
