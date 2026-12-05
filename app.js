@@ -680,10 +680,10 @@
   /* The research routine measures every collection of the platform every day (colecao_historico) and records the
      ones that stopped advertising (colecao_terminada). Both are read once per visit, whole (in pages of 1000 rows:
      RLS already limits them to what this member may see), and serve the chart of every collection page and the
-     arrows of the Library. While the tables are empty, or do not exist yet, nothing changes anywhere: the page keeps
-     the chart above and the Library has no arrows. */
+     trend badges (selo.js). While the tables are empty, or do not exist yet, nothing changes anywhere: the page keeps
+     the chart above and there are no badges. */
   const EV = window.pdEvolucao || null;
-  let historico = null, terminadas = new Map(), tendencias = new Map(), historicoACarregar = null, grafN = 0;
+  let historico = null, terminadas = new Map(), historicoACarregar = null, grafN = 0;
   const linkDe = r => String(r?.link_colecao ?? "");
   function carregarHistorico(){
     if(!EV || !sb) return Promise.resolve(false);
@@ -701,27 +701,19 @@
         const t = await sb.from("colecao_terminada").select("link_colecao,terminada_em");
         if(!t.error) for(const x of t.data || []) if(x.terminada_em) fim.set(String(x.link_colecao), String(x.terminada_em));
       } catch { mapa.clear(); fim.clear(); /* tables not there yet (before 0027) or network: same as no history */ }
-      historico = mapa; terminadas = fim; tendencias = new Map();
+      historico = mapa; terminadas = fim;
       return true;
     })().finally(() => { historicoACarregar = null; });
     return historicoACarregar;
   }
   /* The series of one collection (history + the days it was in a list), or null while it has no history row. */
   const serieDe = lk => EV && historico && lk && historico.get(lk)?.length ? EV.serie(historico.get(lk), feedTodos.filter(x => linkDe(x) === lk && visivel(x))) : null;
-  /* Library: a small arrow next to Ads, with the trend of the same series the page draws. Nothing without enough data. */
-  const setaTendencia = r => {
-    const lk = linkDe(r), s = serieDe(lk); if(!s) return "";
-    let t = tendencias.get(lk); if(!t){ t = EV.tendenciaDaSerie(s); tendencias.set(lk, t); }
-    if(t.estado === "not_enough") return "";
-    const e = EV.etiqueta(t), tip = `${EV.pctTexto(t.pct)} in 7 days`;
-    return `<span class="tend ${e.cls}" role="img" title="${esc(tip)}" aria-label="${esc(t.estado + ", " + tip)}">${e.seta}</span>`;
-  };
   /* ── trend badge (2026-12-04; rule and texts in selo.js) ──────────── */
   /* Growing / Slowing down / No longer advertising, the same for every member, from the collection's real
      measurements (colecao_historico.anuncios_meta) and colecao_terminada. Shown on the Library, on the collection page
      and on the cards of the daily list, once the history has loaded. No badge: no element at all. */
   const SELO = window.pdSelo || null;
-  const seloDe = r => { const lk = linkDe(r); return SELO && historico && lk ? SELO.tendencia(historico.get(lk) || [], terminadas.get(lk) || null) : null; };
+  const seloDe = r => { const lk = linkDe(r); return SELO && historico && lk ? SELO.tendencia(historico.get(lk) || [], terminadas.get(lk) || null, hojeLisboa()) : null; };
   const blocoSelo = (r, cls) => { const s = seloDe(r); return s ? `<span class="selo ${s.tipo}${cls ? " " + cls : ""}" data-selo="${s.tipo}"><b><span aria-hidden="true">${s.icone}</span>${esc(s.rotulo)}</b>${s.texto ? `<small>${esc(s.texto)}</small>` : ""}</span>` : ""; };
   /* The badge already says "No longer advertising": the state chip next to it is left out, not to say it twice. */
   const parouSelo = r => seloDe(r)?.tipo === "stopped";
@@ -742,7 +734,7 @@
         ${pts.length > 1 ? `<path d="${linha}" fill="none" stroke="#2E8B57" stroke-width="2.500" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>` : ""}</svg>
       ${pontos(segunda, "cp-dot2", false)}${pontos(pts, "cp-dot", true)}<span class="cp-ch-l" hidden></span><span class="cp-ch-t" hidden></span></div>`;
   }
-  /* "Active ads over time" with the history: tabs Ads / Reach, last measurement, trend, first and last check. */
+  /* "Active ads over time" with the history: tabs Ads / Reach, last measurement, first and last check. */
   function graficoHistorico(r, s){
     const a = EV.anuncios(s), alc = EV.alcance(s), fim = terminadas.get(linkDe(r));
     if(!a.pontos.length) return "";
@@ -750,11 +742,11 @@
     const dica = d => { const x = doDia.get(d) || {}, v = g ? x.google : x.meta, p = [diaMes(d)];
       if(v != null) p.push(`${fmt(v)} ${nome}`); if(!g && x.google != null) p.push(`${fmt(x.google)} Google ads`); if(x.alcance != null) p.push(`reach ${compacto(x.alcance)}`);
       return p.join(" · "); };
-    const u = a.pontos.at(-1), e = EV.etiqueta(EV.tendencia(a.pontos)), ua = alc.at(-1);
+    const u = a.pontos.at(-1), ua = alc.at(-1);
     const tab = (k, t, on) => `<button type="button" role="tab" class="cp-tab" aria-selected="${on}" data-gtab="${k}">${t}</button>`;
     return `<section class="cp-card cp-sec cp-chart cp-o-chart" data-hist>
       <div class="cp-chart-top"><h2 class="cp-lbl">Active ads over time</h2><div class="cp-tabs" role="tablist" aria-label="What the chart shows">${tab("ads", "Ads", true)}${tab("reach", "Reach", false)}</div></div>
-      <div data-gpainel="ads"><div class="cp-chart-h"><b>${fmt(u.valor)}<small>${nome} on ${esc(diaMes(u.dia))}</small></b><span class="cp-tend ${e.cls}">${esc(e.texto)}</span></div>
+      <div data-gpainel="ads"><div class="cp-chart-h"><b>${fmt(u.valor)}<small>${nome} on ${esc(diaMes(u.dia))}</small></b></div>
         ${painelGrafico(a.pontos, a.segunda, dica)}${g ? '<p class="cp-chart-n">Google ads (weekly check)</p>' : a.segunda.length ? '<p class="cp-chart-n"><i></i>Lighter line: Google ads (weekly check)</p>' : ""}</div>
       <div data-gpainel="reach" hidden>${alc.length >= 2 ? `<div class="cp-chart-h"><b>${compacto(ua.valor)}<small>reach on ${esc(diaMes(ua.dia))}</small></b></div>${painelGrafico(alc, [], dica)}` : `<p class="cp-chart-vazio">${esc(EV.razaoSemAlcance(r))}</p>`}</div>
       <div class="cp-chart-x"><span>First seen ${esc(diaMes(s[0].dia))} · ${s.length} ${s.length === 1 ? "check" : "checks"} · last check ${esc(diaMes(s.at(-1).dia))}</span>${fim ? `<span class="cp-chart-fim">Stopped advertising on ${esc(diaMes(fim))}</span>` : ""}</div></section>`;
@@ -981,7 +973,7 @@
       $("#fNicho").innerHTML = '<option value="">All</option>' + nichos.map(n => `<option value="${esc(n)}">${esc(nicho(n))}</option>`).join("");
       $("#fPais").innerHTML = '<option value="">All</option>' + paises.map(p => `<option value="${esc(p)}">${esc(pais(p))}</option>`).join("");
       renderArquivo();
-      /* the trend arrows and the "stopped advertising" days arrive on their own: the table never waits for them */
+      /* the trend badges and the "stopped advertising" days arrive on their own: the table never waits for them */
       carregarHistorico().then(ok => { if(ok && (historico.size || terminadas.size) && verdes) renderArquivo(); });
     })().finally(() => { arquivoACarregar = null; });
     return arquivoACarregar;
@@ -1074,7 +1066,7 @@
         <td class="n lib-s whitespace-nowrap"><span>${esc(diaMes(r.enviado_em) || "")}</span></td>
         <td class="lib-m"><span class="lib-chips">${chipMercado(r)}${parouSelo(r) ? "" : chipEstado(r, false)}</span>${blocoSelo(r, "lib-selo")}</td>
         <td class="n lib-x md:text-right"><b class="font-bold">${score(r.score)}</b></td>
-        <td class="n lib-x md:text-right"${r.anuncios_ultima_verificacao != null ? ` title="At the last check, on ${esc(diaMes(r.ultima_verificacao) || "")}"` : ""}>${r.anuncios_ultima_verificacao != null ? fmt(r.anuncios_ultima_verificacao) : r.anuncios_ativos != null ? fmt(r.anuncios_ativos) : ""}${setaTendencia(r)}</td>
+        <td class="n lib-x md:text-right"${r.anuncios_ultima_verificacao != null ? ` title="At the last check, on ${esc(diaMes(r.ultima_verificacao) || "")}"` : ""}>${r.anuncios_ultima_verificacao != null ? fmt(r.anuncios_ultima_verificacao) : r.anuncios_ativos != null ? fmt(r.anuncios_ativos) : ""}</td>
         <td class="n lib-x md:text-right"${alc ? ` title="${fmt(r.alcance_eu)} people reached by its Meta ads in the EU"` : ""}>${alc ? compacto(Number(r.alcance_eu)) : ""}</td>
         <td class="n lib-x md:text-right">${n != null && n !== "" ? fmt(n) : ""}</td>
         <td class="lib-k">${kit}</td>

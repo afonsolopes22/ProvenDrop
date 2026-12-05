@@ -13,13 +13,16 @@
          last = the most recent measurement;
          base = the measurement closest to 7 days before it, among those 5 to 9 days before it
                 (a tie, 6 and 8 days, goes to the older one, like the trend of the chart);
+         last measured more than 3 days before today → no badge (old data says nothing about now);
          fewer than 3 measurements, no base, or a base of 0 → no badge;
-         change = (last − base) / base:  ≥ +30% "Growing", ≤ −30% "Slowing down", in between → no badge.
-   This is not the arrow of the chart (evolucao.js, ±15%, the routine's own rule): the badge is stricter on purpose. */
+         change = (last − base) / base:  ≥ +30% "Growing", ≤ −30% "Slowing down", in between → no badge;
+         a last measurement of 0 reads "0 active ads at last check" instead of "<base> → 0 ads in <N> days".
+   The badge is the only trend sign of the member area (the ±15% arrow and chart label were removed on 2026-12-05;
+   the routine keeps its own rule, mirrored in evolucao.js). */
 (function (g) {
   "use strict";
   /* The thresholds and the window, in one place. */
-  var LIMIAR = 0.30, JANELA = 7, MIN = 5, MAX = 9, MIN_MEDICOES = 3;
+  var LIMIAR = 0.30, JANELA = 7, MIN = 5, MAX = 9, MIN_MEDICOES = 3, MAX_IDADE = 3;
   var MESES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   var TIPOS = {
     growing: { icone: "📈", rotulo: "Growing" },
@@ -41,10 +44,12 @@
     return s;
   }
 
-  /* tendencia(medicoes, terminada_em) → null (no badge) or
+  /* tendencia(medicoes, terminada_em, hoje) → null (no badge) or
        { tipo: "growing" | "slowing" | "stopped", icone, rotulo, texto [, base, ultima, dias] }
-     medicoes: rows with { dia, anuncios_meta } (other fields are ignored). terminada_em: "AAAA-MM-DD" or empty. */
-  function tendencia(medicoes, terminada_em) {
+     medicoes: rows with { dia, anuncios_meta } (other fields are ignored). terminada_em: "AAAA-MM-DD" or empty.
+     hoje: today as "AAAA-MM-DD" (the member area gives the day in Lisbon). Without a valid day there is no way to
+     know how old the data is, so only "stopped" can be shown. */
+  function tendencia(medicoes, terminada_em, hoje) {
     if (terminada_em != null && terminada_em !== "") {
       var fim = diaDe(terminada_em);
       return selo("stopped", fim ? "Stopped advertising on " + diaMes(fim) : "");
@@ -53,7 +58,8 @@
       .filter(function (x) { return x.dia && x.v != null; })
       .sort(function (a, b) { return a.dia < b.dia ? -1 : a.dia > b.dia ? 1 : 0; });
     if (p.length < MIN_MEDICOES) return null;
-    var ult = p[p.length - 1], nu = nDia(ult.dia), base = null, dias = 0;
+    var ult = p[p.length - 1], nu = nDia(ult.dia), base = null, dias = 0, h = diaDe(hoje);
+    if (!h || nDia(h) - nu > MAX_IDADE) return null;
     for (var i = 0; i < p.length - 1; i++) {
       var d = nu - nDia(p[i].dia);
       if (d < MIN || d > MAX) continue;
@@ -65,8 +71,9 @@
     var dif = (ult.v - base.v) * 100, lim = Math.round(LIMIAR * 100) * base.v;
     var tipo = dif >= lim ? "growing" : dif <= -lim ? "slowing" : "";
     if (!tipo) return null;
-    return selo(tipo, fmt(base.v) + " → " + fmt(ult.v) + " ads in " + dias + (dias === 1 ? " day" : " days"), { base: base.v, ultima: ult.v, dias: dias });
+    var texto = ult.v === 0 ? "0 active ads at last check" : fmt(base.v) + " → " + fmt(ult.v) + " ads in " + dias + (dias === 1 ? " day" : " days");
+    return selo(tipo, texto, { base: base.v, ultima: ult.v, dias: dias });
   }
 
-  g.pdSelo = { tendencia: tendencia, CONST: { LIMIAR: LIMIAR, JANELA: JANELA, MIN: MIN, MAX: MAX, MIN_MEDICOES: MIN_MEDICOES } };
+  g.pdSelo = { tendencia: tendencia, CONST: { LIMIAR: LIMIAR, JANELA: JANELA, MIN: MIN, MAX: MAX, MIN_MEDICOES: MIN_MEDICOES, MAX_IDADE: MAX_IDADE } };
 })(typeof globalThis !== "undefined" ? globalThis : window);

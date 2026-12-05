@@ -6,10 +6,12 @@ import "../../../selo.js";
 // deno-lint-ignore no-explicit-any
 const selo = (globalThis as any).pdSelo;
 const m = (l: [string, number | null][]) => l.map(([dia, anuncios_meta]) => ({ dia, anuncios_meta }));
-const t = (l: [string, number | null][], fim?: string | null) => selo.tendencia(m(l), fim);
+// "today" of the tests: the day of the last measurement they use, unless a test says otherwise
+const HOJE = "2026-12-03";
+const t = (l: [string, number | null][], fim?: string | null, hoje: string | null = HOJE) => selo.tendencia(m(l), fim, hoje);
 
 Deno.test("constants live in one place", () => {
-  assertEquals(selo.CONST, { LIMIAR: 0.30, JANELA: 7, MIN: 5, MAX: 9, MIN_MEDICOES: 3 });
+  assertEquals(selo.CONST, { LIMIAR: 0.30, JANELA: 7, MIN: 5, MAX: 9, MIN_MEDICOES: 3, MAX_IDADE: 3 });
 });
 
 Deno.test("slowing down: 69 → 38 in 7 days", () => {
@@ -45,7 +47,7 @@ Deno.test("fewer than 3 measurements: no badge", () => {
   assertEquals(t([["2026-11-26", 20], ["2026-12-03", 40]]), null);
   assertEquals(t([["2026-12-03", 40]]), null);
   assertEquals(t([]), null);
-  assertEquals(selo.tendencia(null, null), null);
+  assertEquals(selo.tendencia(null, null, HOJE), null);
   // a row without a Meta value is not a measurement: two real ones left
   assertEquals(t([["2026-11-26", 20], ["2026-11-30", null], ["2026-12-03", 40]]), null);
 });
@@ -58,6 +60,42 @@ Deno.test("base outside the 5 to 9 day window: no badge", () => {
   // 5 and 9 days are inside
   assertEquals(t([["2026-11-20", 1], ["2026-11-28", 20], ["2026-12-03", 40]]).texto, "20 → 40 ads in 5 days");
   assertEquals(t([["2026-11-24", 20], ["2026-12-02", 39], ["2026-12-03", 40]]).texto, "20 → 40 ads in 9 days");
+});
+
+Deno.test("old data: no badge when the last measurement is more than 3 days old", () => {
+  const sobe: [string, number][] = [["2026-11-26", 20], ["2026-11-30", 25], ["2026-12-03", 30]];
+  const desce: [string, number][] = [["2026-11-26", 69], ["2026-11-30", 50], ["2026-12-03", 38]];
+  // 0 to 3 days old: the badge is there
+  for (const hoje of ["2026-12-03", "2026-12-04", "2026-12-05", "2026-12-06"]) {
+    assertEquals(t(sobe, null, hoje).tipo, "growing", hoje);
+    assertEquals(t(desce, null, hoje).tipo, "slowing", hoje);
+  }
+  // 4 days and more: nothing
+  for (const hoje of ["2026-12-07", "2026-12-20", "2027-01-03"]) {
+    assertEquals(t(sobe, null, hoje), null, hoje);
+    assertEquals(t(desce, null, hoje), null, hoje);
+  }
+  // the text still counts the days between the two measurements, not the days until today
+  assertEquals(t(sobe, null, "2026-12-06").texto, "20 → 30 ads in 7 days");
+  // today may come with a time
+  assertEquals(t(sobe, null, "2026-12-06T23:59:00").tipo, "growing");
+  // without a valid "today" the age cannot be known: no badge
+  assertEquals(t(sobe, null, null), null);
+  assertEquals(t(sobe, null, "soon"), null);
+  assertEquals(selo.tendencia(m(sobe), null), null);
+  // "No longer advertising" does not depend on the age of the measurements, nor on "today"
+  assertEquals(t(sobe, "2026-12-01", "2027-01-03").tipo, "stopped");
+  assertEquals(selo.tendencia(m(sobe), "2026-12-01").texto, "Stopped advertising on 1 Dec");
+});
+
+Deno.test("last measurement of 0: Slowing down says \"0 active ads at last check\"", () => {
+  const s = t([["2026-11-26", 30], ["2026-11-30", 12], ["2026-12-03", 0]]);
+  assertEquals([s.tipo, s.rotulo, s.icone, s.texto], ["slowing", "Slowing down", "📉", "0 active ads at last check"]);
+  assertEquals([s.base, s.ultima, s.dias], [30, 0, 7]);
+  // 1 ad left is still written the usual way
+  assertEquals(t([["2026-11-26", 30], ["2026-11-30", 12], ["2026-12-03", 1]]).texto, "30 → 1 ads in 7 days");
+  // 0 → 0 has no base: no badge
+  assertEquals(t([["2026-11-26", 0], ["2026-11-30", 0], ["2026-12-03", 0]]), null);
 });
 
 Deno.test("base of 0: no badge", () => {
@@ -96,9 +134,9 @@ Deno.test("only anuncios_meta counts, the order of the rows does not matter, dat
     { dia: "not a day", anuncios_meta: 500 },
     { dia: "2026-11-27", anuncios_meta: "" },
   ];
-  assertEquals(selo.tendencia(linhas, null).texto, "20 → 30 ads in 7 days");
+  assertEquals(selo.tendencia(linhas, null, HOJE).texto, "20 → 30 ads in 7 days");
   // Google going up alone gives nothing
-  assertEquals(selo.tendencia([{ dia: "2026-11-26", anuncios_meta: 0, anuncios_google: 5 }, { dia: "2026-11-30", anuncios_meta: 0, anuncios_google: 9 }, { dia: "2026-12-03", anuncios_meta: 0, anuncios_google: 50 }], null), null);
+  assertEquals(selo.tendencia([{ dia: "2026-11-26", anuncios_meta: 0, anuncios_google: 5 }, { dia: "2026-11-30", anuncios_meta: 0, anuncios_google: 9 }, { dia: "2026-12-03", anuncios_meta: 0, anuncios_google: 50 }], null, HOJE), null);
 });
 
 Deno.test("numbers are written like the rest of the platform; no Portuguese in any text", () => {
