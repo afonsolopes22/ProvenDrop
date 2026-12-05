@@ -574,6 +574,39 @@
     .cp-page { padding-bottom: 76px; }
     .cp-mobkit { position: fixed; left: 0; right: 0; bottom: var(--cp-tabs, 0px); z-index: 20; display: block; border-top: 1px solid var(--color-line); background: rgb(241 247 238 / 0.94); padding: 10px 14px; backdrop-filter: blur(10px); }
   }
+  /* ── Stores (2026-12-05): ranking by country and the store page (app.js). Only theme colours, so the dark theme follows. ── */
+  #ljBox tr[data-loja] { cursor: pointer; }
+  #ljBox tr[data-loja]:focus-visible { outline: 2px solid var(--color-brand-dark); outline-offset: 2px; }
+  .dt.lj td { vertical-align: middle; }
+  .dt.lj .lj-pos { width: 1%; color: var(--color-ink-3); }
+  .dt.lj .lj-nome a { overflow-wrap: anywhere; }
+  @media (min-width: 768px) { .dt.lj .lj-nome a { white-space: nowrap; } }
+  .dt.lj .lj-a { width: 1%; white-space: nowrap; text-align: right; }
+  .lj-var { white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--color-ink-3); }
+  .lj-var.up { font-weight: 600; color: var(--color-ok); }
+  .lj-var.down { font-weight: 600; color: var(--color-bad); }
+  .lj-btn, .dt a.lj-btn { display: inline-flex; min-height: 36px; cursor: pointer; align-items: center; justify-content: center; gap: 6px; border-radius: 9px; border: 1px solid var(--color-line-2); background: var(--color-page); padding: 6px 12px; font-size: 13px; font-weight: 600; line-height: 1.2; white-space: nowrap; color: var(--color-ink); text-decoration: none; transition: border-color 0.15s; }
+  .lj-btn:hover, .dt a.lj-btn:hover { border-color: var(--color-ink-3); }
+  .lj-btn.pd { border-color: var(--color-brand-dark); color: var(--color-brand-dark); }
+  .lj-desc { margin-top: 8px; max-width: 70ch; font-size: 15px; line-height: 1.5; color: var(--color-ink-2); }
+  .lj-cols { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); align-items: start; gap: 14px; }
+  .lj-cols .cp-chart { grid-column: auto; }
+  .lj-sel { width: auto; max-width: 60%; min-height: 36px; padding-block: 4px; font-size: 14px; }
+  .lj-tops li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; border-top: 1px solid var(--color-line); padding: 12px 0; }
+  .lj-tops li:first-child { border-top: 0; padding-top: 0; }
+  .lj-tops li:last-child { padding-bottom: 0; }
+  .lj-top-t { min-width: 0; flex: 1 1 180px; }
+  .lj-top-t b { display: block; font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+  .lj-top-t span { font-size: 13px; color: var(--color-ink-3); }
+  .lj-top-a { display: flex; flex-wrap: wrap; gap: 8px; }
+  @media (max-width: 1023px) { .lj-cols { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 767px) {
+    .dt.lj .lj-pos, .dt.lj .lj-a { width: 100%; text-align: left; }
+    .dt.lj td.lj-a:empty { display: none; }
+    .lj-top-a { width: 100%; }
+    .lj-top-a .lj-btn { flex: 1; }
+
+  }
   /* photo viewer */
   .cz { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; background: #0A1C12; }
   .cz[hidden] { display: none; }
@@ -605,6 +638,8 @@
   html[data-theme="dark"] #caixaClickFechar:hover { background: var(--pd-s2) !important; }
 }
 
+/* phones: five tabs (Stores, 2026-12-05) share the bottom bar. Outside the layers, to win over the buttons' utilities. */
+@media (max-width: 479px) { #tabs .side-link { flex: 1 1 0; min-width: 0; padding-inline: 1px; font-size: 9.5px; letter-spacing: 0; } }
 /* app: the sidebar only exists while signed in (app.js toggles #tabs[hidden]). */
 body:has(#tabs[hidden]) #side { display: none; }
 /* signed out: a compact footer, with the photo notice more discreet */

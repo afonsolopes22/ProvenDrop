@@ -48,6 +48,7 @@
       <p class="px-3 pb-1 font-mono text-[11px] font-medium uppercase tracking-[0.06em] text-ink-3 max-lg:hidden">General</p>
       <button class="side-link max-lg:min-h-0 max-lg:flex-col max-lg:gap-1 max-lg:rounded-lg max-lg:px-2 max-lg:py-2 max-lg:text-[11px]" role="tab" data-tab="hoje" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5 10v10h14V10"/></svg>Today</button>
       <button class="side-link max-lg:min-h-0 max-lg:flex-col max-lg:gap-1 max-lg:rounded-lg max-lg:px-2 max-lg:py-2 max-lg:text-[11px]" role="tab" data-tab="arquivo" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v10h14V9M10 13h4"/></svg>Library</button>
+      <button class="side-link max-lg:min-h-0 max-lg:flex-col max-lg:gap-1 max-lg:rounded-lg max-lg:px-2 max-lg:py-2 max-lg:text-[11px]" role="tab" data-tab="lojas" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10v10h16V10"/><path d="M3 10l1.5-6h15L21 10a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0z"/><path d="M10 20v-5h4v5"/></svg>Stores</button>
       <p class="mt-4 px-3 pb-1 font-mono text-[11px] font-medium uppercase tracking-[0.06em] text-ink-3 max-lg:hidden">Account</p>
       <button class="side-link max-lg:min-h-0 max-lg:flex-col max-lg:gap-1 max-lg:rounded-lg max-lg:px-2 max-lg:py-2 max-lg:text-[11px]" role="tab" data-tab="prefs" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2.5"/><circle cx="9" cy="17" r="2.5"/></svg>Preferences</button>
       <button class="side-link max-lg:min-h-0 max-lg:flex-col max-lg:gap-1 max-lg:rounded-lg max-lg:px-2 max-lg:py-2 max-lg:text-[11px]" role="tab" data-tab="conta" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/></svg>Subscription</button>
@@ -250,6 +251,19 @@
             <div class="mt-5 md:overflow-x-auto" id="arqBox"></div>
           </div>
         </div>
+
+        <!-- Stores (2026-12-05; migration 0032): per country, the generic stores verified by ProvenDrop with the most active
+             Meta ads (ranking_lojas), and one page per store (app.html?store=<domain>). Filled by app.js. -->
+        <div id="tLojas" role="tabpanel" hidden>
+          <div><h1 class="text-[clamp(28px,3.4vw,40px)] font-semibold leading-[1.05] tracking-[-0.035em] text-ink">Stores</h1><p class="mt-1 max-w-[64ch] text-[14px] text-ink-2">The generic stores we have verified, ranked by active Meta ads in each country. Open a store to see its ads over time and its top collections.</p></div>
+          <div class="card mt-4 p-5 md:p-6">
+            <div class="max-w-[280px]"><label class="mb-1.5 block font-mono text-[11px] font-medium uppercase tracking-[0.06em] text-ink-2" for="ljPais">Country</label><select class="field" id="ljPais"></select></div>
+            <div class="mt-5 md:overflow-x-auto" id="ljBox"></div>
+            <p class="mt-4 font-mono text-[11px] font-medium uppercase tracking-[0.06em] text-ink-3" id="ljRodape" hidden></p>
+          </div>
+        </div>
+        <!-- Store page: opened from a row of Stores or a shared link app.html?store=<domain>. Filled by app.js (abrirLoja). -->
+        <div id="tLoja" hidden><div class="cp" id="lojaBox"></div></div>
 
         <div id="tPrefs" role="tabpanel" hidden>
           <div><h1 class="text-[clamp(28px,3.4vw,40px)] font-semibold leading-[1.05] tracking-[-0.035em] text-ink">Preferences</h1><p class="mt-1 max-w-[64ch] text-[14px] text-ink-2">Your niches (optional) — collections in these niches appear first. All other collections stay visible, and each one shows the best market to launch in.</p></div>
