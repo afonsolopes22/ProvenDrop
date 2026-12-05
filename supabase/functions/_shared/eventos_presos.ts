@@ -6,7 +6,24 @@
 export const LIMITE_PRESO_MS = 36e5; // 1 hora
 export const MAX_CANDIDATOS = 20;
 
-export interface EventoPorProcessar { id: string; tipo: string; recebido_em: string }
+export interface EventoPorProcessar { id: string; tipo: string; recebido_em: string; erro?: string | null }
+
+/** Linha do alerta. Com a causa guardada (stripe_eventos.erro, _shared/erro_evento.ts) mostra-a ao lado do id. */
+export function linhaAlerta(e: EventoPorProcessar): string {
+  return `• ${e.id}${e.erro ? ` — erro: ${e.erro} —` : ""} (${e.tipo}), recebido ${e.recebido_em}`;
+}
+
+type Leitura = { data: unknown; error: unknown };
+/**
+ * Lê os eventos por processar com a coluna `erro`; se a leitura falhar (a coluna ainda não existe: migração 0030
+ * por aplicar), lê sem ela. Se também isso falhar, lança: uma leitura falhada nunca pode parecer "0 presos".
+ */
+export async function lerPorProcessar(ler: (colunas: string) => PromiseLike<Leitura>): Promise<EventoPorProcessar[]> {
+  let r = await ler("id,tipo,recebido_em,erro");
+  if (r.error) r = await ler("id,tipo,recebido_em");
+  if (r.error) throw r.error;
+  return (r.data ?? []) as EventoPorProcessar[];
+}
 
 /**
  * `livemode(id)`: true = evento real; false = de teste; null = o Stripe não o conhece com esta chave (outro modo,

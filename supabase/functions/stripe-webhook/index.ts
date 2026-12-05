@@ -73,6 +73,7 @@ import { createClient } from "npm:@supabase/supabase-js@2.49.1";
 import { enviarEmail, esc, molde, moldeBoasVindasClick } from "../_shared/email.ts";
 import { cronSecretOk } from "../_shared/auth.ts";
 import { idEmail, semSegredos } from "../_shared/log.ts";
+import { mensagemDeErro } from "../_shared/erro_evento.ts";
 import { alertar } from "../_shared/alerta.ts";
 import { codigoDeCompra } from "../_shared/codigo.ts";
 import { lojaDaSessao } from "../_shared/loja.ts";
@@ -259,7 +260,10 @@ Deno.serve(async (req) => {
     return json({ ok: true, ...resultado });
   } catch (e) {
     // Fica sem processado_em: o Stripe volta a tentar e, passados 5 min, reprocessa.
-    console.error(evento.type, evento.id, semSegredos((e as Error).message));
+    // A causa fica em stripe_eventos.erro (sem segredos nem dados pessoais, máx. 300): o alerta diário mostra-a.
+    const causa = mensagemDeErro(e);
+    console.error(evento.type, evento.id, causa);
+    try { await admin.from("stripe_eventos").update({ erro: causa }).eq("id", evento.id); } catch { /* sem a coluna (0030 por aplicar) ou sem base: a resposta é a mesma */ }
     return erroInterno();
   }
 });
