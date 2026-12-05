@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#F4F7F6">
+<meta name="theme-color" content="#FFFFFF">
 <!-- tema.js: Light / Dark / System. It runs here, before the stylesheet and without defer, so data-theme is on <html>
      before the first paint (no flash). A file and not an inline script because of the CSP below. -->
 <script src="tema.js"></script>
@@ -13,11 +13,12 @@
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="icon" href="favicon-16.png" sizes="16x16" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<!-- Geist and Geist Mono are served from this site (assets/fonts/, SIL OFL 1.1). The @font-face rules are in tailwind.css. -->
-<link rel="preload" href="assets/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="assets/fonts/geist-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
-<!-- Compiled Tailwind (src/tailwind.css → npm run build:css). Same clean SaaS theme as index.html; dashboard shell with a sidebar. -->
+<!-- Inter (400-600) is served from this site (assets/fonts/, SIL OFL 1.1). The @font-face rules are in membros.css. -->
+<link rel="preload" href="assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+<!-- Compiled Tailwind (src/tailwind.css → npm run build:css): the reset and the layout utilities. -->
 <link rel="stylesheet" href="tailwind.css">
+<!-- The look of the member area (2026-12-05): tokens for Light and Dark, Inter, flat surfaces. Hand-written, no build. -->
+<link rel="stylesheet" href="membros.css">
 <!-- S6: strict CSP (no inline scripts: the logic lives in app.js) and SRI on the pinned supabase-js.
      connect-src and img-src must match SUPABASE_URL in config.js (img-src: the card photos, public bucket "fotos"). -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net https://eu-assets.i.posthog.com https://connect.facebook.net; connect-src https://maljrfgnnhtrjunnwlre.supabase.co https://eu.i.posthog.com https://eu-assets.i.posthog.com https://www.facebook.com https://connect.facebook.net; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https://maljrfgnnhtrjunnwlre.supabase.co https://www.facebook.com; base-uri 'none'; form-action 'self'; object-src 'none'">
@@ -38,34 +39,34 @@
 </head>
 <body class="bg-page text-ink">
 <div class="flex min-h-dvh">
-  <!-- sidebar (desktop) / bottom tab bar (phones). Hidden entirely while signed out (CSS: body:has(#tabs[hidden])). -->
-  <aside class="sticky top-0 flex h-dvh w-64 shrink-0 flex-col border-r border-line bg-white px-4 py-5 max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:top-auto max-lg:z-20 max-lg:h-auto max-lg:w-auto max-lg:border-r-0 max-lg:border-t max-lg:px-2 max-lg:py-0 max-lg:pb-[env(safe-area-inset-bottom)]" id="side">
-    <a class="inline-flex items-center gap-2.5 px-2 text-[18px] font-bold tracking-[-0.035em] no-underline max-lg:hidden" translate="no" href="./">
-      <svg width="30" height="30" viewBox="0 0 64 64" aria-hidden="true"><rect x="4" y="4" width="56" height="56" rx="14" fill="#12301F"/><rect x="16" y="36" width="7" height="12" rx="2" fill="#D4F57A" opacity=".55"/><rect x="28.5" y="28" width="7" height="20" rx="2" fill="#D4F57A" opacity=".8"/><rect x="41" y="20" width="7" height="28" rx="2" fill="#D4F57A"/><circle cx="44.5" cy="13" r="4" fill="#3FB06A"/></svg>
-      <span><span class="text-[#0B1F1E]">Proven</span><span class="text-[#1F6B42]">Drop</span></span>
+  <!-- side menu (computer) / bottom tab bar (phones). Hidden entirely while signed out (membros.css: body:has(#tabs[hidden])). -->
+  <aside class="sticky top-0 flex h-dvh w-56 shrink-0 flex-col border-r border-line bg-page px-3 py-4 max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:top-auto max-lg:z-20 max-lg:h-auto max-lg:w-auto max-lg:border-r-0 max-lg:border-t max-lg:px-2 max-lg:py-0 max-lg:pb-[env(safe-area-inset-bottom)]" id="side">
+    <a class="inline-flex items-center gap-2.5 px-3 text-[16px] font-semibold tracking-[-0.02em] no-underline max-lg:hidden" translate="no" href="./">
+      <svg width="26" height="26" viewBox="0 0 64 64" aria-hidden="true"><rect x="4" y="4" width="56" height="56" rx="14" fill="#12301F"/><rect x="16" y="36" width="7" height="12" rx="2" fill="#D4F57A" opacity=".55"/><rect x="28.5" y="28" width="7" height="20" rx="2" fill="#D4F57A" opacity=".8"/><rect x="41" y="20" width="7" height="28" rx="2" fill="#D4F57A"/><circle cx="44.5" cy="13" r="4" fill="#3FB06A"/></svg>
+      <span><span class="pd-w1">Proven</span><span class="pd-w2">Drop</span></span>
     </a>
-    <nav class="mt-7 grid gap-1 max-lg:mt-0 max-lg:flex max-lg:justify-around max-lg:gap-0" id="tabs" role="tablist" aria-label="Sections" hidden>
-      <p class="px-3 pb-1 font-mono text-[11px] font-medium uppercase tracking-[0.06em] text-ink-3 max-lg:hidden">General</p>
-      <button class="side-link max-lg:min-h-0 max-lg:flex-col max-lg:gap-1 max-lg:rounded-lg max-lg:px-2 max-lg:py-2 max-lg:text-[11px]" role="tab" data-tab="hoje" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5 10v10h14V10"/></svg>Today</button>
-      <button class="side-link max-lg:min-h-0 max-lg:flex-col max-lg:gap-1 max-lg:rounded-lg max-lg:px-2 max-lg:py-2 max-lg:text-[11px]" role="tab" data-tab="arquivo" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v10h14V9M10 13h4"/></svg>Library</button>
-      <p class="mt-4 px-3 pb-1 font-mono text-[11px] font-medium uppercase tracking-[0.06em] text-ink-3 max-lg:hidden">Account</p>
-      <button class="side-link max-lg:min-h-0 max-lg:flex-col max-lg:gap-1 max-lg:rounded-lg max-lg:px-2 max-lg:py-2 max-lg:text-[11px]" role="tab" data-tab="prefs" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2.5"/><circle cx="9" cy="17" r="2.5"/></svg>Preferences</button>
-      <button class="side-link max-lg:min-h-0 max-lg:flex-col max-lg:gap-1 max-lg:rounded-lg max-lg:px-2 max-lg:py-2 max-lg:text-[11px]" role="tab" data-tab="conta" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/></svg>Subscription</button>
+    <nav class="mt-6 grid gap-0.5 max-lg:mt-0 max-lg:flex max-lg:justify-around max-lg:gap-0" id="tabs" role="tablist" aria-label="Sections" hidden>
+      <p class="nav-l max-lg:hidden">General</p>
+      <button class="side-link" role="tab" data-tab="hoje" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5 10v10h14V10"/></svg>Today</button>
+      <button class="side-link" role="tab" data-tab="arquivo" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v10h14V9M10 13h4"/></svg>Library</button>
+      <p class="nav-l mt-4 max-lg:hidden">Account</p>
+      <button class="side-link" role="tab" data-tab="prefs" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2.5"/><circle cx="9" cy="17" r="2.5"/></svg>Preferences</button>
+      <button class="side-link" role="tab" data-tab="conta" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/></svg>Subscription</button>
     </nav>
-    <div class="mt-auto rounded-2xl bg-page p-4 text-[13px] text-ink-2 max-lg:hidden">
-      <b class="block text-ink">Need help?</b>
+    <div class="side-help max-lg:hidden">
+      <b>Need help?</b>
       Reply to any ProvenDrop e-mail and we answer you.
     </div>
   </aside>
 
   <div class="min-w-0 flex-1">
-    <header class="sticky top-0 z-10 border-b border-line bg-white/85 backdrop-blur">
-      <div class="mx-auto flex min-h-16 w-full max-w-[1600px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-        <a class="inline-flex items-center gap-2.5 text-[17px] font-bold tracking-[-0.035em] no-underline lg:hidden" translate="no" href="./">
-          <svg width="26" height="26" viewBox="0 0 64 64" aria-hidden="true"><rect x="4" y="4" width="56" height="56" rx="14" fill="#12301F"/><rect x="16" y="36" width="7" height="12" rx="2" fill="#D4F57A" opacity=".55"/><rect x="28.5" y="28" width="7" height="20" rx="2" fill="#D4F57A" opacity=".8"/><rect x="41" y="20" width="7" height="28" rx="2" fill="#D4F57A"/><circle cx="44.5" cy="13" r="4" fill="#3FB06A"/></svg>
-          <span><span class="text-[#0B1F1E]">Proven</span><span class="text-[#1F6B42]">Drop</span></span>
+    <header class="sticky top-0 z-10 border-b border-line bg-page">
+      <div class="mx-auto flex min-h-14 w-full max-w-[1600px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+        <a class="inline-flex items-center gap-2.5 text-[16px] font-semibold tracking-[-0.02em] no-underline lg:hidden" translate="no" href="./">
+          <svg width="24" height="24" viewBox="0 0 64 64" aria-hidden="true"><rect x="4" y="4" width="56" height="56" rx="14" fill="#12301F"/><rect x="16" y="36" width="7" height="12" rx="2" fill="#D4F57A" opacity=".55"/><rect x="28.5" y="28" width="7" height="20" rx="2" fill="#D4F57A" opacity=".8"/><rect x="41" y="20" width="7" height="28" rx="2" fill="#D4F57A"/><circle cx="44.5" cy="13" r="4" fill="#3FB06A"/></svg>
+          <span><span class="pd-w1">Proven</span><span class="pd-w2">Drop</span></span>
         </a>
-        <p class="hidden text-[13px] font-medium text-ink-3 lg:block"><a class="hover:text-ink" href="./">ProvenDrop</a><span class="mx-2">/</span><span class="font-semibold text-ink">Member area</span></p>
+        <p class="hidden text-[13px] text-ink-3 lg:block"><a class="hover:text-ink" href="./">ProvenDrop</a><span class="mx-2">/</span><span class="text-ink">Member area</span></p>
         <div class="flex min-w-0 items-center gap-2.5 sm:gap-3">
           <!-- Theme (tema.js): the choice is kept in this browser and, for a member, in the account (subscritores.tema). -->
           <div class="tema" id="tema" role="radiogroup" aria-label="Theme">
@@ -73,33 +74,33 @@
             <button type="button" role="radio" data-tema="dark" aria-checked="false" tabindex="-1" title="Dark theme"><span aria-hidden="true">🌙</span><span class="tema-t">Dark</span></button>
             <button type="button" role="radio" data-tema="system" aria-checked="false" tabindex="-1" title="Same theme as your device"><span aria-hidden="true">💻</span><span class="tema-t">System</span></button>
           </div>
-        <div class="flex min-w-0 items-center gap-3 text-[13px] font-medium text-ink-2" id="who" hidden><span class="max-w-[28ch] truncate max-md:hidden" id="whoEmail"></span><button class="btn btn-line btn-sm" id="btnSair" type="button">Sign out</button></div>
+        <div class="flex min-w-0 items-center gap-3 text-[13px] text-ink-2" id="who" hidden><span class="max-w-[28ch] truncate max-md:hidden" id="whoEmail"></span><button class="btn btn-line btn-sm" id="btnSair" type="button">Sign out</button></div>
         </div>
       </div>
     </header>
 
-    <main class="mx-auto w-full max-w-[1600px] px-4 pb-28 pt-7 sm:px-6 lg:px-8 lg:pb-12">
+    <main class="mx-auto w-full max-w-[1600px] px-4 pb-28 pt-6 sm:px-6 lg:px-8 lg:pb-12">
       <!-- 0. not configured -->
       <section id="vConfig" hidden>
-        <div class="card mx-auto mt-6 max-w-[520px] p-7 md:mt-16 md:p-9">
-          <p class="font-mono text-[12px] font-medium uppercase tracking-[0.06em] text-brand-dark">Member area</p>
-          <h1 class="mt-2 text-[clamp(28px,3.4vw,38px)] font-semibold leading-[1.05] tracking-[-0.035em] text-ink">The member area is not active yet</h1>
+        <div class="card mx-auto mt-6 max-w-[520px] p-6 md:mt-16">
+          <p class="eyebrow">Member area</p>
+          <h1 class="pg-h mt-1">The member area is not active yet</h1>
           <p class="mt-3 text-ink-2">This page starts working once the connection to the server is configured. Until then there is nothing to see here.</p>
-          <p class="mt-6"><a class="btn btn-line" href="./">Back to the site</a></p>
+          <p class="mt-5"><a class="btn btn-line" href="./">Back to the site</a></p>
         </div>
       </section>
 
       <!-- 1. sign in -->
       <section id="vLogin" hidden>
-        <!-- Two columns on a computer (form on the left, a dark panel with a real collection on the right); stacked on a
-             phone, form first. The magic-link logic is unchanged (app.js): only the interface changed (2026-12-01). -->
+        <!-- Two columns on a computer (the form on the left, one real collection in numbers on the right); stacked on a
+             phone, form first. The magic-link logic is unchanged (app.js). -->
         <div class="lg">
           <div class="lg-left">
-            <a class="lg-logo" translate="no" href="./"><svg width="30" height="30" viewBox="0 0 64 64" aria-hidden="true"><rect x="4" y="4" width="56" height="56" rx="14" fill="#12301F"/><rect x="16" y="36" width="7" height="12" rx="2" fill="#D4F57A" opacity=".55"/><rect x="28.5" y="28" width="7" height="20" rx="2" fill="#D4F57A" opacity=".8"/><rect x="41" y="20" width="7" height="28" rx="2" fill="#D4F57A"/><circle cx="44.5" cy="13" r="4" fill="#3FB06A"/></svg><span><span class="text-[#0B1F1E]">Proven</span><span class="text-[#1F6B42]">Drop</span></span></a>
+            <a class="lg-logo" translate="no" href="./"><svg width="26" height="26" viewBox="0 0 64 64" aria-hidden="true"><rect x="4" y="4" width="56" height="56" rx="14" fill="#12301F"/><rect x="16" y="36" width="7" height="12" rx="2" fill="#D4F57A" opacity=".55"/><rect x="28.5" y="28" width="7" height="20" rx="2" fill="#D4F57A" opacity=".8"/><rect x="41" y="20" width="7" height="28" rx="2" fill="#D4F57A"/><circle cx="44.5" cy="13" r="4" fill="#3FB06A"/></svg><span><span class="pd-w1">Proven</span><span class="pd-w2">Drop</span></span></a>
             <div class="lg-mid">
               <form id="formLogin" novalidate>
                 <h1 class="lg-h">Welcome back</h1>
-                <p class="mt-2.5 text-ink-2">Enter the e-mail you paid with.</p>
+                <p class="mt-2 text-ink-2">Enter the e-mail you paid with.</p>
                 <label class="lg-l" for="email">E-mail</label>
                 <input class="field" type="email" id="email" name="email" autocomplete="email" inputmode="email" required placeholder="you@example.com" aria-describedby="msgLogin">
                 <div class="msg" id="msgLogin" role="alert" hidden></div>
@@ -110,7 +111,7 @@
               <!-- After the link was asked for (the answer is the same whether or not the e-mail has an account). -->
               <div id="loginEnviado" hidden>
                 <h1 class="lg-h" tabindex="-1" id="loginEnviadoT">Check your inbox</h1>
-                <p class="mt-2.5 text-ink-2">If this e-mail has a ProvenDrop subscription, a sign-in link is on its way to</p>
+                <p class="mt-2 text-ink-2">If this e-mail has a ProvenDrop subscription, a sign-in link is on its way to</p>
                 <p class="lg-mail" id="loginEmail"></p>
                 <button class="lg-btn lg-btn-2" id="btnReenviar" type="button" disabled>Resend link</button>
                 <div class="msg" id="msgReenviar" role="alert" hidden></div>
@@ -130,28 +131,28 @@
       <!-- 1b. /c/<id> without a session (2026-11-28): a public preview of that collection (colecao_publica(), 0019), never
            the store, its link or the kit. "Get access" → the plans on the home page; "Sign in" → the normal login, the id kept. -->
       <section id="vPreview" hidden>
-        <div class="mx-auto mt-6 max-w-[560px] md:mt-12">
-          <p class="font-mono text-[12px] font-medium uppercase tracking-[0.06em] text-brand-dark">From the ProvenDrop daily list</p>
-          <h1 class="mt-2 text-[clamp(26px,3.2vw,34px)] font-semibold leading-[1.08] tracking-[-0.035em] text-ink" id="prevTitulo">A collection that is selling right now</h1>
-          <p class="mt-3 text-ink-2" id="prevTexto">Members see the store, the collection link and a ready-to-launch kit for every collection in the daily list.</p>
-          <div class="mt-6" id="prevCartao"></div>
-          <div class="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3">
+        <div class="mx-auto mt-6 max-w-[520px] md:mt-12">
+          <p class="eyebrow">From the ProvenDrop daily list</p>
+          <h1 class="pg-h mt-1" id="prevTitulo">A collection that is selling right now</h1>
+          <p class="mt-2 text-ink-2" id="prevTexto">Members see the store, the collection link and a ready-to-launch kit for every collection in the daily list.</p>
+          <div class="mt-5" id="prevCartao"></div>
+          <div class="mt-5 flex flex-wrap items-center gap-x-5 gap-y-3">
             <a class="btn btn-go" id="prevAcesso" href="/#plans">Get access</a>
-            <button class="font-semibold text-ink underline underline-offset-4 hover:text-brand" type="button" id="prevEntrar">Already a member? Sign in</button>
+            <button class="lnk" type="button" id="prevEntrar">Already a member? Sign in</button>
           </div>
         </div>
       </section>
 
       <!-- 2. signed in but no active subscription -->
       <section id="vSemAcesso" hidden>
-        <div class="card mx-auto mt-6 max-w-[520px] p-7 md:mt-16 md:p-9">
-          <p class="font-mono text-[12px] font-medium uppercase tracking-[0.06em] text-brand-dark">Member area</p>
-          <h1 class="mt-2 text-[clamp(28px,3.4vw,38px)] font-semibold leading-[1.05] tracking-[-0.035em] text-ink" id="semTitulo">No active subscription</h1>
+        <div class="card mx-auto mt-6 max-w-[520px] p-6 md:mt-16">
+          <p class="eyebrow">Member area</p>
+          <h1 class="pg-h mt-1" id="semTitulo">No active subscription</h1>
           <p class="mt-3 text-ink-2" id="semTexto"></p>
           <!-- Payment overdue (0029): the deadline and, for Click members, what else depends on it. -->
           <p class="mt-3 font-semibold text-ink" id="semPrazo" hidden></p>
           <p class="mt-3 text-ink-2" id="semClick" hidden>Your place in the Click WhatsApp group depends on an active subscription.</p>
-          <div class="mt-6 flex flex-wrap gap-2.5">
+          <div class="mt-5 flex flex-wrap gap-2">
             <button class="btn btn-go" type="button" id="semPagar" hidden>Update payment</button>
             <a class="btn btn-go" id="semPortal" href="#" target="_blank" rel="noopener" hidden>Manage subscription</a>
             <a class="btn btn-go" id="semRegresso" href="#" target="_blank" rel="noopener" hidden>Subscribe again (monthly fee only)</a>
@@ -167,18 +168,18 @@
       <!-- 3. member area -->
       <section id="vApp" hidden>
         <div id="tHoje" role="tabpanel">
-          <!-- Today (design: Member.dc.html, provendrop-site-v4): deep-green top with the greeting and the countdown to the
-               next list, four numbers, one card per collection, and "From your library". Filled by app.js. -->
-          <section class="td-hero" aria-labelledby="hojeTitulo">
-            <div class="relative z-[1] min-w-0">
-              <p class="font-mono text-[11.5px] font-medium uppercase tracking-[0.06em] text-lime empty:hidden" id="hojeData"></p>
-              <h1 id="hojeTitulo">Today’s collections</h1>
-              <p class="td-lead" id="hojeSub"></p>
+          <!-- Today: the title with the summary of the list, the time left until the next one, four numbers in one row,
+               one card per collection, and "From your library". Filled by app.js. -->
+          <section class="pg-top" aria-labelledby="hojeTitulo">
+            <div class="min-w-0">
+              <p class="pg-d" id="hojeData"></p>
+              <h1 class="pg-h" id="hojeTitulo">Today’s collections</h1>
+              <p class="pg-s" id="hojeSub"></p>
               <!-- Which plan (app.js renderPlano): "Plan: ProvenDrop × Click — …" or "Plan: ProvenDrop Platform — …". -->
-              <p class="mt-3 font-mono text-[11px] font-medium uppercase leading-snug tracking-[0.06em] text-[#BFD7C4] empty:hidden" id="plano"></p>
+              <p class="pg-n" id="plano"></p>
             </div>
             <!-- Countdown to the next list (DAILY_TIME in config.js, Lisbon time); hidden when the time is not configured. -->
-            <div class="td-next" id="hojeProx" hidden><span class="font-mono text-[10.5px] font-medium uppercase tracking-[0.06em] text-[#BFD7C4]">Next list in</span><b id="hojeConta">—</b><span class="text-[12.5px] text-[#BFD7C4]" id="hojeQuando"></span></div>
+            <p class="pg-next" id="hojeProx" hidden><span>Next list in</span><b id="hojeConta">—</b><span id="hojeQuando"></span></p>
           </section>
           <div class="msg aviso" id="aviso" hidden></div>
           <!-- Free trial of the Click plan (app.js renderTeste), only for a subscription still in trial (the Click link has no trial since 2026-11-26). -->
@@ -195,32 +196,32 @@
             <p class="trial-msg" id="testeMsg" hidden></p>
           </div>
           <!-- First visit of a Click member (app.js renderCaixaClick): closable, remembered in this browser. -->
-          <div class="msg" id="caixaClick" hidden><div class="flex items-start justify-between gap-3"><span>Everything you get on WhatsApp is here too — plus all past collections, the launch kits and filters.</span><button class="tip-x !text-brand-dark hover:!bg-white/70" type="button" id="caixaClickFechar" aria-label="Close this message">✕</button></div></div>
-          <ul class="td-stats mt-5" aria-label="Today in numbers">
-            <li class="td-stat"><span class="td-ico bg-brand-soft"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#12301F" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></span><p><span class="lbl">Collections today</span><b id="kpiTotal">—</b></p></li>
-            <li class="td-stat"><span class="td-ico bg-brand-soft"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1F6B42" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg></span><p><span class="lbl">Approved</span><b class="text-ok" id="kpiOk">—</b></p></li>
-            <li class="td-stat"><span class="td-ico bg-[#FBEFD6]"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#8A5A0B" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg></span><p><span class="lbl">Under observation</span><b class="text-watch" id="kpiWatch">—</b></p></li>
-            <li class="td-stat"><span class="td-ico bg-brand"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#D4F57A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></span><p><span class="lbl">Kits ready</span><b id="kpiKits">—</b></p></li>
+          <div class="msg" id="caixaClick" hidden><div class="flex items-start justify-between gap-3"><span>Everything you get on WhatsApp is here too — plus all past collections, the launch kits and filters.</span><button class="tip-x" type="button" id="caixaClickFechar" aria-label="Close this message">✕</button></div></div>
+          <ul class="nums nums-4 mt-5" aria-label="Today in numbers">
+            <li><span class="lbl">Collections today</span><b id="kpiTotal">—</b></li>
+            <li><span class="lbl">Approved</span><b id="kpiOk">—</b></li>
+            <li><span class="lbl">Under observation</span><b id="kpiWatch">—</b></li>
+            <li><span class="lbl">Kits ready</span><b id="kpiKits">—</b></li>
           </ul>
           <div class="mt-7 flex flex-wrap items-center justify-between gap-3">
-            <div class="min-w-0"><h2 class="text-[22px] font-semibold leading-tight tracking-[-0.025em] text-ink" id="hojeLista">Today’s collections</h2><p class="mt-0.5 font-mono text-[11px] font-medium uppercase tracking-[0.06em] text-brand-dark empty:hidden" id="hojeLema"></p></div>
+            <div class="min-w-0"><h2 class="sec-h" id="hojeLista">Today’s collections</h2><p class="sec-n" id="hojeLema"></p></div>
             <!-- Filter of the cards below (app.js): All / Approved / Observing. -->
             <div class="td-tabs" role="group" aria-label="Filter the collections" id="hojeFiltro"><button class="td-tab" type="button" data-f="todas" aria-pressed="true">All</button><button class="td-tab" type="button" data-f="ok" aria-pressed="false">Approved</button><button class="td-tab" type="button" data-f="obs" aria-pressed="false">Observing</button></div>
           </div>
           <!-- Niches bar: "Your niches: … · Edit" opens the choice right here (app.js renderBarras). -->
-          <div class="mt-3" id="barHoje" data-barra></div>
+          <div class="mt-2" id="barHoje" data-barra></div>
           <!-- Discreet tip, only while no niche is chosen; closable (remembered in this browser). -->
           <p class="tip" id="hojePrefs" hidden><span>Tip: <a href="#" data-go="prefs">choose your niches in Preferences</a> to see them first.</span><button class="tip-x" type="button" id="hojePrefsFechar" aria-label="Close this tip">✕</button></p>
           <!-- One card per collection (app.js cartao): the photo is the collection's own product photo (feed_dia.imagem_url,
-               bucket "fotos"); without one, a plain light-green background with the niche icon. Never another picture. -->
+               bucket "fotos"); without one, a plain background with the niche icon. Never another picture. -->
           <div class="mt-4" id="feed"></div>
           <!-- The four collections sent before this list (app.js renderSemana); hidden when there are none. -->
           <section class="td-lib mt-8" id="semana" hidden aria-labelledby="semanaTitulo">
             <div class="flex flex-wrap items-center justify-between gap-3">
-              <h2 class="text-[19px] font-semibold leading-tight tracking-[-0.025em] text-ink" id="semanaTitulo">From your library</h2>
-              <a class="font-mono text-[11.5px] font-medium uppercase tracking-[0.06em] text-brand-dark no-underline hover:underline" href="#" data-go="arquivo" id="semanaTodos">See all →</a>
+              <h2 class="sec-h" id="semanaTitulo">From your library</h2>
+              <a class="lnk text-[13px]" href="#" data-go="arquivo" id="semanaTodos">See all →</a>
             </div>
-            <div id="semanaBox"></div>
+            <div class="td-lib-box" id="semanaBox"></div>
           </section>
         </div>
 
@@ -229,30 +230,31 @@
         <div id="tColecao" hidden><div class="cp" id="colBox"></div></div>
 
         <div id="tArquivo" role="tabpanel" hidden>
-          <div><h1 class="text-[clamp(28px,3.4vw,40px)] font-semibold leading-[1.05] tracking-[-0.035em] text-ink">Library</h1><p class="mt-1 max-w-[64ch] text-[14px] text-ink-2">All collections we have sent, with their kits. Where each one advertises (Meta, Google or both), its Meta reach and whether the store is still advertising it.</p></div>
+          <div><h1 class="pg-h">Library</h1><p class="pg-s">Every collection sent so far · updated daily</p></div>
           <!-- Notice for a /c/<id> link whose collection is unknown or withdrawn (app.js abrirColecao). -->
           <div class="msg" id="msgArquivo" hidden></div>
           <!-- Free trial: the Library opens when the plan starts (the database does not serve it during the trial). -->
           <div class="trial mt-4" id="libTeste" hidden><div class="min-w-0"><p class="trial-t">The Library opens when your plan starts</p><p class="trial-s">During the free trial you get the full daily list and one kit download a day. Start your plan to see every past collection, with its kit and filters.</p></div><div class="trial-acts"><button class="btn btn-go btn-sm" type="button" data-go="hoje">Back to today</button></div></div>
           <!-- Niches bar (same as Today): your niches come first; "Show all" also lists the other niches. -->
-          <div class="mt-4" id="barLib" data-barra></div>
-          <div class="card mt-4 p-5 md:p-6">
-            <div class="grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-5">
-              <div><label class="mb-1.5 block font-mono text-[11px] font-medium uppercase tracking-[0.06em] text-ink-2" for="fNicho">Niche</label><select class="field" id="fNicho"><option value="">All</option></select></div>
-              <div><label class="mb-1.5 block font-mono text-[11px] font-medium uppercase tracking-[0.06em] text-ink-2" for="fPais">Strongest market</label><select class="field" id="fPais"><option value="">All</option></select></div>
-              <div><label class="mb-1.5 block font-mono text-[11px] font-medium uppercase tracking-[0.06em] text-ink-2" for="fPlat">Platform</label><select class="field" id="fPlat"><option value="">All</option><option value="meta">Meta</option><option value="google">Google</option><option value="both">Meta and Google</option></select></div>
-              <label class="check min-h-11"><input type="checkbox" id="fAtivas"> Only still advertising</label>
-              <label class="check min-h-11" title="Only the collections with the Growing badge"><input type="checkbox" id="fGrowing"> Growing only</label>
-              <label class="check min-h-11" id="fTodosWrap" title="Also show the collections outside your niches"><input type="checkbox" id="fTodos"> Show all</label>
+          <div class="mt-3" id="barLib" data-barra></div>
+          <div class="mt-3" id="libCorpo">
+            <!-- Filters on one line (the same filters and orders as before; the search is by collection name and niche). -->
+            <div class="lf" role="group" aria-label="Filter the library">
+              <input class="field lf-q" type="search" id="fBusca" placeholder="Search collections" aria-label="Search collections" autocomplete="off">
+              <select class="field" id="fNicho" aria-label="Niche"><option value="">All niches</option></select>
+              <select class="field" id="fPais" aria-label="Market"><option value="">All markets</option></select>
+              <select class="field" id="fPlat" aria-label="Platform"><option value="">All platforms</option><option value="meta">Meta</option><option value="google">Google</option><option value="both">Meta and Google</option></select>
+              <label class="check" title="Only the collections with the Growing badge"><input type="checkbox" id="fGrowing"> Growing only</label>
+              <label class="check"><input type="checkbox" id="fAtivas"> Still advertising</label>
+              <label class="check" id="fTodosWrap" title="Also show the collections outside your niches"><input type="checkbox" id="fTodos"> Show all</label>
+              <select class="field lf-o" id="fOrdem" aria-label="Sort"><option value="">Sort: default</option><option value="sent:desc">Sent · newest first</option><option value="sent:asc">Sent · oldest first</option><option value="status:desc">Status · approved first</option><option value="status:asc">Status · approved last</option><option value="collection:asc">Collection · A to Z</option><option value="collection:desc">Collection · Z to A</option><option value="niche:asc">Niche · A to Z</option><option value="niche:desc">Niche · Z to A</option><option value="score:desc">Score · highest first</option><option value="score:asc">Score · lowest first</option><option value="ads:desc">Ads · most first</option><option value="ads:asc">Ads · fewest first</option><option value="reach:desc">Reach · highest first</option><option value="reach:asc">Reach · lowest first</option><option value="days:desc">Days · most first</option><option value="days:asc">Days · fewest first</option></select>
             </div>
-            <!-- Phones: the table header is hidden (cards), so the sort order is chosen here (app.js, ordem da Library). -->
-            <div class="mt-4 md:hidden"><label class="mb-1.5 block font-mono text-[11px] font-medium uppercase tracking-[0.06em] text-ink-2" for="fOrdem">Sort by</label><select class="field" id="fOrdem"><option value="">Default (your niches first)</option><option value="sent:desc">Sent · newest first</option><option value="sent:asc">Sent · oldest first</option><option value="status:desc">Status · approved first</option><option value="status:asc">Status · approved last</option><option value="collection:asc">Collection · A to Z</option><option value="collection:desc">Collection · Z to A</option><option value="niche:asc">Niche · A to Z</option><option value="niche:desc">Niche · Z to A</option><option value="score:desc">Score · highest first</option><option value="score:asc">Score · lowest first</option><option value="ads:desc">Ads · most first</option><option value="ads:asc">Ads · fewest first</option><option value="reach:desc">Reach · highest first</option><option value="reach:asc">Reach · lowest first</option><option value="days:desc">Days · most first</option><option value="days:asc">Days · fewest first</option></select></div>
-            <div class="mt-5 md:overflow-x-auto" id="arqBox"></div>
+            <div class="lib-w mt-3 md:overflow-x-auto" id="arqBox"></div>
           </div>
         </div>
 
         <div id="tPrefs" role="tabpanel" hidden>
-          <div><h1 class="text-[clamp(28px,3.4vw,40px)] font-semibold leading-[1.05] tracking-[-0.035em] text-ink">Preferences</h1><p class="mt-1 max-w-[64ch] text-[14px] text-ink-2">Your niches (optional) — collections in these niches appear first. All other collections stay visible, and each one shows the best market to launch in.</p></div>
+          <div><h1 class="pg-h">Preferences</h1><p class="pg-s">Your niches (optional) — collections in these niches appear first. All other collections stay visible, and each one shows the best market to launch in.</p></div>
           <!-- "Countries you sell in" removed 2026-11-08: ProvenDrop searches every market and each collection shows its strongest one.
                The subscritores.paises column stays in the database but is no longer shown or used. -->
           <!-- Niche cards (app.js renderPrefsForm): tapping one saves at once. Example images, not real collections. -->
@@ -264,28 +266,31 @@
         </div>
 
         <div id="tConta" role="tabpanel" hidden>
-          <div><h1 class="text-[clamp(28px,3.4vw,40px)] font-semibold leading-[1.05] tracking-[-0.035em] text-ink">Subscription</h1><p class="mt-1 text-[14px] text-ink-2">No minimum term: cancel whenever you want.</p></div>
-          <!-- Plan card and summary (app.js renderConta). The date line shows only what is known: next payment, access end or trial end. -->
+          <div><h1 class="pg-h">Subscription</h1><p class="pg-s">No minimum term: cancel whenever you want.</p></div>
+          <!-- Plan and summary (app.js renderConta). The date line shows only what is known: next payment, access end or trial end. -->
           <div class="sb-grid mt-5">
             <section class="sb-plan" id="contaCartao" aria-label="Your plan">
-              <span class="cp-live" id="contaEstado"></span>
-              <p class="sb-nome" id="contaPlano"></p>
-              <p class="sb-desc" id="contaEntrega"></p>
-              <p class="sb-preco">€<span data-preco-mes>15</span><small>/month</small></p>
-              <p class="sb-linha font-semibold !text-white" id="contaData" hidden></p>
-              <p class="sb-linha" id="contaDesdeL">Member since <span id="contaDesde"></span></p>
-              <p class="sb-linha !mt-1 truncate" id="contaEmail"></p>
+              <div class="sb-top">
+                <div class="min-w-0"><p class="sb-nome" id="contaPlano"></p><p class="sb-desc" id="contaEntrega"></p></div>
+                <p class="sb-preco">€<span data-preco-mes>15</span><small>/month</small></p>
+              </div>
+              <div class="sb-linhas">
+                <p class="sb-linha"><span class="st" id="contaEstado"></span></p>
+                <p class="sb-linha forte" id="contaData" hidden></p>
+                <p class="sb-linha" id="contaDesdeL">Member since <span id="contaDesde"></span></p>
+                <p class="sb-linha truncate" id="contaEmail"></p>
+              </div>
             </section>
             <div class="sb-lado">
-              <div class="cp-card sb-fact" id="contaRecebidas" hidden><span class="cp-ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="7" height="7" rx="2"/><rect x="14" y="4" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg></span><p><b id="contaRecebidasN"></b><span id="contaRecebidasT">collections received since you joined</span></p></div>
-              <div class="cp-card cp-sec">
-                <div class="flex flex-wrap gap-2.5">
+              <p class="sb-fact" id="contaRecebidas" hidden><b id="contaRecebidasN"></b><span id="contaRecebidasT">collections received since you joined</span></p>
+              <div>
+                <div class="flex flex-wrap gap-2">
                   <a class="btn btn-go" id="contaPortal" href="#" target="_blank" rel="noopener" hidden>Manage subscription</a>
                   <button class="btn btn-line" type="button" id="btnGuia">See the 1-minute guide</button>
                 </div>
-                <p class="mt-3 text-[13px] leading-relaxed text-ink-2" id="contaNota"></p>
+                <p class="sb-nota mt-3" id="contaNota"></p>
                 <!-- Click plan only (app.js renderConta). -->
-                <p class="mt-2 text-[13px] leading-relaxed text-ink-2" id="contaClick" hidden>The WhatsApp group is managed by Click. Your access ends when you cancel.</p>
+                <p class="sb-nota mt-2" id="contaClick" hidden>The WhatsApp group is managed by Click. Your access ends when you cancel.</p>
               </div>
             </div>
           </div>
@@ -296,10 +301,10 @@
       <div class="mx-auto w-full max-w-[1600px] px-4 sm:px-6 lg:px-8">
         <p>The photographs in the kits belong to competitor stores and are for reference only: never publish them in your ads. No fake discounts, countdowns or health claims.</p>
         <p class="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1">
-          <a class="font-semibold hover:text-ink" href="terms.html">Terms of service</a>
-          <a class="font-semibold hover:text-ink" href="privacy.html">Privacy policy</a>
-    <a class="font-semibold hover:text-ink" href="#" data-cookies>Cookie settings</a>
-          <a class="font-semibold hover:text-ink" href="refunds.html">Refund policy</a>
+          <a class="font-medium hover:text-ink" href="terms.html">Terms of service</a>
+          <a class="font-medium hover:text-ink" href="privacy.html">Privacy policy</a>
+          <a class="font-medium hover:text-ink" href="#" data-cookies>Cookie settings</a>
+          <a class="font-medium hover:text-ink" href="refunds.html">Refund policy</a>
           <span id="footContact" hidden></span>
         </p>
       </div>
@@ -316,17 +321,17 @@
 </div>
 
 <!-- first-visit guide -->
-<div class="fixed inset-0 z-30 grid place-items-center bg-ink/55 p-4 backdrop-blur-sm" id="guia" role="dialog" aria-modal="true" aria-labelledby="guiaTitulo" hidden>
-  <div class="card relative max-h-[calc(100dvh-32px)] w-full max-w-[640px] overflow-y-auto p-7 pr-14 md:p-8 md:pr-14">
-    <button class="absolute right-4 top-4 grid size-9 place-items-center rounded-full border border-line bg-white text-[14px] font-bold text-ink hover:border-ink-2" type="button" id="guiaFechar" aria-label="Close the guide">✕</button>
-    <p class="font-mono text-[12px] font-medium uppercase tracking-[0.06em] text-brand-dark">Welcome · 1 minute</p>
-    <h2 class="mt-2 text-[clamp(24px,3vw,32px)] font-semibold leading-[1.05] tracking-[-0.035em] text-ink" id="guiaTitulo">Welcome. One minute to get started.</h2>
-    <ol class="mt-5 grid gap-3">
-      <li class="grid grid-cols-[36px_minmax(0,1fr)] gap-x-3 rounded-xl bg-page p-4"><span class="grid size-8 place-items-center rounded-md bg-brand font-mono text-[12px] font-medium text-lime" aria-hidden="true">1</span><b class="text-[14px] font-bold text-ink">Open a collection</b><span class="col-start-2 mt-1 text-[14px] text-ink-2">“Today” has the day’s collections with the proof for each one: Meta and Google ads, days, reach and countries. Open the collection link to see the competitor store.</span></li>
-      <li class="grid grid-cols-[36px_minmax(0,1fr)] gap-x-3 rounded-xl bg-page p-4"><span class="grid size-8 place-items-center rounded-md bg-brand font-mono text-[12px] font-medium text-lime" aria-hidden="true">2</span><b class="text-[14px] font-bold text-ink">Download the Launch Kit</b><span class="col-start-2 mt-1 text-[14px] text-ink-2">Every collection in the list comes with a kit: reference photos, a creative prompt tailored to the collection, a video prompt and the collection report. Collections under observation are labelled: test them with a small budget. Read README.txt first.</span></li>
-      <li class="grid grid-cols-[36px_minmax(0,1fr)] gap-x-3 rounded-xl bg-page p-4"><span class="grid size-8 place-items-center rounded-md bg-brand font-mono text-[12px] font-medium text-lime" aria-hidden="true">3</span><b class="text-[14px] font-bold text-ink">Paste the prompts into your AI tools</b><span class="col-start-2 mt-1 text-[14px] text-ink-2">The creative prompt is tailored to each collection — paste it into ChatGPT or your image AI and generate as many ad creatives as you want. The video prompt goes into your video AI, with one of the photos. Attach the reference photos; never publish the originals.</span></li>
+<div class="gd" id="guia" role="dialog" aria-modal="true" aria-labelledby="guiaTitulo" hidden>
+  <div class="card gd-box">
+    <button class="tip-x gd-x" type="button" id="guiaFechar" aria-label="Close the guide">✕</button>
+    <p class="eyebrow">Welcome · 1 minute</p>
+    <h2 class="pg-h mt-1" id="guiaTitulo">Welcome. One minute to get started.</h2>
+    <ol class="gd-l">
+      <li><span aria-hidden="true">1.</span><b>Open a collection</b><span>“Today” has the day’s collections with the proof for each one: Meta and Google ads, days, reach and countries. Open the collection link to see the competitor store.</span></li>
+      <li><span aria-hidden="true">2.</span><b>Download the Launch Kit</b><span>Every collection in the list comes with a kit: reference photos, a creative prompt tailored to the collection, a video prompt and the collection report. Collections under observation are labelled: test them with a small budget. Read README.txt first.</span></li>
+      <li><span aria-hidden="true">3.</span><b>Paste the prompts into your AI tools</b><span>The creative prompt is tailored to each collection — paste it into ChatGPT or your image AI and generate as many ad creatives as you want. The video prompt goes into your video AI, with one of the photos. Attach the reference photos; never publish the originals.</span></li>
     </ol>
-    <div class="mt-6 flex flex-wrap gap-2.5">
+    <div class="mt-5 flex flex-wrap gap-2">
       <button class="btn btn-go" type="button" id="guiaOk">Choose my niches (optional)</button>
       <button class="btn btn-line" type="button" id="guiaSaltar">See today’s collections</button>
     </div>
