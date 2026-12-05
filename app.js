@@ -814,19 +814,28 @@
     await carregarHistorico();
     if(colAtual !== id) return;   // the member already left this page
     const lk = linkDe(r), fim = terminadas.get(lk), grid = document.querySelector("#colBox .cp-grid"); if(!grid) return;
-    if(fim && r.terminada_em !== fim){ Object.assign(r, { ainda_a_anunciar: false, terminada_em: fim }); const c = grid.querySelector(".cp-run"); if(c) c.outerHTML = cartaoDias(r); }
+    if(fim && r.terminada_em !== fim) Object.assign(r, { ainda_a_anunciar: false, terminada_em: fim });
+    const c = grid.querySelector(".cp-run"); if(c) c.outerHTML = cartaoDias(r);   // with the history: the day of the last measurement
     const cab = document.querySelector("#colBox .cp-id"); if(cab && !cab.querySelector(".selo")) cab.insertAdjacentHTML("beforeend", blocoSelo(r, "cp-selo"));
     const s = serieDe(lk), html = s && s.length ? graficoHistorico(r, s) : ""; if(!html) return;
     const velho = grid.querySelector(".cp-chart"); if(velho) velho.outerHTML = html; else grid.insertAdjacentHTML("beforeend", html);
     ligarGrafico(grid.querySelector(".cp-chart"));
   }
+  /* The day of the collection's most recent measurement, so the card and the chart never show two different days:
+     the last point of the chart with the history; without history, the days it was in a list with its ads counted
+     (the points of the first chart); and the approved archive's last check. The latest of them. */
+  const ultimaMedicao = r => {
+    const s = serieDe(linkDe(r)), p = s && s.length ? EV.anuncios(s).pontos.at(-1) : null, dias = [r.ultima_verificacao, p && p.dia];
+    if(!p) for(const x of linhasDa(String(r.id_curto || "").toUpperCase())) if(x.anuncios_ativos != null && Number.isFinite(Number(x.anuncios_ativos))) dias.push(x.dia);
+    return dias.map(d => String(d || "").slice(0, 10)).filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d)).sort().at(-1) || "";
+  };
   /* Highlight card: how long the ads have been running and whether they still are (from the approved archive's
      last check, when the Library has it; otherwise the status of the collection). */
   function cartaoDias(r){
-    const parou = r.ainda_a_anunciar === false, ativo = r.ainda_a_anunciar === true, sit = situacao(r);
+    const parou = r.ainda_a_anunciar === false, ativo = r.ainda_a_anunciar === true, sit = situacao(r), ult = ultimaMedicao(r);
     const n = parou ? r.dias_ativo : (diasAgora(r) ?? r.dias_ativo), tem = n != null && n !== "" && Number.isFinite(Number(n));
     const estado = ativo ? "Still active" : parou ? "No longer advertising" : sit === "aprovada" ? "Approved" : sit === "nova" ? "Confirmation tomorrow" : "Under observation";
-    const sub = parou && r.terminada_em ? `Stopped advertising on ${esc(diaMes(r.terminada_em))}` : (ativo || parou) && r.ultima_verificacao ? `Last checked on ${esc(diaMes(r.ultima_verificacao))}` : r.data_inicio ? `Advertising since ${esc(diaMes(r.data_inicio))}` : "";
+    const sub = parou && r.terminada_em ? `Stopped advertising on ${esc(diaMes(r.terminada_em))}` : (ativo || parou) && ult ? `Last checked on ${esc(diaMes(ult))}` : r.data_inicio ? `Advertising since ${esc(diaMes(r.data_inicio))}` : "";
     return `<section class="cp-run${ativo || (!parou && sit === "aprovada") ? "" : " obs"}"><span class="cp-run-ic">${IC_SOBE}</span><span class="cp-live"><i></i>${estado}</span>
       ${tem ? `<p class="cp-run-n">${fmt(n)}<small>${parou ? "days running when sent" : "days running"}</small></p>` : ""}${sub ? `<p class="cp-run-s">${sub}</p>` : ""}</section>`;
   }
