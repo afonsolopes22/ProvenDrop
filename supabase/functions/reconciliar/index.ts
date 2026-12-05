@@ -6,6 +6,7 @@
 // public.subscricoes e os acessos derivados em public.subscritores. Não escreve
 // nada: devolve o relatório em JSON e envia um alerta por e-mail quando há
 // divergências. Com STRIPE_ACCEPT_TEST=1 lê o modo de teste (a chave decide).
+// Também alerta quando há um evento REAL do Stripe por processar há mais de 1 hora (_shared/eventos_presos.ts).
 //
 // Deploy:  supabase functions deploy reconciliar --no-verify-jwt
 // Segredos: STRIPE_SECRET_KEY, CRON_SECRET, RESEND_API_KEY, EMAIL_FROM, ALERT_EMAIL/EMAIL_REPLY_TO.
@@ -15,6 +16,7 @@ import { createClient } from "npm:@supabase/supabase-js@2.49.1";
 import { cronSecretOk } from "../_shared/auth.ts";
 import { idEmail, semSegredos } from "../_shared/log.ts";
 import { alertar } from "../_shared/alerta.ts";
+import { eventosPresos, lerPorProcessar, linhaAlerta } from "../_shared/eventos_presos.ts";
 import { deContaDeTeste, emailsDeTeste, semTeste } from "../_shared/teste.ts";
 
 type Membro = { email: string; origem: string; estado: string; user_id: string | null; bloqueado_em: string | null; em_atraso_desde: string | null; boas_vindas_em: string | null; is_test?: boolean | null };
@@ -26,7 +28,6 @@ const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY") ?? "", {
 const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
   auth: { persistSession: false, autoRefreshToken: false },
 });
-const TOLERANCIA_DIAS = 7;
 
 const json = (b: unknown, status = 200) =>
   new Response(JSON.stringify(b), { status, headers: { "Content-Type": "application/json" } });
@@ -78,16 +79,34 @@ Deno.serve(async (req) => {
     }
     // c) Acesso sem subscrição direto viva.
     const comAcesso = reais.filter((m) => m.origem === "direto" && !m.bloqueado_em &&
-      (m.estado === "ativo" || m.estado === "teste" || (m.estado === "em_atraso" && m.em_atraso_desde && Date.now() - new Date(m.em_atraso_desde).getTime() < TOLERANCIA_DIAS * 864e5)));
+      (m.estado === "ativo" || m.estado === "teste")); // em_atraso não tem acesso desde a 0029 (3 dias para regularizar)
     for (const m of comAcesso) {
       const viva = (subs.data ?? []).some((s) => s.email === m.email && s.origem === "direto" && (s.estado === "ativo" || s.estado === "teste" || s.estado === "em_atraso"));
       if (!viva) divergencias.push(`• ${await idEmail(m.email)}: tem acesso sem subscrição direto ativa/em atraso em subscricoes`);
       if (!m.boas_vindas_em && m.estado === "ativo") divergencias.push(`• ${await idEmail(m.email)}: ativo sem boas-vindas enviadas`);
     }
 
+    // d) Eventos reais que o webhook recebeu e não acabou de processar há mais de 1 hora (as repetições do Stripe
+    //    também falharam). Em modo de teste não se alerta; cada candidato é confirmado no Stripe como livemode.
+    const modoTeste = (Deno.env.get("STRIPE_ACCEPT_TEST") ?? "") === "1";
+    let presos: Awaited<ReturnType<typeof eventosPresos>> = [];
+    if (!modoTeste) {
+      const porProcessar = await lerPorProcessar((colunas) => admin.from("stripe_eventos").select(colunas).is("processado_em", null).order("recebido_em").limit(200));
+      presos = await eventosPresos(porProcessar, Date.now(), async (id) => {
+        try { return (await stripe.events.retrieve(id)).livemode === true; } catch { return null; }
+      });
+      if (presos.length) {
+        await alertar(`Stripe: ${presos.length} evento(s) por processar há mais de 1 hora`, [
+          "O webhook recebeu estes eventos reais e não os concluiu (as repetições do Stripe também falharam):",
+          ...presos.map(linhaAlerta),
+          "Corrigir a causa (ao lado do id, quando ficou guardada) e reenviar o evento no Stripe (Programadores → Eventos).",
+        ]);
+      }
+    }
+
     const resumo = {
-      ok: true, modo: (Deno.env.get("STRIPE_ACCEPT_TEST") ?? "") === "1" ? "teste" : "real",
-      stripe: noStripe.size, base: naBase.size, membros_com_acesso: comAcesso.length, contas_teste: teste.size, divergencias: divergencias.length,
+      ok: true, modo: modoTeste ? "teste" : "real",
+      stripe: noStripe.size, base: naBase.size, membros_com_acesso: comAcesso.length, contas_teste: teste.size, divergencias: divergencias.length, eventos_presos: presos.length,
       detalhe: divergencias,
     };
     if (divergencias.length) {

@@ -26,7 +26,6 @@
   { const mail = String(C.CONTACT_EMAIL||"").trim(), fc = $("#footContact");
     if(fc && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)){ fc.innerHTML = `<a class="font-semibold hover:text-ink" href="mailto:${esc(mail)}">${esc(mail)}</a>`; fc.hidden = false; } }
   const SIGNED_URL_SECONDS = 120;   /* S7: kit download links are valid for 2 minutes */
-  const TOLERANCIA_DIAS = 7;        /* M1: days of access after the first failed payment */
   const fmt = n => n == null || n === "" ? "—" : Math.round(Number(n)).toLocaleString("en-GB");
   const score = n => n == null || n === "" ? "—" : (Math.round(Number(n)*10)/10).toFixed(1);
   const parse = v => { if(!v) return null; const d = new Date(String(v).length === 10 ? v+"T12:00:00" : v); return isNaN(d) ? null : d; };
@@ -103,11 +102,11 @@
   const diasAgora = r => { const d = parse(r.data_inicio); if(!d) return null; const n = Math.floor((Date.now() - d.getTime()) / 864e5); return n >= 0 ? n : null; };
   const dias = r => { const n = diasAgora(r); return n != null ? fmt(n) : `${fmt(r.dias_ativo)}<small class="at">at analysis</small>`; };
 
-  /* Mirror of public.tem_acesso() (0009): not blocked, active or overdue for less than 7 days, and either a direct
-     subscription or a Click one that Click has confirmed (estado_click = 'validado'; 'pendente'/'recusado' wait outside). */
-  const diasAtraso = s => s?.em_atraso_desde ? Math.floor((Date.now() - new Date(s.em_atraso_desde).getTime()) / 864e5) : null;
+  /* Mirror of public.tem_acesso() (0029): not blocked, active or in trial, and either a direct subscription or a Click
+     one that Click has confirmed (estado_click = 'validado'; 'pendente'/'recusado' wait outside). Since 2026-12-04 an
+     overdue payment ("em_atraso") has no access: the member sees only the payment screen for 3 days, then it ends. */
   const ehClick = s => s?.origem === "click";
-  const temAcesso = s => !!s && !s.bloqueado_em && (s.origem === "direto" || (ehClick(s) && s.estado_click === "validado")) && (s.estado === "ativo" || s.estado === "teste" || (s.estado === "em_atraso" && diasAtraso(s) != null && diasAtraso(s) < TOLERANCIA_DIAS));
+  const temAcesso = s => !!s && !s.bloqueado_em && (s.origem === "direto" || (ehClick(s) && s.estado_click === "validado")) && (s.estado === "ativo" || s.estado === "teste");
 
   const views = ["vConfig","vLogin","vPreview","vSemAcesso","vApp"];
   function show(id){ views.forEach(v => { $("#"+v).hidden = v !== id; }); const app = id === "vApp"; $("#tabs").hidden = !app; }
@@ -222,11 +221,14 @@
   const CAMPOS_BASE = "email,origem,estado,estado_click,nichos,paises,guia_visto,criado_em,em_atraso_desde,acesso_fim,bloqueado_em,boas_vindas_em,teste_fim";
   /* periodo_fim (migration 0025): end of the paid period = day of the next payment. Without the column the page works as before. */
   const CAMPOS = CAMPOS_BASE + ",periodo_fim";
+  /* prazo_pagamento (migration 0029): the deadline to fix an overdue payment. Without the column the page works as before. */
+  const CAMPOS_PRAZO = CAMPOS + ",prazo_pagamento";
   async function entrar(session){
     user = session?.user || null;
     if(!user){ sub = null; $("#who").hidden = true; if(cPedido && !previewFechada) return mostrarPreview(cPedido); show("vLogin"); return; }
     $("#whoEmail").textContent = user.email || ""; $("#who").hidden = false;
-    let { data, error } = await sb.from("subscritores").select(CAMPOS).eq("user_id", user.id).maybeSingle();
+    let { data, error } = await sb.from("subscritores").select(CAMPOS_PRAZO).eq("user_id", user.id).maybeSingle();
+    if(error && /prazo_pagamento/.test(String(error.message || ""))) ({ data, error } = await sb.from("subscritores").select(CAMPOS).eq("user_id", user.id).maybeSingle());
     if(error && /periodo_fim/.test(String(error.message || ""))) ({ data, error } = await sb.from("subscritores").select(CAMPOS_BASE).eq("user_id", user.id).maybeSingle());
     sub = error ? null : data;
     if(!temAcesso(sub)) return semAcesso();
@@ -242,7 +244,9 @@
 
   function semAcesso(){
     const t = $("#semTitulo"), p = $("#semTexto"), g = $("#semPortal"), r = $("#semRegresso"), s = $("#semSubscrever"), pl = $("#semPlataforma");
-    r.hidden = true; s.hidden = false; pl.hidden = true;
+    const pg = $("#semPagar"), pz = $("#semPrazo"), ck = $("#semClick"), aj = $("#semAjuda");
+    r.hidden = true; s.hidden = false; pl.hidden = true; pl.textContent = "See the ProvenDrop Platform plan"; pl.href = "./#join";
+    pg.hidden = true; pg.disabled = false; pz.hidden = true; ck.hidden = true; aj.hidden = true; msg($("#semMsg"), "");
     let portal = !!PORTAL && !!sub;
     if(!sub){ t.textContent = "No active subscription"; p.textContent = "This e-mail has an account but is not linked to an active ProvenDrop subscription. If you have just paid, wait a minute and reload the page."; }
     else if(sub.bloqueado_em){ t.textContent = "Access suspended"; p.textContent = "Your access was suspended because of a payment dispute. Reply to any ProvenDrop e-mail and we sort it out with you."; s.hidden = true; }
@@ -250,12 +254,33 @@
     else if(ehClick(sub) && sub.estado_click === "recusado"){ t.textContent = "Your Click plan was not confirmed"; p.textContent = "Click could not confirm you as a client, so your payment was refunded in full and the subscription cancelled. You can still join ProvenDrop directly."; s.hidden = true; pl.hidden = false; portal = false; }
     else if(ehClick(sub) && sub.estado_click === "pendente" && (sub.estado === "ativo" || sub.estado === "em_atraso")){ t.textContent = "Your Click access is being confirmed"; p.textContent = "Usually the same day. You'll get an e-mail as soon as Click confirms you're a client."; s.hidden = true; }
     else if(sub.estado === "incompleto"){ t.textContent = "Payment not completed"; p.textContent = "Your payment was started but not completed (for example, the bank confirmation was not finished). Nothing was charged yet. Subscribe again to complete it."; }
-    else if(sub.estado === "em_atraso"){ t.textContent = "Payment overdue"; p.textContent = "The last payment failed and the " + TOLERANCIA_DIAS + "-day grace period is over. Update your card in “Manage subscription” and your access comes back as soon as the payment goes through."; }
+    /* Payment overdue (0029): only this screen for 3 days. Days left are rounded up; on the last day it says "within 1 day". */
+    else if(sub.estado === "em_atraso"){
+      const fim = parse(sub.prazo_pagamento), n = fim ? Math.max(1, Math.ceil((fim.getTime() - Date.now()) / 864e5)) : null;
+      t.textContent = "Your payment didn't go through";
+      p.textContent = n ? "Update your payment method within " + n + (n === 1 ? " day" : " days") + " to keep your access to ProvenDrop." : "Update your payment method to keep your access to ProvenDrop.";
+      if(fim){ pz.textContent = "Access ends on " + fim.toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "Europe/Lisbon" }) + "."; pz.hidden = false; }
+      ck.hidden = !ehClick(sub); pg.hidden = false; aj.hidden = false; s.hidden = true; portal = false;
+    }
+    /* Ended for lack of payment (the deadline stays on the row): back through the plan the member had. */
+    else if(sub.estado === "cancelado" && sub.prazo_pagamento){
+      t.textContent = "Your subscription has ended"; p.textContent = "Your payment couldn't be completed, so your access has ended. You can come back any time.";
+      s.hidden = true; portal = false; pl.hidden = false;
+      pl.textContent = ehClick(sub) ? "See the ProvenDrop × Click plan" : "See the ProvenDrop Platform plan"; pl.href = ehClick(sub) ? "./#planClick" : "./#planPlatform";
+    }
     else if(sub.estado === "cancelado"){ t.textContent = "Subscription ended"; const volta = !!(LINK_RETURN && sub.boas_vindas_em); p.textContent = volta ? "Your subscription has ended. Start your ProvenDrop plan again whenever you want: as a former member you only pay the monthly fee, not the joining fee again." : "Your subscription has ended. Start your ProvenDrop plan again whenever you want."; if(volta){ r.href = LINK_RETURN; r.hidden = false; s.hidden = true; } }
     else { t.textContent = "No access to the member area"; p.textContent = "This account is not linked to an active ProvenDrop subscription right now. If you have just paid, wait a minute and reload the page."; }
     g.hidden = !portal; if(PORTAL) g.href = PORTAL;
     show("vSemAcesso");
   }
+  /* "Update payment": a Stripe Customer Portal session for this member (conta-membro); if that fails, the fixed portal link. */
+  $("#semPagar").addEventListener("click", async e => {
+    const b = e.currentTarget; b.disabled = true; msg($("#semMsg"), "");
+    const r = await contaMembro({ acao: "portal" }), destino = (r.status === 200 && url(r.body.url)) || PORTAL;
+    if(destino){ location.href = destino; return; }
+    b.disabled = false;
+    msg($("#semMsg"), "We couldn't open the payment page. Reply to any ProvenDrop e-mail and we sort it out with you.", "erro");
+  });
 
   /* Which plan this member is on (design §5): in the top of Today and in Subscription. */
   const PLANO = { click: "Plan: ProvenDrop × Click — member area + daily e-mail + daily list in the Click WhatsApp group", direto: "Plan: ProvenDrop Platform — member area + daily e-mail" };
@@ -269,11 +294,10 @@
   function renderCaixaClick(){ $("#caixaClick").hidden = !ehClick(sub) || caixaClickFechada(); }
   $("#caixaClickFechar").addEventListener("click", () => { try { localStorage.setItem(CAIXA_CLICK_KEY, "1"); } catch { /* private mode */ } $("#caixaClick").hidden = true; });
 
-  /* Banners inside the area: overdue payment (days left) and scheduled end (B4). */
+  /* Banner inside the area: scheduled end (B4). An overdue payment never gets here (0029: it has no access). */
   function renderAvisos(){
     const a = $("#aviso"); a.hidden = true; a.textContent = "";
-    if(sub.estado === "em_atraso"){ const left = Math.max(0, TOLERANCIA_DIAS - (diasAtraso(sub) ?? 0)); a.textContent = "Your last payment failed. You keep access for " + left + " more " + (left === 1 ? "day" : "days") + ". Update your card in Subscription → Manage subscription."; a.hidden = false; }
-    else if(sub.acesso_fim){ a.textContent = "Your subscription is cancelled and ends on " + dia(sub.acesso_fim) + ". You keep access until then."; a.hidden = false; }
+    if(sub.acesso_fim){ a.textContent = "Your subscription is cancelled and ends on " + dia(sub.acesso_fim) + ". You keep access until then."; a.hidden = false; }
   }
 
   /* ── tabs ───────────────────────────────────────────────────────── */
@@ -1184,8 +1208,7 @@
 
   /* ── subscription ───────────────────────────────────────────────── */
   /* Plan card in the style of the "days running" card: plan, status, price, and the date that matters now —
-     "Next payment on" (periodo_fim, migration 0025), "Access until" when cancelled, the trial end, or the days of
-     access left when a payment failed. Next to it, how many collections arrived since the member joined (counted
+     "Next payment on" (periodo_fim, migration 0025), "Access until" when cancelled, or the trial end. Next to it, how many collections arrived since the member joined (counted
      from the lists themselves; not shown in the free trial, which only sees the latest list). */
   function renderConta(){
     $("#contaEmail").textContent = sub.email;
@@ -1197,7 +1220,7 @@
     $("#contaPlano").textContent = ehClick(sub) ? "ProvenDrop × Click" : "ProvenDrop Platform";
     $("#contaEntrega").textContent = ehClick(sub) ? "Member area + daily e-mail + daily list in the Click WhatsApp group" : "Member area + daily e-mail";
     const d = $("#contaData");
-    d.textContent = cancelada ? "Access until " + dia(sub.acesso_fim) : sub.estado === "teste" ? (sub.teste_fim ? "Free trial until " + dia(sub.teste_fim) : "") : sub.estado === "em_atraso" ? Math.max(0, TOLERANCIA_DIAS - (diasAtraso(sub) ?? 0)) + " days of access left" : ativo && dia(sub.periodo_fim) ? "Next payment on " + dia(sub.periodo_fim) : "";
+    d.textContent = cancelada ? "Access until " + dia(sub.acesso_fim) : sub.estado === "teste" ? (sub.teste_fim ? "Free trial until " + dia(sub.teste_fim) : "") : ativo && dia(sub.periodo_fim) ? "Next payment on " + dia(sub.periodo_fim) : "";
     d.hidden = !d.textContent;
     const g = $("#contaPortal"); g.hidden = !PORTAL; if(PORTAL) g.href = PORTAL;
     $("#contaNota").textContent = PORTAL ? "Change your card, see your invoices or cancel in “Manage subscription”." : "To change your card or cancel, reply to the welcome e-mail.";

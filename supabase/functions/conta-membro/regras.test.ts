@@ -1,7 +1,7 @@
 // deno test supabase/functions/conta-membro/regras.test.ts
 // Regras da função conta-membro (2026-11-14): 1 kit por dia (Lisboa) em teste, e "Start my plan now".
 import { assertEquals } from "jsr:@std/assert@1";
-import { decidirComecar, decidirKit, diaLisboa } from "./regras.ts";
+import { decidirComecar, decidirKit, decidirPortal, diaLisboa } from "./regras.ts";
 
 Deno.test("dia de Lisboa (inverno e verão)", () => {
   assertEquals(diaLisboa(new Date("2026-11-14T23:30:00Z")), "2026-11-14");
@@ -30,4 +30,11 @@ Deno.test("Start my plan now: só em teste, com subscrição em trialing", () =>
   assertEquals(decidirComecar({ emTeste: true, statusStripe: "active" }), { ok: false, erro: "ja_comecou" });
   assertEquals(decidirComecar({ emTeste: false, statusStripe: "active" }), { ok: false, erro: "nao_em_teste" });
   assertEquals(decidirComecar({ emTeste: true, statusStripe: "canceled" }), { ok: false, erro: "ja_comecou" });
+});
+
+Deno.test("portal: para quem tem cliente no Stripe, mesmo sem acesso (em atraso); nunca para uma conta bloqueada", () => {
+  assertEquals(decidirPortal({ stripe_customer_id: "cus_1", bloqueado_em: null }), { ok: true, customer: "cus_1" });
+  assertEquals(decidirPortal({ stripe_customer_id: null, bloqueado_em: null }), { ok: false, erro: "sem_cliente" });
+  assertEquals(decidirPortal(null), { ok: false, erro: "sem_cliente" });
+  assertEquals(decidirPortal({ stripe_customer_id: "cus_1", bloqueado_em: "2026-12-01T00:00:00Z" }), { ok: false, erro: "bloqueado" });
 });
