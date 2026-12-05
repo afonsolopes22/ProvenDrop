@@ -1,12 +1,13 @@
-/* ProvenDrop · theme of the member area (2026-12-05): Light, Dark or System.
+/* ProvenDrop · theme of the member area (2026-12-05): Light, Dark or System. Light until the member chooses.
    Loaded in the <head> of app.html WITHOUT defer, before the stylesheet: it sets data-theme on <html> before
    anything is drawn, so the page never flashes in the wrong theme. (It is a file and not an inline script
    because the page's CSP only allows scripts from this site.)
 
    The choice ("light" | "dark" | "system") is kept in localStorage ("pd_tema") so the next visit starts right;
    after sign-in app.js reads subscritores.tema and calls pdTema.set(valor): the account's value wins and
-   replaces the one in localStorage. Without localStorage (private mode) the page follows the system until then.
-   "system" follows prefers-color-scheme and reacts when the system changes with the page open.
+   replaces the one in localStorage. With no choice yet, or without localStorage (private mode), the page is Light:
+   nobody changes look without choosing. "system", once chosen, follows prefers-color-scheme and reacts when the
+   system changes with the page open.
 
    The dark colours are in tailwind.css under html[data-theme="dark"]; only this file sets that attribute, so
    the pages that share the stylesheet (home, admin, legal pages) stay as they are. */
@@ -16,8 +17,8 @@
   var mq = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
   var ouvintes = [];
   function ler(){ try { var v = localStorage.getItem(CHAVE); return VALORES[v] ? v : null; } catch (e) { return null; } }
-  function gravar(v){ try { localStorage.setItem(CHAVE, v); } catch (e) { /* private mode: follows the system on the next visit */ } }
-  var escolha = ler() || "system";
+  function gravar(v){ try { localStorage.setItem(CHAVE, v); } catch (e) { /* private mode: Light on the next visit, until the account's value arrives */ } }
+  var escolha = ler() || "light";
   function efetivo(){ return escolha === "dark" || (escolha === "system" && mq && mq.matches) ? "dark" : "light"; }
   function aplicar(){
     var t = efetivo();
