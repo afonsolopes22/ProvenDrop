@@ -79,6 +79,7 @@ import { lojaDaSessao } from "../_shared/loja.ts";
 import { autoValidarClick, type LinhaClick, registarCompraClick as decidirCompraClick } from "./compra_click.ts";
 import { temAcesso as regraAcesso } from "../_shared/acesso.ts";
 import { correrAtrasos, entrouEmAtraso, fecharCorte, moldeFalhou, moldeRegularizado, moldeUltimoDia, PRAZO_DIAS, saiuDeAtraso, type DepsAtraso, type LinhaAtraso } from "../_shared/atraso.ts";
+import { garantirUtilizador as garantirUtilizadorCom } from "../_shared/utilizador.ts";
 import { cobrarAposCartaoNovo, type LinhaCobrar, type ResumoCobrar } from "../_shared/cobrar_ja.ts";
 import { avaliarTesteClick, fimDaOferta, ofertaTerminou, type TipoDado } from "./teste_click.ts";
 import {
@@ -698,18 +699,26 @@ async function aoReembolsar(ch: Stripe.Charge): Promise<Record<string, unknown>>
 // Boas-vindas (A3) e regresso
 
 /** Cria o utilizador de Auth se não existir e devolve o seu id. */
-async function garantirUtilizador(email: string, userIdAtual: string | null): Promise<string | null> {
-  if (userIdAtual) return userIdAtual;
-  const criado = await admin.auth.admin.createUser({ email, email_confirm: true });
-  if (!criado.error) return criado.data.user?.id ?? null;
-  if (!/already|exists|registered/i.test(criado.error.message) && criado.error.code !== "email_exists") throw criado.error;
-  // Já existe: o id vem de id_utilizador (0010), que não gera link. generateLink invalidaria o link
-  // de boas-vindas acabado de enviar por outro evento; só se usa se a função SQL ainda não existir.
-  const id = await admin.rpc("id_utilizador", { p_email: email });
-  if (!id.error) return (id.data as string | null) ?? null;
-  const l = await admin.auth.admin.generateLink({ type: "magiclink", email, options: { redirectTo: APP_URL } });
-  if (l.error) throw l.error;
-  return l.data.user?.id ?? null;
+// Regra em _shared/utilizador.ts (testada): perante qualquer erro de criação, vê-se primeiro se o utilizador já
+// existe (eventos simultâneos da mesma compra); só há erro quando não existe mesmo.
+function garantirUtilizador(email: string, userIdAtual: string | null): Promise<string | null> {
+  return garantirUtilizadorCom({
+    criar: async (e) => {
+      const criado = await admin.auth.admin.createUser({ email: e, email_confirm: true });
+      return criado.error ? { id: null, erro: { message: criado.error.message, code: criado.error.code } } : { id: criado.data.user?.id ?? null, erro: null };
+    },
+    // O id vem de id_utilizador (0010), que não gera link.
+    idExistente: async (e) => {
+      const id = await admin.rpc("id_utilizador", { p_email: e });
+      return id.error ? undefined : (id.data as string | null) ?? null;
+    },
+    // generateLink invalidaria o link de boas-vindas acabado de enviar por outro evento: só em último recurso.
+    porLink: async (e) => {
+      const l = await admin.auth.admin.generateLink({ type: "magiclink", email: e, options: { redirectTo: APP_URL } });
+      if (l.error) throw l.error;
+      return l.data.user?.id ?? null;
+    },
+  }, email, userIdAtual);
 }
 
 /** Link de entrada por token_hash: só é consumido quando a página corre verifyOtp (S12). */
