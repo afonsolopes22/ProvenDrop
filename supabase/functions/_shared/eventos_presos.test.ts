@@ -24,3 +24,8 @@ Deno.test("evento de teste, ou que o Stripe não conhece neste modo → nunca al
 Deno.test("sem eventos por processar → nada", async () => {
   assertEquals(await eventosPresos([], AGORA, real), []);
 });
+
+Deno.test("o erro guardado acompanha o evento até ao alerta", async () => {
+  const r = await eventosPresos([{ id: "evt_a", tipo: "invoice.paid", recebido_em: ha(90), erro: "[23505] duplicate key" }], AGORA, real);
+  assertEquals(r[0].erro, "[23505] duplicate key");
+});
