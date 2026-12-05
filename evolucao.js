@@ -1,6 +1,7 @@
 /* ProvenDrop · history of a collection's ads (2026-12-03).
-   ONE implementation of the trend and of the series it is computed on, used by the collection page (chart) and by
-   the Library (arrow next to Ads). Classic script on purpose (no export statement), like titulo.js: app.html loads
+   ONE implementation of the trend and of the series it is computed on, used by the collection page (chart).
+   Since 2026-12-05 the member area shows no ±15% trend (no arrow in the Library, no label on the chart): its only
+   trend sign is the badge of selo.js. tendencia() stays here as the mirror of the routine's rule. Classic script on purpose (no export statement), like titulo.js: app.html loads
    it before app.js (window.pdEvolucao) and the tests import it for its side effect (globalThis.pdEvolucao).
 
    Data (migration 0027): colecao_historico has one row per collection and day measured by the research routine
