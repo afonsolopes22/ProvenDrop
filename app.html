@@ -25,8 +25,10 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js" integrity="sha384-YieCqqg9gQufX7+5HcFvCEg/n3KUEdl8/Jb+A6J0npf1mB740VayvwKjTrtCeUoy" crossorigin="anonymous"></script>
 <!-- titulo.js: collection titles without the store name (the same file is used by the daily e-mail). Must load before app.js. -->
 <script src="titulo.js" defer></script>
-<!-- evolucao.js: trend and series of a collection's ad history (chart of the collection page, arrows of the Library). Must load before app.js. -->
+<!-- evolucao.js: trend and series of a collection's ad history (chart of the collection page). Must load before app.js. -->
 <script src="evolucao.js" defer></script>
+<!-- Trend badge (Growing / Slowing down / No longer advertising): one implementation, tested in supabase/functions/_shared/selo.test.ts. -->
+<script src="selo.js" defer></script>
 <script src="app.js" defer></script>
 <!-- Meta Pixel, only after "Accept" on the cookie banner (pixel.js). -->
 <script src="pixel.js"></script>
@@ -229,6 +231,7 @@
               <div><label class="mb-1.5 block font-mono text-[11px] font-medium uppercase tracking-[0.06em] text-ink-2" for="fPais">Strongest market</label><select class="field" id="fPais"><option value="">All</option></select></div>
               <div><label class="mb-1.5 block font-mono text-[11px] font-medium uppercase tracking-[0.06em] text-ink-2" for="fPlat">Platform</label><select class="field" id="fPlat"><option value="">All</option><option value="meta">Meta</option><option value="google">Google</option><option value="both">Meta and Google</option></select></div>
               <label class="check min-h-11"><input type="checkbox" id="fAtivas"> Only still advertising</label>
+              <label class="check min-h-11" title="Only the collections with the Growing badge"><input type="checkbox" id="fGrowing"> Growing only</label>
               <label class="check min-h-11" id="fTodosWrap" title="Also show the collections outside your niches"><input type="checkbox" id="fTodos"> Show all</label>
             </div>
             <!-- Phones: the table header is hidden (cards), so the sort order is chosen here (app.js, ordem da Library). -->

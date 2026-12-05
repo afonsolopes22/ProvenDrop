@@ -521,13 +521,14 @@
   .cp-ch-t[data-lado="e"] { transform: translateX(-12px); }
   .cp-ch-t[data-lado="d"] { transform: translateX(calc(-100% + 12px)); }
   .cp-ch-l[hidden], .cp-ch-t[hidden] { display: none; }
-  .cp-tend, .tend { font-weight: 600; color: var(--color-ink-3); }
-  .cp-tend { border-radius: 999px; background: #F4F8F1; padding: 4px 10px; font-size: 12.5px; white-space: nowrap; }
-  .cp-tend.up { background: var(--color-brand-soft); color: #1F6B42; }
-  .cp-tend.down { background: #FBEAE6; color: #A8452F; }
-  .tend { display: inline-block; margin-left: 5px; font-size: 13px; cursor: help; }
-  .tend.up { color: #1F6B42; }
-  .tend.down { color: #A8452F; }
+  /* Trend badge (selo.js): a pill and one line of text under it. Green for growing, red for slowing down. */
+  .selo { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 3px; max-width: 100%; }
+  .selo b { display: inline-flex; align-items: center; gap: 5px; border-radius: 999px; background: #F4F8F1; padding: 4px 10px; font-size: 12.5px; font-weight: 600; line-height: 1.3; color: var(--color-ink-3); white-space: nowrap; }
+  .selo.growing b { background: var(--color-brand-soft); color: #1F6B42; }
+  .selo.slowing b { background: #FBEAE6; color: #A8452F; }
+  .selo small { padding-left: 2px; font-size: 12px; font-weight: 400; line-height: 1.3; color: var(--color-ink-3); }
+  .lib-selo { margin-top: 6px; }
+  .cp-selo { margin-top: 8px; }
   .cp-chart-n { display: flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 12px; color: var(--color-ink-3); }
   .cp-chart-n i { width: 14px; height: 2px; border-radius: 2px; background: #9CC7AE; }
   .cp-chart-vazio { display: grid; min-height: 120px; place-items: center; border-radius: 12px; background: #F4F8F1; padding: 16px; text-align: center; font-size: 13.5px; color: var(--color-ink-2); }
