@@ -212,6 +212,18 @@
   $("#loginOutro").addEventListener("click", () => loginEnviado(false));
   $("#btnSair").addEventListener("click", async () => { await sb.auth.signOut(); location.replace("/app.html"); });
 
+  /* Theme (tema.js; subscritores.tema, migration 0031). The buttons in the header and the first paint are tema.js; here
+     the choice follows the member: after sign-in the account's value wins over this browser's, and a new choice is
+     saved in the account. Read on its own, never with the member's row: without the column (before the migration)
+     or on a network error the member area opens as always and the choice just stays in this browser. */
+  const TEMA = window.pdTema;
+  let temaEscolhido = false;
+  async function lerTema(){
+    if(!TEMA || !user) return;
+    try { const { data, error } = await sb.from("subscritores").select("tema").eq("user_id", user.id).maybeSingle(); if(!error && data?.tema && !temaEscolhido) TEMA.set(data.tema); } catch { /* keeps this browser's choice */ }
+  }
+  if(TEMA) TEMA.onPick(v => { temaEscolhido = true; if(user) sb.from("subscritores").update({ tema: v }).eq("user_id", user.id).then(() => {}, () => {}); });
+
   /* Both paths may fire for the same session (INITIAL_SESSION and getSession); the area is entered once per user
      (2026-11-09: a second entrar() re-rendered the tables and lost the /c/<id> highlight). */
   const mesmoUser = session => !!session?.user?.id && session.user.id === user?.id;
@@ -227,6 +239,7 @@
     user = session?.user || null;
     if(!user){ sub = null; $("#who").hidden = true; if(cPedido && !previewFechada) return mostrarPreview(cPedido); show("vLogin"); return; }
     $("#whoEmail").textContent = user.email || ""; $("#who").hidden = false;
+    lerTema();
     let { data, error } = await sb.from("subscritores").select(CAMPOS_PRAZO).eq("user_id", user.id).maybeSingle();
     if(error && /prazo_pagamento/.test(String(error.message || ""))) ({ data, error } = await sb.from("subscritores").select(CAMPOS).eq("user_id", user.id).maybeSingle());
     if(error && /periodo_fim/.test(String(error.message || ""))) ({ data, error } = await sb.from("subscritores").select(CAMPOS_BASE).eq("user_id", user.id).maybeSingle());
