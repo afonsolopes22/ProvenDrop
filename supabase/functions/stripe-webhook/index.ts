@@ -91,6 +91,10 @@ import {
 // não tem modos manuais (x-cron-secret): esses correriam sobre as subscrições reais com a chave de teste.
 const ENSAIO = (globalThis as { __PD_ENSAIO?: boolean }).__PD_ENSAIO === true;
 const envStripe = (k: string) => Deno.env.get(ENSAIO ? `TESTE_${k}` : k);
+// Diário do ensaio: o que cada evento fez (e-mails aceites pelo Resend, cobranças), gravado em public.config
+// (chave "ensaio:…") para se poder ler sem acesso aos logs. Fora do ensaio não se escreve nada.
+const DIARIO: string[] = [];
+const anotar = (linha: string) => { if (ENSAIO) DIARIO.push(linha); };
 
 // No ensaio, sem a chave ainda definida, a função arranca na mesma (e o Stripe recusa qualquer pedido).
 const stripe = new Stripe(envStripe("STRIPE_SECRET_KEY") || (ENSAIO ? "sk_test_por_definir" : ""), {
@@ -248,6 +252,9 @@ Deno.serve(async (req) => {
     }
     const fim = await admin.from("stripe_eventos").update({ processado_em: new Date().toISOString() }).eq("id", evento.id);
     if (fim.error) console.error("stripe_eventos.processado_em:", semSegredos(fim.error.message));
+    if (ENSAIO) {
+      await admin.from("config").upsert({ chave: `ensaio:${new Date().toISOString()}:${evento.type}:${evento.id}`, valor: JSON.stringify({ resultado, diario: DIARIO.splice(0) }) });
+    }
     return json({ ok: true, ...resultado });
   } catch (e) {
     // Fica sem processado_em: o Stripe volta a tentar e, passados 5 min, reprocessa.
@@ -450,7 +457,7 @@ function depsAtraso(): DepsAtraso {
         { is_test: boolean | null; bloqueado_em: string | null; origem: string | null; estado_click: string | null } | null;
       return s ? { is_test: s.is_test === true, bloqueado: !!s.bloqueado_em, com_porta: s.origem === "direto" || (s.origem === "click" && s.estado_click === "validado") } : null;
     },
-    enviar: (para, m) => enviarEmail({ to: para, ...m }),
+    enviar: async (para, m) => { await enviarEmail({ to: para, ...m }); anotar(`email enviado: ${m.subject}`); },
     estadoStripe: async (id) => (await stripe.subscriptions.retrieve(id)).status,
     cancelarStripe: async (id) => {
       await stripe.subscriptions.cancel(id, { prorate: false, invoice_now: false });
@@ -494,8 +501,8 @@ async function aoMudarCartao(customer: string, pm: string, soSub: string | null 
     faturasAbertas: async (id) => (await stripe.invoices.list({ subscription: id, status: "open", limit: 20 })).data.map((f: { id?: string | null }) => f.id).filter((x: string | null | undefined): x is string => !!x),
     // A chave de idempotência junta fatura e cartão: dois eventos do mesmo cartão novo só cobram uma vez.
     pagar: async (fatura, cartao) => {
-      try { await stripe.invoices.pay(fatura, { payment_method: cartao }, { idempotencyKey: `cobrar-ja:${fatura}:${cartao}` }); }
-      catch (e) { console.warn(`cobrança imediata da fatura ${fatura} não entrou: ${semSegredos((e as Error).message)}`); throw e; }
+      try { await stripe.invoices.pay(fatura, { payment_method: cartao }, { idempotencyKey: `cobrar-ja:${fatura}:${cartao}` }); anotar(`invoices.pay ok: ${fatura} com ${cartao}`); }
+      catch (e) { anotar(`invoices.pay recusado: ${fatura} com ${cartao}`); console.warn(`cobrança imediata da fatura ${fatura} não entrou: ${semSegredos((e as Error).message)}`); throw e; }
     },
     fixarMetodo: async (id, cartao) => { await stripe.subscriptions.update(id, { default_payment_method: cartao }); },
     sincronizar: async (id) => { await sincronizarSubscricao(id, null, false); },
