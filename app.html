@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#F4F7F6">
+<!-- tema.js: Light / Dark / System. It runs here, before the stylesheet and without defer, so data-theme is on <html>
+     before the first paint (no flash). A file and not an inline script because of the CSP below. -->
+<script src="tema.js"></script>
 <title>Member area · ProvenDrop</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
@@ -63,7 +66,15 @@
           <span><span class="text-[#0B1F1E]">Proven</span><span class="text-[#1F6B42]">Drop</span></span>
         </a>
         <p class="hidden text-[13px] font-medium text-ink-3 lg:block"><a class="hover:text-ink" href="./">ProvenDrop</a><span class="mx-2">/</span><span class="font-semibold text-ink">Member area</span></p>
+        <div class="flex min-w-0 items-center gap-2.5 sm:gap-3">
+          <!-- Theme (tema.js): the choice is kept in this browser and, for a member, in the account (subscritores.tema). -->
+          <div class="tema" id="tema" role="radiogroup" aria-label="Theme">
+            <button type="button" role="radio" data-tema="light" aria-checked="true" tabindex="0" title="Light theme"><span aria-hidden="true">☀️</span><span class="tema-t">Light</span></button>
+            <button type="button" role="radio" data-tema="dark" aria-checked="false" tabindex="-1" title="Dark theme"><span aria-hidden="true">🌙</span><span class="tema-t">Dark</span></button>
+            <button type="button" role="radio" data-tema="system" aria-checked="false" tabindex="-1" title="Same theme as your device"><span aria-hidden="true">💻</span><span class="tema-t">System</span></button>
+          </div>
         <div class="flex min-w-0 items-center gap-3 text-[13px] font-medium text-ink-2" id="who" hidden><span class="max-w-[28ch] truncate max-md:hidden" id="whoEmail"></span><button class="btn btn-line btn-sm" id="btnSair" type="button">Sign out</button></div>
+        </div>
       </div>
     </header>
 

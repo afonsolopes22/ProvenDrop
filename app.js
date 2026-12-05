@@ -212,6 +212,18 @@
   $("#loginOutro").addEventListener("click", () => loginEnviado(false));
   $("#btnSair").addEventListener("click", async () => { await sb.auth.signOut(); location.replace("/app.html"); });
 
+  /* Theme (tema.js; subscritores.tema, migration 0031). The buttons in the header and the first paint are tema.js; here
+     the choice follows the member: after sign-in the account's value wins over this browser's, and a new choice is
+     saved in the account. Read on its own, never with the member's row: without the column (before the migration)
+     or on a network error the member area opens as always and the choice just stays in this browser. */
+  const TEMA = window.pdTema;
+  let temaEscolhido = false;
+  async function lerTema(){
+    if(!TEMA || !user) return;
+    try { const { data, error } = await sb.from("subscritores").select("tema").eq("user_id", user.id).maybeSingle(); if(!error && data?.tema && !temaEscolhido) TEMA.set(data.tema); } catch { /* keeps this browser's choice */ }
+  }
+  if(TEMA) TEMA.onPick(v => { temaEscolhido = true; if(user) sb.from("subscritores").update({ tema: v }).eq("user_id", user.id).then(() => {}, () => {}); });
+
   /* Both paths may fire for the same session (INITIAL_SESSION and getSession); the area is entered once per user
      (2026-11-09: a second entrar() re-rendered the tables and lost the /c/<id> highlight). */
   const mesmoUser = session => !!session?.user?.id && session.user.id === user?.id;
@@ -227,6 +239,7 @@
     user = session?.user || null;
     if(!user){ sub = null; $("#who").hidden = true; if(cPedido && !previewFechada) return mostrarPreview(cPedido); show("vLogin"); return; }
     $("#whoEmail").textContent = user.email || ""; $("#who").hidden = false;
+    lerTema();
     let { data, error } = await sb.from("subscritores").select(CAMPOS_PRAZO).eq("user_id", user.id).maybeSingle();
     if(error && /prazo_pagamento/.test(String(error.message || ""))) ({ data, error } = await sb.from("subscritores").select(CAMPOS).eq("user_id", user.id).maybeSingle());
     if(error && /periodo_fim/.test(String(error.message || ""))) ({ data, error } = await sb.from("subscritores").select(CAMPOS_BASE).eq("user_id", user.id).maybeSingle());
@@ -801,19 +814,28 @@
     await carregarHistorico();
     if(colAtual !== id) return;   // the member already left this page
     const lk = linkDe(r), fim = terminadas.get(lk), grid = document.querySelector("#colBox .cp-grid"); if(!grid) return;
-    if(fim && r.terminada_em !== fim){ Object.assign(r, { ainda_a_anunciar: false, terminada_em: fim }); const c = grid.querySelector(".cp-run"); if(c) c.outerHTML = cartaoDias(r); }
+    if(fim && r.terminada_em !== fim) Object.assign(r, { ainda_a_anunciar: false, terminada_em: fim });
+    const c = grid.querySelector(".cp-run"); if(c) c.outerHTML = cartaoDias(r);   // with the history: the day of the last measurement
     const cab = document.querySelector("#colBox .cp-id"); if(cab && !cab.querySelector(".selo")) cab.insertAdjacentHTML("beforeend", blocoSelo(r, "cp-selo"));
     const s = serieDe(lk), html = s && s.length ? graficoHistorico(r, s) : ""; if(!html) return;
     const velho = grid.querySelector(".cp-chart"); if(velho) velho.outerHTML = html; else grid.insertAdjacentHTML("beforeend", html);
     ligarGrafico(grid.querySelector(".cp-chart"));
   }
+  /* The day of the collection's most recent measurement, so the card and the chart never show two different days:
+     the last point of the chart with the history; without history, the days it was in a list with its ads counted
+     (the points of the first chart); and the approved archive's last check. The latest of them. */
+  const ultimaMedicao = r => {
+    const s = serieDe(linkDe(r)), p = s && s.length ? EV.anuncios(s).pontos.at(-1) : null, dias = [r.ultima_verificacao, p && p.dia];
+    if(!p) for(const x of linhasDa(String(r.id_curto || "").toUpperCase())) if(x.anuncios_ativos != null && Number.isFinite(Number(x.anuncios_ativos))) dias.push(x.dia);
+    return dias.map(d => String(d || "").slice(0, 10)).filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d)).sort().at(-1) || "";
+  };
   /* Highlight card: how long the ads have been running and whether they still are (from the approved archive's
      last check, when the Library has it; otherwise the status of the collection). */
   function cartaoDias(r){
-    const parou = r.ainda_a_anunciar === false, ativo = r.ainda_a_anunciar === true, sit = situacao(r);
+    const parou = r.ainda_a_anunciar === false, ativo = r.ainda_a_anunciar === true, sit = situacao(r), ult = ultimaMedicao(r);
     const n = parou ? r.dias_ativo : (diasAgora(r) ?? r.dias_ativo), tem = n != null && n !== "" && Number.isFinite(Number(n));
     const estado = ativo ? "Still active" : parou ? "No longer advertising" : sit === "aprovada" ? "Approved" : sit === "nova" ? "Confirmation tomorrow" : "Under observation";
-    const sub = parou && r.terminada_em ? `Stopped advertising on ${esc(diaMes(r.terminada_em))}` : (ativo || parou) && r.ultima_verificacao ? `Last checked on ${esc(diaMes(r.ultima_verificacao))}` : r.data_inicio ? `Advertising since ${esc(diaMes(r.data_inicio))}` : "";
+    const sub = parou && r.terminada_em ? `Stopped advertising on ${esc(diaMes(r.terminada_em))}` : (ativo || parou) && ult ? `Last checked on ${esc(diaMes(ult))}` : r.data_inicio ? `Advertising since ${esc(diaMes(r.data_inicio))}` : "";
     return `<section class="cp-run${ativo || (!parou && sit === "aprovada") ? "" : " obs"}"><span class="cp-run-ic">${IC_SOBE}</span><span class="cp-live"><i></i>${estado}</span>
       ${tem ? `<p class="cp-run-n">${fmt(n)}<small>${parou ? "days running when sent" : "days running"}</small></p>` : ""}${sub ? `<p class="cp-run-s">${sub}</p>` : ""}</section>`;
   }
