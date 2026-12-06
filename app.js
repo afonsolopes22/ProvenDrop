@@ -695,7 +695,8 @@
   /* Markets: one row per market the routine scored (scores_mercado), highest score first. "Ads there" only when the
      row says in which countries the ads run (paises_ads); without it the column is left out, never guessed.
      "Demand" only when the row carries the search demand of each market (procura_mercado: ok / fraco / sem, sent since
-     2026-12-06); a market without it gets an empty cell, and a collection without it keeps the table as it was. */
+     2026-12-06); a market without it says "— Not measured" in grey (never an empty cell), and a collection without it
+     keeps the table as it was. */
   const DEMAND = { ok: ["Confirmed", "M3.5 8.5l3 3 6-7"], fraco: ["Weak", "M8 2.5l6 11H2zM8 7v3M8 12v.5"], sem: ["Not found", "M4 4l8 8M12 4l-8 8"] };
   function tabelaMercados(r){
     const pm = r.procura_mercado && typeof r.procura_mercado === "object" && !Array.isArray(r.procura_mercado) ? r.procura_mercado : {};
@@ -707,7 +708,7 @@
     cols.sort((a, b) => (val(b) - val(a)) || ((b === best) - (a === best)));
     const ads = Array.isArray(r.paises_ads) && r.paises_ads.length ? new Set(r.paises_ads.map(c => String(c || "").toUpperCase())) : null;
     const temDem = cols.some(c => dem(c));
-    const celDem = d => d ? `<td class="mk-d"><span class="mk-dem ${d}"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${DEMAND[d][1]}"/></svg><span>${DEMAND[d][0]}</span></span></td>` : '<td class="mk-d"></td>';
+    const celDem = d => d ? `<td class="mk-d"><span class="mk-dem ${d}"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${DEMAND[d][1]}"/></svg><span>${DEMAND[d][0]}</span></span></td>` : '<td class="mk-d"><span class="mk-dem nm">— Not measured</span></td>';
     return `<section class="cp-sec cp-o-mk"><h2 class="cp-lbl">Markets</h2><table class="mk cp-mk${temDem ? " mk-4" : ""}"><thead><tr><th>Market</th><th class="r">Score</th>${temDem ? "<th>Demand</th>" : ""}${ads ? '<th class="r">Ads<span class="mk-x"> there</span></th>' : ""}</tr></thead><tbody>${cols.map(c => `<tr${c === best ? ' class="best"' : ""}><td><span class="mk-n"><span class="cp-flag">${BANDEIRA[c] || ""}</span>${esc(pais(c))}${c === best ? '<span class="cp-best">Best market</span>' : ""}</span></td><td class="r"><b>${score(val(c))}</b></td>${temDem ? celDem(dem(c)) : ""}${ads ? `<td class="r${ads.has(c) ? "" : " no"}">${ads.has(c) ? "Yes" : "No"}</td>` : ""}</tr>`).join("")}</tbody></table></section>`;
   }
   /* Light grid of a chart: the base line, half and the highest value. */
