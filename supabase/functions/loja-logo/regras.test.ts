@@ -62,8 +62,11 @@ Deno.test("caminho e endereços do logo no bucket fotos", () => {
   assertEquals(urlReduzida(SB, c), `${SB}/storage/v1/render/image/public/fotos/${c}?width=160&height=160&resize=contain&quality=80`);
 });
 
-Deno.test("reduzir só o que pesa mais do que um ícone; um ICO nunca", () => {
+Deno.test("converter o que pesa mais do que um ícone e todos os JPEG; um ICO nunca", () => {
   assertEquals(precisaReduzir(20_000, "png"), false);
+  assertEquals(precisaReduzir(20_000, "webp"), false);
+  assertEquals(precisaReduzir(20_000, "jpg"), true);
+  assertEquals(precisaReduzir(90_000, "png"), true);
   assertEquals(precisaReduzir(900_000, "jpg"), true);
   assertEquals(precisaReduzir(200_000, "ico"), false);
 });

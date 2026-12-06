@@ -3,7 +3,7 @@
 export const MAX_PAGINA = 500_000;      // bytes da página inicial lidos (o <head> chega; uma página maior vem cortada)
 export const MAX_ORIGINAL = 4_000_000;  // bytes do ficheiro da loja (um og:image pode ser grande: é reduzido antes de ficar)
 export const MAX_FINAL = 300_000;       // bytes do logo guardado
-export const REDUZIR_ACIMA = 60_000;    // acima disto o logo é reduzido pelo Storage (160 px)
+export const REDUZIR_ACIMA = 60_000;    // acima disto (e qualquer JPEG) o logo é convertido pelo Storage: WebP, 160 px
 export const DIAS_ENTRE_TENTATIVAS = 7;
 
 export type Tipo = { ext: "png" | "jpg" | "webp" | "ico"; tipo: string };
@@ -81,8 +81,9 @@ export const urlPublica = (supabaseUrl: string, caminho: string): string => `${s
 /** Transformação do Storage (do lado do servidor): cabe em 160×160, sem recorte, no formato de origem. */
 export const urlReduzida = (supabaseUrl: string, caminho: string): string =>
   `${supabaseUrl.replace(/\/+$/, "")}/storage/v1/render/image/public/fotos/${caminho}?width=160&height=160&resize=contain&quality=80`;
-/** Um ICO não passa pela transformação; os outros são reduzidos quando pesam mais do que um ícone. */
-export const precisaReduzir = (bytes: number, ext: string): boolean => ext !== "ico" && bytes > REDUZIR_ACIMA;
+/** Passa pela transformação do Storage (que devolve WebP pequeno): tudo o que pesa mais do que um ícone e todos os
+ *  JPEG. Um PNG ou WebP pequeno fica como vem. Um ICO não pode ser transformado: fica como vem (até MAX_FINAL). */
+export const precisaReduzir = (bytes: number, ext: string): boolean => ext !== "ico" && (ext === "jpg" || bytes > REDUZIR_ACIMA);
 
 /** Antes desta data a loja já foi tentada há pouco: só volta a ser tentada passada uma semana. */
 export const tentarAntesDe = (agora: Date): string => new Date(agora.getTime() - DIAS_ENTRE_TENTATIVAS * 86_400_000).toISOString();

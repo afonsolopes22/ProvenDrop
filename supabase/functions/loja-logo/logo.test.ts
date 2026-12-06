@@ -65,3 +65,11 @@ Deno.test("ficheiro maior do que o limite é recusado sem ser guardado", async (
   assertEquals(await logoDaLoja("boa-loja.com", m), null);
   assertEquals(guardados.size, 0);
 });
+
+Deno.test("JPEG pequeno também é convertido (fica WebP); o original não fica", async () => {
+  const { m, guardados, apagados } = meios({ [L]: TXT('<link rel="icon" href="/i.jpg">'), [L + "i.jpg"]: JPG(8_000) });
+  const c = await logoDaLoja("boa-loja.com", m);
+  assertEquals(c?.endsWith(".webp"), true);
+  assertEquals([...guardados.keys()], [c!]);
+  assertEquals(apagados.length, 1);
+});
