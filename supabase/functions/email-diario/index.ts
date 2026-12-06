@@ -21,6 +21,15 @@
 //   EMAIL_FROM, APP_URL, HORA_ENVIO (ex.: "9"). STRIPE_SECRET_KEY (opcional): só para confirmar no Stripe quem está
 //   ativo sem periodo_fim guardado; sem a chave, essas pessoas não recebem.
 //
+// Falha do envio (2026-12-06): se o Resend recusar o envio, sai um alerta para ALERT_EMAIL e o cron volta a tentar nas
+// três horas seguintes (10h, 11h, 12h para as 9h), só com a lista que já devia ter saído (regras em estado.ts).
+// O mesmo acontece se a função nem chegou a responder à hora certa. O alerta vai pelo mesmo Resend: se a falha for da
+// conta inteira (chave, quota), fica só no log.
+// Para a repetição nunca enviar a mesma lista duas vezes, o dia fica RESERVADO em envios_diarios antes do envio
+// (enviados = -1); se o Resend recusar, a reserva é apagada (e a hora seguinte volta a tentar); se aceitar, passa ao
+// número de enviados. Uma reserva que ficou a meio (a função morreu durante o envio) não é reenviada sozinha: não se
+// sabe se os e-mails saíram; sai um alerta (enviados = -2 marca o alerta dado) e decide-se à mão com ?forcar=1.
+//
 // Envio manual:  POST …/email-diario?forcar=1  com x-cron-secret (envia a todos e regista o dia).
 // Teste:  POST …/email-diario?teste=1  com x-cron-secret: envia a lista mais recente SÓ para
 //   ALERT_EMAIL e não toca em envios_diarios (o envio das 09:00 do dia seguinte não é afetado).
@@ -30,7 +39,8 @@ import { enviarEmails, type Mensagem } from "../_shared/email.ts";
 import { cronSecretOk } from "../_shared/auth.ts";
 import { semSegredos } from "../_shared/log.ts";
 import { confirmadorStripe, destinatariosDoEmailDiario, type LinhaEmail } from "../_shared/recebe_email.ts";
-import { dataPorExtenso } from "./estado.ts";
+import { dataPorExtenso, listaJaDeviaTerSaido, momentoDeEnvio, proximaTentativa } from "./estado.ts";
+import { alertar } from "../_shared/alerta.ts";
 import { type Item, mensagemDiaria } from "./mensagem.ts";
 
 const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
@@ -39,6 +49,9 @@ const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE
 const APP_URL = Deno.env.get("APP_URL") ?? "https://provendrop.com/app.html";
 const HORA_ENVIO = Number.parseInt((Deno.env.get("HORA_ENVIO") ?? "-1").split(":")[0], 10);
 const ALERT_EMAIL = (Deno.env.get("ALERT_EMAIL") ?? "").trim();
+
+/** envios_diarios.enviados: -1 = dia reservado, envio em curso; -2 = ficou a meio e o alerta já saiu; ≥ 0 = enviado. */
+const EM_CURSO = -1, A_MEIO_AVISADO = -2;
 
 const json = (b: unknown, status = 200) =>
   new Response(JSON.stringify(b), { status, headers: { "Content-Type": "application/json" } });
@@ -60,11 +73,25 @@ Deno.serve(async (req) => {
   if (teste && !ALERT_EMAIL) return json({ erro: "ALERT_EMAIL em falta: o modo de teste não tem destinatário" }, 400);
   const { dia, hora, ddmm } = agoraLisboa();
 
-  if (!forcar && hora !== HORA_ENVIO) return json({ ok: true, saltado: "fora da hora", hora, hora_envio: HORA_ENVIO });
+  const momento = forcar ? "hora" : momentoDeEnvio(hora, HORA_ENVIO);
+  if (momento === "fora") return json({ ok: true, saltado: "fora da hora", hora, hora_envio: HORA_ENVIO });
 
-  const ja = await admin.from("envios_diarios").select("dia,feed_dia").eq("dia", dia).maybeSingle();
+  const ja = await admin.from("envios_diarios").select("dia,feed_dia,enviados").eq("dia", dia).maybeSingle();
   if (ja.error) return json({ erro: semSegredos(ja.error.message) }, 500);
-  if (ja.data && !forcar) return json({ ok: true, saltado: "já enviado hoje" });
+  if (ja.data && !forcar) {
+    // Reserva de uma tentativa anterior que nunca acabou: avisa uma vez e não reenvia (podia duplicar).
+    if (ja.data.enviados === EM_CURSO && momento === "repeticao") {
+      const marca = await admin.from("envios_diarios").update({ enviados: A_MEIO_AVISADO }).eq("dia", dia).eq("enviados", EM_CURSO).select("dia");
+      if (!marca.error && (marca.data?.length ?? 0) > 0) {
+        await alertar("E-mail diário ficou a meio", [
+          `O envio da lista de ${ja.data.feed_dia ?? "?"} começou e não acabou (a função parou durante o envio).`,
+          "Não se sabe se os e-mails saíram: ver em Resend → Emails. Se não saíram: POST …/email-diario?forcar=1 com x-cron-secret.",
+        ]);
+      }
+      return json({ ok: true, saltado: "envio anterior ficou a meio" });
+    }
+    return json({ ok: true, saltado: "já enviado hoje" });
+  }
 
   // Lista mais recente (nunca de um dia futuro).
   const ult = await admin.from("feed_dia").select("dia").lte("dia", dia).order("dia", { ascending: false }).limit(1).maybeSingle();
@@ -72,9 +99,12 @@ Deno.serve(async (req) => {
   if (!ult.data) return json({ ok: true, saltado: "sem feed", dia });
   const feedDia = ult.data.dia as string;
 
-  const repetido = await admin.from("envios_diarios").select("dia").eq("feed_dia", feedDia).limit(1);
+  const repetido = await admin.from("envios_diarios").select("dia").eq("feed_dia", feedDia).gte("enviados", 0).limit(1); // só envios concluídos
   if (repetido.error) return json({ erro: semSegredos(repetido.error.message) }, 500);
   if ((repetido.data?.length ?? 0) > 0 && !forcar) return json({ ok: true, saltado: "lista já enviada", feed_dia: feedDia });
+
+  // Hora de repetição: só a lista que já existia à hora de envio (de um dia anterior) e não saiu.
+  if (momento === "repeticao" && !listaJaDeviaTerSaido(feedDia, dia)) return json({ ok: true, saltado: "lista de hoje: sai amanhã", feed_dia: feedDia });
 
   const feed = await admin.from("feed_dia")
     .select("ordem,nicho,colecao,mercado_destaque,paises_ads,estado,alcance_eu,anuncios_ativos,anuncios_meta,anuncios_google,dias_ativo,data_inicio,zip_url,zip_path,kit_pronto,veredito,loja,link_colecao,porque_funciona")
@@ -106,6 +136,13 @@ Deno.serve(async (req) => {
     ? [{ to: ALERT_EMAIL, ...paraDireto }]
     : recebem.map((s) => ({ to: s.email, ...(s.origem === "click" ? paraClick : paraDireto) }));
   const porOrigem = { direto: recebem.filter((s) => s.origem === "direto").length, click: recebem.filter((s) => s.origem === "click").length };
+  // Reserva o dia ANTES de enviar: sem a reserva gravada não sai nenhum e-mail (uma falha da base não pode acabar em
+  // quatro envios da mesma lista). 23505 = outra chamada já tem o dia.
+  if (!teste) {
+    const linha = { dia, feed_dia: feedDia, enviados: EM_CURSO, enviado_em: new Date().toISOString() };
+    const reserva = forcar ? await admin.from("envios_diarios").upsert(linha) : await admin.from("envios_diarios").insert(linha);
+    if (reserva.error) return reserva.error.code === "23505" ? json({ ok: true, saltado: "já enviado hoje" }) : json({ erro: semSegredos(reserva.error.message) }, 500);
+  }
   let enviados = 0;
   try {
     enviados = mensagens.length ? await enviarEmails(mensagens) : 0;
@@ -114,12 +151,26 @@ Deno.serve(async (req) => {
     // resposta JSON legível, sem a chave, e sem registar o dia como enviado.
     const erro = semSegredos((e as Error).message);
     console.error(`email-diario ${feedDia}: ${erro}`);
+    if (!teste) {
+      // Nada saiu: liberta o dia para a hora seguinte voltar a tentar.
+      const livre = await admin.from("envios_diarios").delete().eq("dia", dia).eq("enviados", EM_CURSO);
+      if (livre.error) console.error(`email-diario: reserva de ${dia} por apagar: ${semSegredos(livre.error.message)}`);
+      const seguinte = forcar ? null : proximaTentativa(hora, HORA_ENVIO);
+      await alertar("E-mail diário não saiu", [
+        `A lista de ${feedDia} não foi enviada às ${String(hora).padStart(2, "0")}h (Lisboa): ${mensagens.length} destinatário(s) à espera.`,
+        `Erro do Resend: ${erro.slice(0, 300)}`,
+        seguinte !== null
+          ? `Volta a tentar sozinho às ${String(seguinte).padStart(2, "0")}h.`
+          : "Não há mais tentativas automáticas hoje. Depois de corrigir: POST …/email-diario?forcar=1 com x-cron-secret.",
+      ]);
+    }
     return json({ erro, feed_dia: feedDia, destinatarios: mensagens.length }, 502);
   }
 
   if (teste) return json({ ok: true, teste: true, feed_dia: feedDia, colecoes: n, destinatarios: mensagens.length, enviados });
 
-  const reg = await admin.from("envios_diarios").upsert({ dia, feed_dia: feedDia, enviados, enviado_em: new Date().toISOString() });
-  if (reg.error) return json({ erro: semSegredos(reg.error.message) }, 500);
+  // O dia já está reservado: mesmo que esta escrita falhe, a lista não volta a sair hoje.
+  const reg = await admin.from("envios_diarios").update({ feed_dia: feedDia, enviados, enviado_em: new Date().toISOString() }).eq("dia", dia);
+  if (reg.error) return json({ erro: semSegredos(reg.error.message), enviados }, 500);
   return json({ ok: true, dia, feed_dia: feedDia, colecoes: n, destinatarios: mensagens.length, por_origem: porOrigem, enviados });
 });

@@ -15,7 +15,8 @@
 // (verify_jwt = false em config.toml). Respostas:
 //   sem sessão 401 {"erro":"sem_sessao"}; corpo inválido 400; fora do teste 409 {"erro":"nao_em_teste"};
 //   kit de outro dia 403 {"erro":"fora_da_lista"}; segundo kit no dia 429 {"erro":"limite_diario"};
-//   plano já começado 409 {"erro":"ja_comecou"}; cartão recusado 402 {"erro":"pagamento_falhou"}.
+//   plano já começado 409 {"erro":"ja_comecou"}; cartão recusado 402 {"erro":"pagamento_falhou"};
+//   pedido repetido com o primeiro ainda em curso no Stripe 503 {"erro":"em_curso"} (chave de idempotência por minuto).
 // O estado passa de 'teste' a 'ativo' pelos eventos do Stripe no stripe-webhook (um só escritor).
 //
 // Deploy:  supabase functions deploy conta-membro --no-verify-jwt
@@ -26,7 +27,7 @@ import Stripe from "npm:stripe@17.7.0";
 import { createClient } from "npm:@supabase/supabase-js@2.49.1";
 import { temAcesso } from "../_shared/acesso.ts";
 import { semSegredos } from "../_shared/log.ts";
-import { decidirComecar, decidirKit, decidirPortal, diaLisboa } from "./regras.ts";
+import { chaveTentativa, decidirComecar, decidirKit, decidirPortal, diaLisboa } from "./regras.ts";
 
 const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY") ?? "", { apiVersion: "2025-02-24.acacia", httpClient: Stripe.createFetchHttpClient() });
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
@@ -138,9 +139,12 @@ Deno.serve(async (req) => {
     const d = decidirComecar({ emTeste, statusStripe: sub.status });
     if (!d.ok) return json(req, { erro: d.erro }, 409);
     try {
-      await stripe.subscriptions.update(sub.id, { trial_end: "now", payment_behavior: "error_if_incomplete", proration_behavior: "none" });
+      // Chave de idempotência por tentativa (regras.ts): dois pedidos seguidos acabam o teste e cobram UMA vez.
+      await stripe.subscriptions.update(sub.id, { trial_end: "now", payment_behavior: "error_if_incomplete", proration_behavior: "none" }, { idempotencyKey: chaveTentativa("comecar", sub.id) });
     } catch (e) {
       const tipo = (e as { type?: string }).type ?? "";
+      // O primeiro pedido com esta chave ainda está a correr no Stripe: este não fez nada; a página pede para tentar daqui a pouco.
+      if (tipo === "StripeIdempotencyError") return json(req, { erro: "em_curso" }, 503);
       if (tipo === "StripeCardError") return json(req, { erro: "pagamento_falhou" }, 402);
       throw e;
     }

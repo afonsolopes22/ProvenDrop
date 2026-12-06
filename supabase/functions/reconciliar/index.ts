@@ -4,8 +4,12 @@
 //   POST …/reconciliar  com x-cron-secret.
 // Compara as subscrições do Stripe (todas, excepto incomplete_expired) com
 // public.subscricoes e os acessos derivados em public.subscritores. Não escreve
-// nada: devolve o relatório em JSON e envia um alerta por e-mail quando há
+// nada ela própria: devolve o relatório em JSON e envia um alerta por e-mail quando há
 // divergências. Com STRIPE_ACCEPT_TEST=1 lê o modo de teste (a chave decide).
+// Reparação (2026-12-06, reparar.ts): uma subscrição viva que existe no Stripe e falta na base há mais de 15 min é
+// registada sozinha, pedindo-o ao stripe-webhook (?sincronizar=<sub>, a mesma rotina dos eventos); sai um alerta a
+// dizer o que foi registado. É a única escrita, e é o webhook que a faz.
+//   POST …/reconciliar?so_reparar=1  (pg_cron de hora a hora, migração 0038): só esta reparação, sem o relatório diário.
 // Também alerta quando há um evento REAL do Stripe por processar há mais de 1 hora (_shared/eventos_presos.ts).
 //
 // Deploy:  supabase functions deploy reconciliar --no-verify-jwt
@@ -18,6 +22,7 @@ import { idEmail, semSegredos } from "../_shared/log.ts";
 import { alertar } from "../_shared/alerta.ts";
 import { eventosPresos, lerPorProcessar, linhaAlerta } from "../_shared/eventos_presos.ts";
 import { deContaDeTeste, emailsDeTeste, semTeste } from "../_shared/teste.ts";
+import { emFalta, linhaReparacao, reparar, type Reparacao } from "./reparar.ts";
 
 type Membro = { email: string; origem: string; estado: string; user_id: string | null; bloqueado_em: string | null; em_atraso_desde: string | null; boas_vindas_em: string | null; is_test?: boolean | null };
 
@@ -49,13 +54,39 @@ Deno.serve(async (req) => {
 
   try {
     // 1. Stripe: todas as subscrições (paginação), excepto as expiradas sem pagamento.
-    const noStripe = new Map<string, { estado: Estado; customer: string; status: string }>();
+    const noStripe = new Map<string, { estado: Estado; customer: string; status: string; criadaMs: number }>();
     for await (const sub of stripe.subscriptions.list({ status: "all", limit: 100, expand: ["data.customer"] })) {
       if (sub.status === "incomplete_expired") continue;
-      noStripe.set(sub.id, { estado: estadoDe(sub.status), customer: typeof sub.customer === "string" ? sub.customer : sub.customer.id, status: sub.status });
+      noStripe.set(sub.id, { estado: estadoDe(sub.status), customer: typeof sub.customer === "string" ? sub.customer : sub.customer.id, status: sub.status, criadaMs: sub.created * 1000 });
     }
 
-    // 2. Base: subscricoes e subscritores.
+    // 2. Reparação: o que está vivo no Stripe e falta na base é registado pelo stripe-webhook (reparar.ts).
+    const soReparar = new URL(req.url).searchParams.get("so_reparar") === "1";
+    const ids = await admin.from("subscricoes").select("stripe_subscription_id");
+    if (ids.error) throw ids.error;
+    const porReparar = emFalta(
+      [...noStripe].map(([id, s]) => ({ id, estado: s.estado, criadaMs: s.criadaMs })),
+      new Set(((ids.data ?? []) as { stripe_subscription_id: string }[]).map((s) => s.stripe_subscription_id)), Date.now(),
+    );
+    const reparacoes: Reparacao[] = await reparar(porReparar, async (id) => {
+      const r = await fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/stripe-webhook?sincronizar=${encodeURIComponent(id)}`, {
+        method: "POST", headers: { "x-cron-secret": Deno.env.get("CRON_SECRET") ?? "", "Content-Type": "application/json" }, body: "{}",
+      });
+      return { status: r.status, corpo: await r.json().catch(() => ({})) as Record<string, unknown> };
+    });
+    const registadas = reparacoes.filter((r) => r.ok);
+    if (registadas.length) {
+      await alertar(`Reconciliação: ${registadas.length} subscrição(ões) em falta registada(s)`, [
+        "Estas subscrições existiam no Stripe e não na base (o evento do Stripe não chegou ao webhook). Foram lidas do Stripe e registadas agora:",
+        ...registadas.map(linhaReparacao),
+        "Quem tem acesso recebe o e-mail de entrada pelo caminho habitual. Ver em Stripe → Programadores → Eventos porque o evento falhou.",
+      ]);
+    }
+    if (reparacoes.length) console.log(`reparação: ${JSON.stringify(reparacoes)}`);
+    if (soReparar) return json({ ok: true, so_reparar: true, stripe: noStripe.size, reparadas: registadas.length, falhadas: reparacoes.length - registadas.length, detalhe: reparacoes.map(linhaReparacao) });
+    const falhou = new Map(reparacoes.filter((r) => !r.ok).map((r) => [r.id, r.detalhe]));
+
+    // 3. Base (já com o que foi reparado): subscricoes e subscritores.
     const subs = await admin.from("subscricoes").select("stripe_subscription_id,email,origem,estado");
     if (subs.error) throw subs.error;
     const naBase = new Map((subs.data ?? []).map((s) => [s.stripe_subscription_id, s]));
@@ -70,7 +101,7 @@ Deno.serve(async (req) => {
     // a) No Stripe e não na base (ou com estado diferente).
     for (const [id, s] of noStripe) {
       const b = naBase.get(id);
-      if (!b) { divergencias.push(`• ${id}: existe no Stripe (${s.status}) e não em subscricoes`); continue; }
+      if (!b) { divergencias.push(`• ${id}: existe no Stripe (${s.status}) e não em subscricoes${falhou.has(id) ? ` — reparação automática falhou (${falhou.get(id)})` : ""}`); continue; }
       if (b.estado !== s.estado) divergencias.push(`• ${id}: Stripe ${s.status} (${s.estado}) ≠ base ${b.estado}`);
     }
     // b) Na base e não no Stripe (apagada no Stripe, ou de outro modo/conta).
@@ -106,14 +137,14 @@ Deno.serve(async (req) => {
 
     const resumo = {
       ok: true, modo: modoTeste ? "teste" : "real",
-      stripe: noStripe.size, base: naBase.size, membros_com_acesso: comAcesso.length, contas_teste: teste.size, divergencias: divergencias.length, eventos_presos: presos.length,
+      stripe: noStripe.size, base: naBase.size, membros_com_acesso: comAcesso.length, contas_teste: teste.size, divergencias: divergencias.length, eventos_presos: presos.length, reparadas: registadas.length,
       detalhe: divergencias,
     };
     if (divergencias.length) {
       await alertar(`Reconciliação: ${divergencias.length} divergência(s) Stripe ↔ base`, [
         `Modo ${resumo.modo}. Stripe: ${noStripe.size} subscrições; base: ${naBase.size}; membros com acesso: ${comAcesso.length}.`,
         ...divergencias,
-        "Nada foi alterado. Ver docs/PAGAMENTOS.md (M7) para o procedimento.",
+        "Estas não foram alteradas. Ver docs/PAGAMENTOS.md (M7) para o procedimento.",
       ]);
     }
     console.log(`reconciliação: ${JSON.stringify({ ...resumo, detalhe: undefined })}`);
