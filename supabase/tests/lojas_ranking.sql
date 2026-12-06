@@ -59,6 +59,17 @@ begin
   select count(*) into i from public.ranking_lojas('QQ');
   ok := ok and i = 0 and (select count(*) from public.ranking_lojas(null)) = 0;
 
+  -- logo: o endereço vem no ranking; um endereço fora de fotos/lojas do Supabase é recusado
+  update public.lojas set logo_url = 'https://abc.supabase.co/storage/v1/object/public/fotos/lojas/zz-teste.example-0123456789abcdef0123456789abcdef.png'
+   where dominio = (select x.dominio from public.ranking_lojas('ZY') x where x.posicao = 1);
+  ok := ok and (select count(*) from public.ranking_lojas('ZY') x where x.logo_url is not null) = 1
+           and (select x.logo_url like '%/fotos/lojas/zz-teste.example-%' from public.ranking_lojas('ZY') x where x.posicao = 1);
+  begin
+    update public.lojas set logo_url = 'https://outro-site.example/logo.png' where dominio like 'zz-teste-n%';
+    ok := false;
+  exception when check_violation then null;
+  end;
+
   ok := ok and not has_function_privilege('anon', 'public.ranking_lojas(text)', 'execute')
            and has_function_privilege('authenticated', 'public.ranking_lojas(text)', 'execute')
            and not (select prosecdef from pg_proc where oid = 'public.ranking_lojas(text)'::regprocedure);

@@ -4,7 +4,7 @@
 -- mais anúncios Meta ativos, e uma página por loja (descrição, gráfico de anúncios ativos, top coleções).
 -- A rotina de pesquisa envia os dados com `publicar_plataforma.py --lojas base.json`.
 --
---   * lojas: uma linha por loja genérica verificada. Uma loja que passe a excluída (marca) é APAGADA pela rotina
+--   * lojas: uma linha por loja genérica verificada (com o seu logo, quando a rotina o conseguiu copiar). Uma loja que passe a excluída (marca) é APAGADA pela rotina
 --     (e, por arrasto, o seu histórico e as suas top coleções).
 --   * loja_historico: uma linha por loja, dia e país medido. Qualquer dos dois valores pode vir vazio (os anúncios
 --     Google são medidos uma vez por semana). Um dia sem medição não tem linha: nunca um 0 inventado.
@@ -28,10 +28,12 @@ create table if not exists public.lojas (
   so_google     boolean     not null default false,
   descricao     text        check (char_length(descricao) <= 220),
   descricao_em  date,
+  logo_url      text        check (logo_url ~ '^https://[a-z0-9]+\.supabase\.co/storage/v1/object/public/fotos/lojas/[a-z0-9.-]+-[0-9a-f]{32}\.(png|jpg|webp|ico)$'),
   atualizado_em timestamptz not null default now()
 );
 comment on table public.lojas is 'Lojas genéricas verificadas pela ProvenDrop (Store research). dominio sem "www." e em minúsculas. As lojas excluídas (marcas) são apagadas pela rotina.';
 comment on column public.lojas.descricao is 'Uma ou duas frases em inglês, só factos comerciais (o que vende, preços, mercados, envio). Nunca nomes de pessoas, e-mails, telefones nem empresas.';
+comment on column public.lojas.logo_url is 'O ícone da própria loja, copiado pela rotina para o bucket público "fotos" (fotos/lojas/<domínio>-<token>.<ext>). Vazio: a app mostra a inicial do domínio.';
 comment on column public.lojas.so_google is 'A loja não tem anúncios Meta; só é medida no Google (semanal).';
 
 create table if not exists public.loja_historico (
@@ -85,10 +87,11 @@ create policy "top colecoes das lojas so para membros com acesso" on public.loja
 --   * ordem: anúncios Meta do dia (mais primeiro), depois anúncios Google, depois o domínio.
 --   * variacao_7d: anúncios Meta do dia menos os da medição REAL mais próxima de 7 dias antes, entre 5 e 9 dias
 --     (empate: a mais antiga, como em evolucao.js). Sem medição nessa janela: vazio. Nada é interpolado.
+drop function if exists public.ranking_lojas(text);
 create or replace function public.ranking_lojas(p_pais text)
 returns table (
   posicao integer, dominio text, anuncios_meta integer, variacao_7d integer, anuncios_google integer,
-  nichos text[], meta_page_id text, top_colecao text, top_colecao_anuncios integer, dia date
+  nichos text[], meta_page_id text, top_colecao text, top_colecao_anuncios integer, dia date, logo_url text
 )
 language sql stable security invoker set search_path = public as $$
   with alvo as (
@@ -118,7 +121,7 @@ language sql stable security invoker set search_path = public as $$
                                and r.dia between ultimo.dia - 9 and ultimo.dia - 5
                              order by abs((ultimo.dia - r.dia) - 7), r.dia
                              limit 1),
-         x.anuncios_google, l.nichos, l.meta_page_id, t.link_colecao, t.anuncios, (select u.dia from ultimo u)
+         x.anuncios_google, l.nichos, l.meta_page_id, t.link_colecao, t.anuncios, (select u.dia from ultimo u), l.logo_url
     from medidas x
     join public.lojas l on l.dominio = x.dominio
     left join public.loja_top_colecoes t on t.dominio = x.dominio and t.ordem = 1
