@@ -1,7 +1,8 @@
 # Rotina: dados da página de cada coleção (2026-12-01)
 
-> **2026-12-06:** as mudanças 1 a 4 já estão no `publicar_plataforma.py` do vault. Por aplicar está só a
-> **mudança 5** (procura por mercado, coluna "Demand"), no fim deste documento.
+> **2026-12-06:** as mudanças 1 a 5 já estão no `publicar_plataforma.py` do vault. A **mudança 5** (procura por
+> mercado, coluna "Demand") foi aplicada em 2026-12-06 (5a a 5c) e as coleções já publicadas foram preenchidas.
+> A regra 5d para o texto da rotina está em `_dados/provendrop/mudanca-5d.md`, no vault.
 
 A área de membros passou a ter uma página por coleção (`app.html?c=<id>`). Essa página usa colunas novas em
 `feed_dia` e uma tabela nova, `colecao_kit`, ambas criadas pela migração `supabase/migrations/0024_pagina_colecao.sql`,
