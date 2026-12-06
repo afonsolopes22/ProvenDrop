@@ -519,6 +519,8 @@
   /* under 1280px only the symbols show; the names stay for screen readers */
   @media (max-width: 1279px) { .tema-t { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } .tema button { position: relative; padding: 0 6px; } }
   @media (max-width: 479px) { .tema button { min-width: 28px; padding: 0 3px; } }
+  /* 320 px phones: the theme switch and "Sign out" sit closer, so the header never leaves the screen */
+  @media (max-width: 359px) { .tema button { min-width: 24px; padding: 0 2px; } #who .btn-sm { padding-right: 8px; padding-left: 8px; } }
   #btnSair { white-space: nowrap; }
 
   /* ── Stores (2026-12-05): ranking by country and the store page (app.js) ── */
