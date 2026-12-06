@@ -140,11 +140,11 @@
   const esquecerLoja = () => { lojaPedida = null; try { sessionStorage.removeItem(LOJA_KEY); } catch { /* private mode */ } };
 
   /* ── addresses per tab (2026-11-28) ─────────────────────────────── */
-  /* Each tab has its own address, named like the menu: provendrop.com/today, /library, /stores, /preferences, /subscription.
+  /* Each tab has its own address, named like the menu: provendrop.com/today, /library, /stores, /trending, /preferences, /subscription.
      GitHub Pages has no rewrites, so opening one of these directly lands on 404.html, which sends it here as
      app.html?tab=<name>; the tab is read once, kept for after sign-in, and the address is set back with
      history.pushState/replaceState in go(). The page itself is still app.html (sign-in links keep using it). */
-  const ROTAS = { hoje: "/today", arquivo: "/library", lojas: "/stores", prefs: "/preferences", conta: "/subscription" };
+  const ROTAS = { hoje: "/today", arquivo: "/library", lojas: "/stores", trending: "/trending", prefs: "/preferences", conta: "/subscription" };
   const TAB_DA_ROTA = Object.fromEntries(Object.entries(ROTAS).map(([t, r]) => [r.slice(1), t]));
   const tabDoCaminho = p => TAB_DA_ROTA[String(p || "").replace(/^\/+|\/+$/g, "").toLowerCase()] || null;
   let tabPedida = tabDoCaminho(location.pathname), tabAtual = null;
@@ -319,7 +319,7 @@
   }
 
   /* ── tabs ───────────────────────────────────────────────────────── */
-  const paineis = { hoje:"#tHoje", arquivo:"#tArquivo", lojas:"#tLojas", prefs:"#tPrefs", conta:"#tConta" };
+  const paineis = { hoje:"#tHoje", arquivo:"#tArquivo", lojas:"#tLojas", trending:"#tTrending", prefs:"#tPrefs", conta:"#tConta" };
   function go(tab, historico = "push"){
     if(!paineis[tab]) tab = "hoje";
     const rota = ROTAS[tab];
@@ -332,6 +332,7 @@
     Object.entries(paineis).forEach(([k, s]) => { $(s).hidden = k !== tab; });
     document.querySelectorAll("#tabs [data-tab]").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === tab));
     if(tab === "lojas") carregarRanking();
+    if(tab === "trending") carregarTrending();
     if(tab === "arquivo"){ const t = emTeste(); $("#libTeste").hidden = !t; $("#libCorpo").hidden = t; $("#barLib").hidden = t; if(!t && !verdes) carregarArquivo(); }
     scrollTo({ top: 0 });
   }
@@ -362,6 +363,7 @@
     if(lojaAtual && lojaDados) pintarLoja();   // "View in ProvenDrop" needs the feed
     renderRecebidas(); renderPrefsForm();
     retiradas = new Set(); { const vistas = new Set(); for(const r of feedTodos){ const k = chave(r); if(vistas.has(k)) continue; vistas.add(k); if(r.retirada === true) retiradas.add(k); } }
+    if(tabAtual === "trending") pintarTrDetalhe();   // "In ProvenDrop" (Trending) needs the feed and the withdrawn ones
     if(!feedTodos.length){ diaLista = ""; renderTopo([]); feed.innerHTML = '<div class="empty">No collections published yet. ' + (HORA ? "They arrive every day at " + esc(HORA) + "." : "") + '</div>'; return true; }
     const d = feedTodos[0].dia;
     feedRows = feedTodos.filter(r => r.dia === d && visivel(r));
@@ -1240,6 +1242,187 @@
     $("#ljAds").innerHTML = botaoAds(lojaDados.loja.meta_page_id, lojaMercado, "btn");
     $("#ljMercado").focus();
   });
+
+  /* ── trending (2026-12-06; migrations 0036 and 0037) ────────────── */
+  /* "Trending": per country, the keywords the routine measures (trending_keywords: change of Google searches in 30
+     days, Meta ads mentioning it, stores we track, peak month, rising searches, linked collections) and, for the chosen
+     one, its weekly series (trending_series: Google Trends 0-100 and Meta ads). Read-only; RLS decides who reads (as for
+     the lists). Before the migration, or on any error, the tab says there is nothing measured yet. A missing value is
+     shown as "—" (or left out), never as 0. Light on purpose: one list, one line of facts, one chart, three lines. */
+  const TR_PAIS_KEY = "pd_trending_pais";
+  let trPais = (() => { try { const v = localStorage.getItem(TR_PAIS_KEY); return MARKETS.includes(v) ? v : MARKETS[0]; } catch { return MARKETS[0]; } })();
+  const trCache = new Map();      /* country → rows of trending_keywords (kept for this visit) */
+  const trSerieCache = new Map(); /* "CC|keyword" → rows of trending_series */
+  let trSel = null, trNicho = "", trFalhou = null;
+  const TR_ERRO = "The keywords could not be loaded right now.";   /* same wording as Today and the Library */
+  const TR_NICHOS = [["", "All"], ["Roupa Feminina", "Women"], ["Roupa Masculina", "Men"], ["House Decor", "Home"]];
+  const MESES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  /* Search key: lower case, no accents, the letters NFD does not split folded by hand (ø, æ, œ, ß, ł, đ), single spaces.
+     "panier a linge" finds "Panier à linge"; "strikket troje" finds "Strikket trøje". Same rule as publicar_plataforma.py. */
+  const DOBRA = { "ø": "o", "æ": "ae", "œ": "oe", "ß": "ss", "ł": "l", "đ": "d" };
+  const dobrar = s => String(s ?? "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[øæœßłđ]/g, c => DOBRA[c]).replace(/\s+/g, " ").trim();
+  const trNome = r => String(r.keyword_en || "").trim() || String(r.keyword || "").trim();
+  const numero = v => { if(v == null || v === "") return null; const n = Number(v); return Number.isFinite(n) ? n : null; };
+  const pct = v => { const n = numero(v); if(n == null) return "—"; const k = Math.round(n); return k > 0 ? `+${fmt(k)}%` : k < 0 ? `−${fmt(-k)}%` : "0%"; };
+  const trD30 = v => { const n = numero(v), k = n == null ? null : Math.round(n); return k == null ? '<span class="tr-d">—</span>' : k > 0 ? `<span class="tr-d up">▲ ${pct(k)}</span>` : k < 0 ? `<span class="tr-d down">▼ ${pct(k)}</span>` : '<span class="tr-d">0%</span>'; };
+  const trLista = v => (Array.isArray(v) ? v : []).map(s => String(s ?? "").trim()).filter(Boolean);
+  const mesData = s => Date.parse(String(s).slice(0, 10) + "T12:00:00Z");
+  const MESES_LONGOS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  /* Google searches a month (volume_mensal, migration 0037): "~880", "~1.2k", "~12k", "~1.2M". Empty → null (nothing shown). */
+  const trVolume = v => { const n = numero(v); if(n == null || n < 0) return null; const r = Math.round(n);
+    if(r < 1000) return `~${r}`;
+    if(r < 1e4){ const k = Math.round(r / 100) / 10; if(k < 10) return `~${k.toFixed(1)}k`; }   // 9 960 rounds to 10k: next line
+    if(r < 1e6){ const k = Math.round(r / 1000); if(k < 1000) return `~${k}k`; }                   // 999 600 rounds to 1000k: millions
+    const m = r / 1e6; return m < 9.95 ? `~${m.toFixed(1)}M` : `~${Math.round(m)}M`; };
+  const hojeISO = (dias = 0) => { const d = new Date(); d.setDate(d.getDate() + dias); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+  const TR_COLS = "pais,keyword,keyword_en,nicho,d30,pico_mes,related,anuncios_meta,lojas_seguidas,colecoes,atualizado_em";
+  const TR_COLS_0037 = ",volume_mensal,proximo_pico,subida_esperada";
+  { const sel = $("#trPais"); sel.innerHTML = MARKETS.map(c => `<option value="${c}">${esc(pais(c))}</option>`).join(""); sel.value = trPais;
+    sel.addEventListener("change", () => { if(!MARKETS.includes(sel.value)) return; trPais = sel.value; trSel = null; try { localStorage.setItem(TR_PAIS_KEY, trPais); } catch { /* private mode */ } carregarTrending(); });
+    $("#trNichos").innerHTML = TR_NICHOS.map(([v, l]) => `<button type="button" data-tr-nicho="${esc(v)}" aria-pressed="${v === trNicho}">${esc(l)}</button>`).join("");
+    $("#trNichos").addEventListener("click", e => { const b = e.target.closest("[data-tr-nicho]"); if(!b) return; trNicho = b.dataset.trNicho; $("#trNichos").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x === b))); pintarTrending(); });
+    $("#trBusca").addEventListener("input", () => pintarTrending()); }
+  async function carregarTrending(){
+    const cc = trPais, box = $("#trBox"); $("#trPais").value = cc;
+    if(!trCache.has(cc)){
+      box.innerHTML = '<div class="empty">Loading…</div>'; $("#trRodape").hidden = true; $("#trNichos").hidden = true; $("#trProx").hidden = true;
+      let rows = null; trFalhou = null;
+      const ler = cols => sb.from("trending_keywords").select(cols).eq("pais", cc).order("d30", { ascending: false, nullsFirst: false }).order("keyword");
+      try { let { data, error } = await ler(TR_COLS + TR_COLS_0037);
+        /* before migration 0037 the three new columns do not exist (42703): read without them (no Coming up, no volume) */
+        if(error && error.code === "42703") ({ data, error } = await ler(TR_COLS));
+        if(!error && Array.isArray(data)) rows = data; } catch { /* network: the "could not be loaded" notice below */ }
+      /* a failed read (network, RLS, table missing) is not an empty country: say so, and do not keep it (next visit retries) */
+      if(!rows) trFalhou = cc;
+      if(rows) trCache.set(cc, rows.filter(r => String(r.keyword || "").trim()).sort((a, b) => { const x = numero(a.d30), y = numero(b.d30); return (x == null) - (y == null) || (y ?? 0) - (x ?? 0) || trNome(a).localeCompare(trNome(b)); }));
+      if(trPais !== cc) return;   // another country was chosen meanwhile
+    }
+    pintarTrending();
+  }
+  /* The list (country, niche, search) and the detail of the chosen keyword. The search looks in every keyword of the
+     country (keyword and keyword_en), whatever the niche: "We don't track this keyword yet." is then true. */
+  function pintarTrending(){
+    const cc = trPais, box = $("#trBox"), rod = $("#trRodape"), rows = trCache.get(cc) || [];
+    pintarTrProx(rows);
+    if(!trCache.has(cc) && trFalhou === cc){ box.innerHTML = `<div class="empty">${TR_ERRO}</div>`; rod.hidden = true; $("#trNichos").hidden = true; return; }
+    if(!rows.length){ box.innerHTML = `<div class="empty">No keywords measured in ${esc(pais(cc))} yet.</div>`; rod.hidden = true; $("#trNichos").hidden = true; return; }
+    $("#trNichos").hidden = false;
+    const termo = dobrar($("#trBusca").value);
+    const vis = termo ? rows.filter(r => dobrar(r.keyword).includes(termo) || dobrar(r.keyword_en).includes(termo)) : rows.filter(r => !trNicho || String(r.nicho || "").trim().toLowerCase() === trNicho.toLowerCase());
+    if(!vis.some(r => r.keyword === trSel)) trSel = vis.length ? vis[0].keyword : null;
+    const listaHtml = vis.length ? vis.map(r => `<button type="button" class="tr-row" data-tr-kw="${esc(r.keyword)}" aria-current="${r.keyword === trSel}"><span>${esc(trNome(r))}</span>${trD30(r.d30)}</button>`).join("")
+      : termo ? "" : `<p class="tr-vazio">No keywords in this niche yet.</p>`;
+    box.innerHTML = `<div class="tr-grid"><div class="tr-lista" id="trLista"${!vis.length && termo ? " hidden" : ""}>${listaHtml}</div><div class="tr-det" id="trDet" aria-live="polite"></div></div>`;
+    const ult = rows.map(r => String(r.atualizado_em || "").slice(0, 10)).filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d)).sort().at(-1);
+    rod.textContent = `${ult ? `Updated ${dia(ult)}. ` : ""}Google searches are relative (0-100). Meta ads include all advertisers.`; rod.hidden = false;
+    if(!vis.length && termo){ $("#trDet").innerHTML = `<h2>${esc($("#trBusca").value.trim())}</h2><p class="tr-facts">We don't track this keyword yet.</p>`; return; }
+    pintarTrDetalhe();
+  }
+  /* "Coming up" (migration 0037): up to 5 keywords of the country whose usual peak week (proximo_pico, the Monday of
+     that week) has not ended yet: proximo_pico >= today - 6 days, so the peak week in course counts. The nearest first
+     (same week: the bigger expected rise first). The month shown is that of the later of proximo_pico and today (a
+     peak week that began on 30 November says "December" on 2 December). Every keyword of the country, whatever the
+     niche or the search. None → the section is not shown. */
+  function pintarTrProx(rows){
+    const box = $("#trProx"), hoje = hojeISO(), desde = hojeISO(-6);
+    const prox = rows.map(r => ({ r, d: String(r.proximo_pico ?? "").slice(0, 10), s: numero(r.subida_esperada) }))
+      .filter(x => /^\d{4}-\d{2}-\d{2}$/.test(x.d) && x.d >= desde && Number.isFinite(mesData(x.d)))
+      .sort((a, b) => (a.d < b.d ? -1 : a.d > b.d ? 1 : 0) || (a.s == null) - (b.s == null) || (b.s ?? 0) - (a.s ?? 0) || trNome(a.r).localeCompare(trNome(b.r))).slice(0, 5);
+    if(!prox.length){ box.hidden = true; box.innerHTML = ""; return; }
+    box.innerHTML = `<h2 class="tr-prox-h">Coming up</h2>` + prox.map(({ r, d, s }) => `<button type="button" class="tr-up" data-tr-up="${esc(r.keyword)}"><span class="tr-up-k">${esc(trNome(r))}</span> · Usually peaks in ${MESES_LONGOS[new Date(mesData(d > hoje ? d : hoje)).getUTCMonth()]}${s == null ? "" : ` · ${pct(s)} vs now (last year)`}</button>`).join("");
+    box.hidden = false;
+  }
+  /* Opens a keyword (of this country or another): clears the search and the niche, so the list shows it, and selects it.
+     Another country becomes the chosen one (remembered), without reloading the page. */
+  function trAbrir(cc, kw){
+    if(!MARKETS.includes(cc)) return;
+    trSel = kw; trNicho = ""; $("#trBusca").value = "";
+    $("#trNichos").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.trNicho === "")));
+    if(cc !== trPais){ trPais = cc; try { localStorage.setItem(TR_PAIS_KEY, cc); } catch { /* private mode */ } }
+    carregarTrending().then(() => { if(matchMedia("(max-width: 759px)").matches) $("#trDet")?.scrollIntoView({ block: "start", behavior: "smooth" }); });
+  }
+  $("#trProx").addEventListener("click", e => { const b = e.target.closest("[data-tr-up]"); if(b) trAbrir(trPais, b.dataset.trUp); });
+  /* "Where else it's hot": the same keyword_en (folded as in the search) in the other countries. One read of every
+     country's keywords (pais, keyword, keyword_en, d30), kept for the visit only when it worked and brought rows: an
+     error or an empty answer (no session or no access yet) is not kept and is tried again when the next keyword is
+     opened (at most once per opening). Until then the line is simply not shown. */
+  let trTodos = null, trTodosP = null, trTodosTentou = "";
+  function carregarTrTodos(){
+    if(trTodos || trTodosP) return trTodosP;
+    trTodosP = (async () => { let rows = null;
+      try { const { data, error } = await sb.from("trending_keywords").select("pais,keyword,keyword_en,d30").order("pais").order("keyword").range(0, 999); if(!error && Array.isArray(data) && data.length) rows = data; } catch { /* network: no line */ }
+      trTodos = rows; trTodosP = null; if(rows) pintarTrOnde(); })();
+    return trTodosP;
+  }
+  function trOnde(cc, r){
+    const k = dobrar(r.keyword_en); if(!k || !trTodos) return "";
+    const por = new Map();
+    /* two keywords of one country with the same keyword_en: the one with the highest d30 (null last; tie: the first by keyword) */
+    for(const x of trTodos){ const p = String(x.pais ?? "").trim().toUpperCase(); if(p === cc || !MARKETS.includes(p) || !String(x.keyword ?? "").trim() || dobrar(x.keyword_en) !== k) continue;
+      const a = por.get(p), dx = numero(x.d30), da = a ? numero(a.d30) : null; if(!a || (dx != null && (da == null || dx > da))) por.set(p, x); }
+    const ps = MARKETS.filter(p => por.has(p)); if(!ps.length) return "";
+    return `<p>Where else it's hot: ${ps.map(p => `<a href="/trending" data-tr-onde="${esc(p)}" data-tr-okw="${esc(por.get(p).keyword)}">${esc(pais(p))}</a> ${pct(por.get(p).d30)}`).join(" · ")}</p>`;
+  }
+  function pintarTrOnde(){   /* the cross-country read arrived after the detail was painted */
+    const slot = $("#trDet .tr-onde"); if(!slot) return;
+    const r = (trCache.get(trPais) || []).find(x => x.keyword === trSel); slot.innerHTML = r ? trOnde(trPais, r) : "";
+  }
+  $("#trBox").addEventListener("click", e => {
+    const b = e.target.closest("[data-tr-kw]");
+    if(b){ trSel = b.dataset.trKw; $("#trBox").querySelectorAll("[data-tr-kw]").forEach(x => x.setAttribute("aria-current", String(x === b))); pintarTrDetalhe();
+      if(matchMedia("(max-width: 759px)").matches) $("#trDet")?.scrollIntoView({ block: "start", behavior: "smooth" }); return; }
+    const o = e.target.closest("[data-tr-onde]");
+    if(o){ if(e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); trAbrir(o.dataset.trOnde, o.dataset.trOkw); return; }
+    const c = e.target.closest("[data-tr-c]");
+    if(c){ if(e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); abrirPagina(c.dataset.trC); }
+  });
+  /* The same collection in the member area: the newest visible sending of that link (its title and its page ?c=<id>). */
+  const colNaProvenDrop = link => { const k = normLink(link); if(!k) return null; const r = feedTodos.find(x => visivel(x) && normLink(x.link_colecao) === k); const id = String(r?.id_curto || "").toUpperCase(); return C_RE.test(id) ? { id, nome: titulo(r) } : null; };
+  async function pintarTrDetalhe(){
+    const det = $("#trDet"); if(!det || $("#tTrending").hidden) return;
+    const cc = trPais, r = (trCache.get(cc) || []).find(x => x.keyword === trSel); if(!r) return;
+    const chaveS = cc + "|" + r.keyword;
+    if(!trTodos && trTodosTentou !== chaveS){ trTodosTentou = chaveS; carregarTrTodos(); }   // "Where else": never waited for
+    const facto = v => { const n = inteiro(v); return n == null ? "—" : fmt(n); };
+    const pico = inteiro(r.pico_mes), rel = trLista(r.related);
+    const cols = [...new Map(trLista(r.colecoes).map(colNaProvenDrop).filter(Boolean).map(c => [c.id, c])).values()];
+    const vol = trVolume(r.volume_mensal);   /* empty: left out (never "—") */
+    const factos = [`Searches <b>${pct(r.d30)}</b> in 30 days`, ...(vol ? [`<b>${vol}</b> searches/month`] : []), `<b>${facto(r.anuncios_meta)}</b> Meta ads mentioning it`, `<b>${facto(r.lojas_seguidas)}</b> stores we track`];
+    if(pico >= 1 && pico <= 12) factos.push(`peaks in <b>${MESES[pico - 1]}</b>`);
+    const mais = [`<p>Searched as “${esc(String(r.keyword).trim())}” in ${esc(pais(cc))}.</p>`];
+    if(rel.length) mais.push(`<p>Rising: ${rel.map(esc).join(", ")}.</p>`);
+    if(cols.length) mais.push(`<p>In ProvenDrop: ${cols.map(c => `<a href="/app.html?c=${esc(c.id)}" data-tr-c="${esc(c.id)}">${esc(c.nome)}</a>`).join(", ")}</p>`);
+    const pintar = serie => { if(trSel !== r.keyword || trPais !== cc) return;
+      det.innerHTML = `<h2>${esc(trNome(r))}</h2><p class="tr-facts">${factos.map(f => `<span class="tr-f">${f}</span>`).join(" · ")}</p>${serie == null ? '<p class="tr-nodata">Loading…</p>' : serie === false ? '<p class="tr-nodata">The chart could not be loaded right now.</p>' : trGrafico(serie)}<div class="tr-more">${mais.join("")}<div class="tr-onde">${trOnde(cc, r)}</div></div>`; };
+    if(trSerieCache.has(chaveS)) return pintar(trSerieCache.get(chaveS));
+    pintar(null);
+    let serie = null;   /* null after the read: it failed (shown as "could not be loaded", never as "No data"); not kept */
+    try { const { data, error } = await sb.from("trending_series").select("semana,google,anuncios_meta").eq("pais", cc).eq("keyword", r.keyword).order("semana"); if(!error && Array.isArray(data)){ serie = data; trSerieCache.set(chaveS, data); } } catch { /* network: the notice below */ }
+    pintar(serie || false);
+  }
+  /* One chart, on one axis of dates: the Google line (weeks with a value, up to 52 weeks back from the newest row) and
+     the Meta bars (weeks with a value in the last 84 days). A week without a value has no point and no bar; a measured
+     0 gets a thin bar. No Google point at all: "no data" instead of the chart. */
+  function trGrafico(serie){
+    const s = serie.map(x => ({ t: mesData(x.semana), g: inteiro(x.google), m: inteiro(x.anuncios_meta) })).filter(x => Number.isFinite(x.t)).sort((a, b) => a.t - b.t);
+    if(!s.length) return '<p class="tr-nodata">No data</p>';
+    const fim = s.at(-1).t, DIA = 864e5;
+    const linha = s.filter(x => x.g != null && x.t > fim - 364 * DIA), barras = s.filter(x => x.m != null && x.t > fim - 84 * DIA);   /* exactly 52 and 12 weekly rows */
+    if(!linha.length) return '<p class="tr-nodata">No data</p>';
+    const ini = Math.min(linha[0].t, barras.length ? barras[0].t : Infinity, fim - 7 * DIA), W = 600, H = 216, span = Math.max(DIA, fim - ini);
+    const X = t => (t - ini) / span * W, Y = g => 6 + (1 - Math.max(0, Math.min(100, g)) / 100) * (H - 12);
+    const mMax = Math.max(1, ...barras.map(x => x.m)), bw = Math.max(4, 4 * DIA / span * W);
+    const rects = barras.map(x => { const h = Math.max(1.5, x.m / mMax * H * 0.22); return `<rect class="tr-bar" x="${Math.max(0, Math.min(W - bw, X(x.t) - bw / 2)).toFixed(1)}" y="${(H - h).toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="2"><title>${esc(diaMes(new Date(x.t).toISOString().slice(0, 10)))} · ${fmt(x.m)} Meta ${x.m === 1 ? "ad" : "ads"}</title></rect>`; }).join("");
+    const pts = linha.map(x => `${X(x.t).toFixed(1)},${Y(x.g).toFixed(1)}`).join(" ");
+    /* month labels (HTML, so the stretched SVG never distorts them): every 2nd month, every 3rd on phones */
+    const rot = []; { const d = new Date(ini); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() + 1); d.setUTCHours(12, 0, 0, 0);
+      for(let k = 0; d.getTime() <= fim; k++, d.setUTCMonth(d.getUTCMonth() + 1)){ const p = (d.getTime() - ini) / span * 100; if(p < 3 || p > 97) continue;
+        if(k % 2 && k % 3) continue; rot.push(`<span class="${[k % 2 ? "n2" : "", k % 3 ? "n3" : ""].join(" ").trim()}" style="left:${p.toFixed(2)}%">${MESES[d.getUTCMonth()]}</span>`); } }
+    return `<div class="tr-fig" data-tr-graf><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Google searches over the last 12 months and Meta ads over the last 12 weeks">
+        <line class="tr-base" x1="0" y1="${H}" x2="${W}" y2="${H}"/>${rects}${linha.length > 1 ? `<polyline class="tr-line" points="${pts}"/>` : `<circle class="tr-pt" cx="${pts.split(",")[0]}" cy="${pts.split(",")[1]}" r="3"/>`}</svg>
+        <div class="tr-x" aria-hidden="true">${rot.join("")}</div></div>
+      <p class="tr-leg"><span><i class="l"></i>Google Trends, last 12 months</span><span><i class="b"></i>Meta ads, last 12 weeks</span></p>`;
+  }
 
   /* ── library (was "Archive" until 2026-11-08) ───────────────────── */
   /* One load at a time (go("arquivo") and abrirColecao() may both ask for it); a failed load can be retried. */
