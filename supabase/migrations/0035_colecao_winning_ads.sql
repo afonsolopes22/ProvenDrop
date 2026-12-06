@@ -7,9 +7,10 @@
 -- Nunca se guarda o criativo da outra loja (imagem, vídeo ou texto copiado): só a nossa descrição e o id do anúncio.
 --
 --   * Uma linha por coleção, com a lista inteira em `ads` (até 3 objetos, mais antigo primeiro):
---       {"id": "<só algarismos>", "formato": "video" | "image" | "carousel", "inicio": "AAAA-MM-DD",
---        "alcance_eu": <número> | null, "gancho": "<inglês, até 80>", "oferta": "<inglês, até 60>" | null,
+--       {"id": "<só algarismos>", "formato": "video" | "image" | "carousel" | null, "inicio": "AAAA-MM-DD",
+--        "alcance_eu": <número> | null, "gancho": "<inglês, até 80>" | null, "oferta": "<inglês, até 60>" | null,
 --        "visto_em": "AAAA-MM-DD"}
+--     Sem formato ou sem gancho a página esconde esse texto (a rotina preenche sempre os dois: passos_extra BE.5).
 --     O upsert por link_colecao substitui a versão anterior de uma só vez (nunca ficam restos da lista antiga).
 --     alcance_eu null = fora da UE ou não medido (nunca 0). Lista vazia = coleção sem anúncios Meta (só Google).
 --   * visto_em: o dia mais recente em que a rotina viu estes anúncios ("As of <dia>").

@@ -920,11 +920,13 @@
   const AD_UM = id => `https://www.facebook.com/ads/library/?id=${encodeURIComponent(id)}`;
   const nDias = n => `${fmt(n)} ${n === 1 ? "day" : "days"}`;
   /* The newest row of the collection → { ads (oldest first, at most 3), visto (latest day seen) }, or null without
-     a valid ad. An ad without a numeric id, a known format, a start day or a hook is left out. */
+     a valid ad. An ad without a numeric id or a start day is left out. One without a known format or without a hook
+     stays: the page leaves out what is missing (never an empty label, never "null"). */
+  const waTexto = v => { const t = String(v ?? "").trim(); return /^(null|undefined|none|~)?$/i.test(t) ? "" : t; };
   function winningAdsDe(linhas){
     const l = (linhas || []).filter(x => x && Array.isArray(x.ads)).sort((a, b) => String(b.visto_em || "").localeCompare(String(a.visto_em || "")))[0];
     if(!l) return null;
-    const ads = l.ads.filter(a => a && /^\d{5,25}$/.test(String(a.id ?? "")) && WA_FORMATO[a.formato] && WA_DIA.test(String(a.inicio || "")) && String(a.gancho || "").trim())
+    const ads = l.ads.filter(a => a && /^\d{5,25}$/.test(String(a.id ?? "")) && WA_DIA.test(String(a.inicio || "")))
       .sort((a, b) => String(a.inicio).localeCompare(String(b.inicio))).slice(0, 3);
     if(!ads.length) return null;
     return { ads, visto: [l.visto_em, ...ads.map(a => a.visto_em)].map(d => String(d || "").slice(0, 10)).filter(d => WA_DIA.test(d)).sort().at(-1) || "" };
@@ -940,7 +942,7 @@
   function painelWinningAds(w, parou){
     return `<h2 class="cp-lbl">Winning ads</h2><p class="cp-wa-sub">This collection’s longest-lived Meta ads. Hook and offer are our own description, not the ad’s text.</p>
       <ul class="wa">${w.ads.map(a => `<li><p class="wa-m">${[WA_FORMATO[a.formato], tempoAd(a, w, parou), alcanceAd(a)].filter(Boolean).join(" · ")}</p>
-        <div class="wa-d"><p><b>Hook:</b> ${esc(String(a.gancho).trim())}</p>${String(a.oferta || "").trim() ? `<p><b>Offer:</b> ${esc(String(a.oferta).trim())}</p>` : ""}</div>
+        <div class="wa-d">${waTexto(a.gancho) ? `<p><b>Hook:</b> ${esc(waTexto(a.gancho))}</p>` : ""}${waTexto(a.oferta) ? `<p><b>Offer:</b> ${esc(waTexto(a.oferta))}</p>` : ""}</div>
         <a class="wa-a" href="${esc(AD_UM(a.id))}" target="_blank" rel="noopener noreferrer" data-ev="winning_ad_aberto">View ad <span aria-hidden="true">↗</span></a></li>`).join("")}</ul>
       ${w.visto ? `<p class="wa-asof">As of ${esc(diaMes(w.visto))}</p>` : ""}`;
   }
