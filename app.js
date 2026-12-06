@@ -111,6 +111,12 @@
   const SB_URL = String(C.SUPABASE_URL||"").trim(), SB_KEY = String(C.SUPABASE_ANON_KEY||"").trim();
   if(!/^https:\/\//.test(SB_URL) || !SB_KEY || !window.supabase){ show("vConfig"); return; }
   /* S12: PKCE instead of implicit (no tokens in the URL fragment). */
+  /* The sign-in e-mail link is "{{ .RedirectTo }}?token_hash=…&type=magiclink" (EMAIL.md §5). When the redirect already
+     carries a query (app.html?tab=trending, ?c=<id>, ?store=<domain>) the link arrives with a second "?":
+     app.html?tab=trending?token_hash=…&type=magiclink. Read every "?" after the first as "&" before anything else
+     reads the address, so both the tab and the token survive (2026-12-06: /trending and /stores fell on Today). */
+  { const s = location.search, i = s.indexOf("?", 1);
+    if(i > 0) history.replaceState(history.state, "", location.pathname + s.slice(0, i) + "&" + s.slice(i + 1).replace(/\?/g, "&") + location.hash); }
   const sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { flowType: "pkce", detectSessionInUrl: true } });
 
   let user = null, sub = null, feedRows = [], feedTodos = [], verdes = null, retiradas = new Set();
