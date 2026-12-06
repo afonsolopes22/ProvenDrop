@@ -1243,7 +1243,7 @@
     $("#ljMercado").focus();
   });
 
-  /* ── trending (2026-12-06; migration 0036) ──────────────────────── */
+  /* ── trending (2026-12-06; migrations 0036 and 0037) ────────────── */
   /* "Trending": per country, the keywords the routine measures (trending_keywords: change of Google searches in 30
      days, Meta ads mentioning it, stores we track, peak month, rising searches, linked collections) and, for the chosen
      one, its weekly series (trending_series: Google Trends 0-100 and Meta ads). Read-only; RLS decides who reads (as for
@@ -1267,6 +1267,16 @@
   const trD30 = v => { const n = numero(v), k = n == null ? null : Math.round(n); return k == null ? '<span class="tr-d">—</span>' : k > 0 ? `<span class="tr-d up">▲ ${pct(k)}</span>` : k < 0 ? `<span class="tr-d down">▼ ${pct(k)}</span>` : '<span class="tr-d">0%</span>'; };
   const trLista = v => (Array.isArray(v) ? v : []).map(s => String(s ?? "").trim()).filter(Boolean);
   const mesData = s => Date.parse(String(s).slice(0, 10) + "T12:00:00Z");
+  const MESES_LONGOS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  /* Google searches a month (volume_mensal, migration 0037): "~880", "~1.2k", "~12k", "~1.2M". Empty → null (nothing shown). */
+  const trVolume = v => { const n = numero(v); if(n == null || n < 0) return null; const r = Math.round(n);
+    if(r < 1000) return `~${r}`;
+    if(r < 1e4){ const k = Math.round(r / 100) / 10; if(k < 10) return `~${k.toFixed(1)}k`; }   // 9 960 rounds to 10k: next line
+    if(r < 1e6){ const k = Math.round(r / 1000); if(k < 1000) return `~${k}k`; }                   // 999 600 rounds to 1000k: millions
+    const m = r / 1e6; return m < 9.95 ? `~${m.toFixed(1)}M` : `~${Math.round(m)}M`; };
+  const hojeISO = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+  const TR_COLS = "pais,keyword,keyword_en,nicho,d30,pico_mes,related,anuncios_meta,lojas_seguidas,colecoes,atualizado_em";
+  const TR_COLS_0037 = ",volume_mensal,proximo_pico,subida_esperada";
   { const sel = $("#trPais"); sel.innerHTML = MARKETS.map(c => `<option value="${c}">${esc(pais(c))}</option>`).join(""); sel.value = trPais;
     sel.addEventListener("change", () => { if(!MARKETS.includes(sel.value)) return; trPais = sel.value; trSel = null; try { localStorage.setItem(TR_PAIS_KEY, trPais); } catch { /* private mode */ } carregarTrending(); });
     $("#trNichos").innerHTML = TR_NICHOS.map(([v, l]) => `<button type="button" data-tr-nicho="${esc(v)}" aria-pressed="${v === trNicho}">${esc(l)}</button>`).join("");
@@ -1274,10 +1284,15 @@
     $("#trBusca").addEventListener("input", () => pintarTrending()); }
   async function carregarTrending(){
     const cc = trPais, box = $("#trBox"); $("#trPais").value = cc;
+    carregarTrTodos();   // "Where else it's hot": once per visit, never waited for
     if(!trCache.has(cc)){
-      box.innerHTML = '<div class="empty">Loading…</div>'; $("#trRodape").hidden = true; $("#trNichos").hidden = true;
+      box.innerHTML = '<div class="empty">Loading…</div>'; $("#trRodape").hidden = true; $("#trNichos").hidden = true; $("#trProx").hidden = true;
       let rows = null; trFalhou = null;
-      try { const { data, error } = await sb.from("trending_keywords").select("pais,keyword,keyword_en,nicho,d30,pico_mes,related,anuncios_meta,lojas_seguidas,colecoes,atualizado_em").eq("pais", cc).order("d30", { ascending: false, nullsFirst: false }).order("keyword"); if(!error && Array.isArray(data)) rows = data; } catch { /* network: the "could not be loaded" notice below */ }
+      const ler = cols => sb.from("trending_keywords").select(cols).eq("pais", cc).order("d30", { ascending: false, nullsFirst: false }).order("keyword");
+      try { let { data, error } = await ler(TR_COLS + TR_COLS_0037);
+        /* before migration 0037 the three new columns do not exist (42703): read without them (no Coming up, no volume) */
+        if(error && error.code === "42703") ({ data, error } = await ler(TR_COLS));
+        if(!error && Array.isArray(data)) rows = data; } catch { /* network: the "could not be loaded" notice below */ }
       /* a failed read (network, RLS, table missing) is not an empty country: say so, and do not keep it (next visit retries) */
       if(!rows) trFalhou = cc;
       if(rows) trCache.set(cc, rows.filter(r => String(r.keyword || "").trim()).sort((a, b) => { const x = numero(a.d30), y = numero(b.d30); return (x == null) - (y == null) || (y ?? 0) - (x ?? 0) || trNome(a).localeCompare(trNome(b)); }));
@@ -1289,6 +1304,7 @@
      country (keyword and keyword_en), whatever the niche: "We don't track this keyword yet." is then true. */
   function pintarTrending(){
     const cc = trPais, box = $("#trBox"), rod = $("#trRodape"), rows = trCache.get(cc) || [];
+    pintarTrProx(rows);
     if(!trCache.has(cc) && trFalhou === cc){ box.innerHTML = `<div class="empty">${TR_ERRO}</div>`; rod.hidden = true; $("#trNichos").hidden = true; return; }
     if(!rows.length){ box.innerHTML = `<div class="empty">No keywords measured in ${esc(pais(cc))} yet.</div>`; rod.hidden = true; $("#trNichos").hidden = true; return; }
     $("#trNichos").hidden = false;
@@ -1303,10 +1319,54 @@
     if(!vis.length && termo){ $("#trDet").innerHTML = `<h2>${esc($("#trBusca").value.trim())}</h2><p class="tr-facts">We don't track this keyword yet.</p>`; return; }
     pintarTrDetalhe();
   }
+  /* "Coming up" (migration 0037): up to 5 keywords of the country whose usual peak (proximo_pico) is today or later,
+     the nearest first (same week: the bigger expected rise first). Every keyword of the country, whatever the niche or
+     the search. None → the section is not shown. */
+  function pintarTrProx(rows){
+    const box = $("#trProx"), hoje = hojeISO();
+    const prox = rows.map(r => ({ r, d: String(r.proximo_pico ?? "").slice(0, 10), s: numero(r.subida_esperada) }))
+      .filter(x => /^\d{4}-\d{2}-\d{2}$/.test(x.d) && x.d >= hoje && Number.isFinite(mesData(x.d)))
+      .sort((a, b) => (a.d < b.d ? -1 : a.d > b.d ? 1 : 0) || (a.s == null) - (b.s == null) || (b.s ?? 0) - (a.s ?? 0) || trNome(a.r).localeCompare(trNome(b.r))).slice(0, 5);
+    if(!prox.length){ box.hidden = true; box.innerHTML = ""; return; }
+    box.innerHTML = `<h2 class="tr-prox-h">Coming up</h2>` + prox.map(({ r, d, s }) => `<button type="button" class="tr-up" data-tr-up="${esc(r.keyword)}"><span class="tr-up-k">${esc(trNome(r))}</span> · Usually peaks in ${MESES_LONGOS[new Date(mesData(d)).getUTCMonth()]}${s == null ? "" : ` · ${pct(s)} vs now (last year)`}</button>`).join("");
+    box.hidden = false;
+  }
+  /* Opens a keyword (of this country or another): clears the search and the niche, so the list shows it, and selects it.
+     Another country becomes the chosen one (remembered), without reloading the page. */
+  function trAbrir(cc, kw){
+    if(!MARKETS.includes(cc)) return;
+    trSel = kw; trNicho = ""; $("#trBusca").value = "";
+    $("#trNichos").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.trNicho === "")));
+    if(cc !== trPais){ trPais = cc; try { localStorage.setItem(TR_PAIS_KEY, cc); } catch { /* private mode */ } }
+    carregarTrending().then(() => { if(matchMedia("(max-width: 759px)").matches) $("#trDet")?.scrollIntoView({ block: "start", behavior: "smooth" }); });
+  }
+  $("#trProx").addEventListener("click", e => { const b = e.target.closest("[data-tr-up]"); if(b) trAbrir(trPais, b.dataset.trUp); });
+  /* "Where else it's hot": the same keyword_en (folded as in the search) in the other countries. One read of every
+     country's keywords (pais, keyword, keyword_en, d30) per visit; if it fails, the line is simply not shown. */
+  let trTodos = null, trTodosP = null;
+  function carregarTrTodos(){
+    if(!trTodosP) trTodosP = (async () => { let rows = [];
+      try { const { data, error } = await sb.from("trending_keywords").select("pais,keyword,keyword_en,d30"); if(!error && Array.isArray(data)) rows = data; } catch { /* network: no line */ }
+      trTodos = rows; pintarTrOnde(); })();
+    return trTodosP;
+  }
+  function trOnde(cc, r){
+    const k = dobrar(r.keyword_en); if(!k || !trTodos) return "";
+    const por = new Map();
+    for(const x of trTodos){ const p = String(x.pais ?? "").trim().toUpperCase(); if(p === cc || !MARKETS.includes(p) || por.has(p) || !String(x.keyword ?? "").trim() || dobrar(x.keyword_en) !== k) continue; por.set(p, x); }
+    const ps = MARKETS.filter(p => por.has(p)); if(!ps.length) return "";
+    return `<p>Where else it's hot: ${ps.map(p => `<a href="/trending" data-tr-onde="${esc(p)}" data-tr-okw="${esc(por.get(p).keyword)}">${esc(pais(p))}</a> ${pct(por.get(p).d30)}`).join(" · ")}</p>`;
+  }
+  function pintarTrOnde(){   /* the cross-country read arrived after the detail was painted */
+    const slot = $("#trDet .tr-onde"); if(!slot) return;
+    const r = (trCache.get(trPais) || []).find(x => x.keyword === trSel); slot.innerHTML = r ? trOnde(trPais, r) : "";
+  }
   $("#trBox").addEventListener("click", e => {
     const b = e.target.closest("[data-tr-kw]");
     if(b){ trSel = b.dataset.trKw; $("#trBox").querySelectorAll("[data-tr-kw]").forEach(x => x.setAttribute("aria-current", String(x === b))); pintarTrDetalhe();
       if(matchMedia("(max-width: 759px)").matches) $("#trDet")?.scrollIntoView({ block: "start", behavior: "smooth" }); return; }
+    const o = e.target.closest("[data-tr-onde]");
+    if(o){ if(e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); trAbrir(o.dataset.trOnde, o.dataset.trOkw); return; }
     const c = e.target.closest("[data-tr-c]");
     if(c){ if(e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); abrirPagina(c.dataset.trC); }
   });
@@ -1319,13 +1379,14 @@
     const facto = v => { const n = inteiro(v); return n == null ? "—" : fmt(n); };
     const pico = inteiro(r.pico_mes), rel = trLista(r.related);
     const cols = [...new Map(trLista(r.colecoes).map(colNaProvenDrop).filter(Boolean).map(c => [c.id, c])).values()];
-    const factos = [`Searches <b>${pct(r.d30)}</b> in 30 days`, `<b>${facto(r.anuncios_meta)}</b> Meta ads mentioning it`, `<b>${facto(r.lojas_seguidas)}</b> stores we track`];
+    const vol = trVolume(r.volume_mensal);   /* empty: left out (never "—") */
+    const factos = [`Searches <b>${pct(r.d30)}</b> in 30 days`, ...(vol ? [`<b>${vol}</b> searches/month`] : []), `<b>${facto(r.anuncios_meta)}</b> Meta ads mentioning it`, `<b>${facto(r.lojas_seguidas)}</b> stores we track`];
     if(pico >= 1 && pico <= 12) factos.push(`peaks in <b>${MESES[pico - 1]}</b>`);
     const mais = [`<p>Searched as “${esc(String(r.keyword).trim())}” in ${esc(pais(cc))}.</p>`];
     if(rel.length) mais.push(`<p>Rising: ${rel.map(esc).join(", ")}.</p>`);
     if(cols.length) mais.push(`<p>In ProvenDrop: ${cols.map(c => `<a href="/app.html?c=${esc(c.id)}" data-tr-c="${esc(c.id)}">${esc(c.nome)}</a>`).join(", ")}</p>`);
     const pintar = serie => { if(trSel !== r.keyword || trPais !== cc) return;
-      det.innerHTML = `<h2>${esc(trNome(r))}</h2><p class="tr-facts">${factos.map(f => `<span class="tr-f">${f}</span>`).join(" · ")}</p>${serie == null ? '<p class="tr-nodata">Loading…</p>' : serie === false ? '<p class="tr-nodata">The chart could not be loaded right now.</p>' : trGrafico(serie)}<div class="tr-more">${mais.join("")}</div>`; };
+      det.innerHTML = `<h2>${esc(trNome(r))}</h2><p class="tr-facts">${factos.map(f => `<span class="tr-f">${f}</span>`).join(" · ")}</p>${serie == null ? '<p class="tr-nodata">Loading…</p>' : serie === false ? '<p class="tr-nodata">The chart could not be loaded right now.</p>' : trGrafico(serie)}<div class="tr-more">${mais.join("")}<div class="tr-onde">${trOnde(cc, r)}</div></div>`; };
     if(trSerieCache.has(chaveS)) return pintar(trSerieCache.get(chaveS));
     pintar(null);
     let serie = null;   /* null after the read: it failed (shown as "could not be loaded", never as "No data"); not kept */

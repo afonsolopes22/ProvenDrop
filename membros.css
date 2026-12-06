@@ -584,12 +584,20 @@
     .lj-top-a { width: 100%; }
     .lj-top-a .btn { flex: 1; }
   }
-  /* ── Trending (2026-12-06; migration 0036): one list, one chart. No boxes, cards, bands or shadows (app.js) ── */
+  /* ── Trending (2026-12-06; migrations 0036 and 0037): one list, one chart. No boxes, cards, bands or shadows (app.js) ── */
   .tr-top { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px 24px; }
   .tr-top > div:first-child { min-width: 0; }
   .tr-ctl { flex-wrap: nowrap; }
   .tr-ctl select.field { max-width: 170px; }
   .tr-ctl .tr-q { width: 210px; }
+  /* "Coming up" (migration 0037): a few lines of text under the subtitle, nothing more */
+  .tr-prox { margin-top: 18px; font-size: 14px; color: var(--tx-3); }
+  .tr-prox[hidden] { display: none; }
+  .tr-prox-h { margin-bottom: 2px; font-size: 13px; font-weight: 600; color: var(--tx-2); }
+  .tr-up { display: block; cursor: pointer; padding: 3px 0; text-align: left; color: var(--tx-3); overflow-wrap: anywhere; }
+  .tr-up-k { font-weight: 500; color: var(--tx); }
+  .tr-up:hover .tr-up-k { text-decoration: underline; text-underline-offset: 3px; }
+  .tr-onde p { margin-top: 4px; }
   .tr-nichos { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 16px; font-size: 13px; }
   .tr-nichos[hidden] { display: none; }
   .tr-nichos button { cursor: pointer; padding: 2px 0; color: var(--tx-3); }
