@@ -68,7 +68,7 @@ Deno.serve(async (req) => {
   inicio = Date.now();
   // Sem DNS não se verifica nenhum destino e todas as lojas falhariam (e ficariam uma semana sem nova tentativa):
   // nesse caso não se toca em nenhuma loja.
-  try { if (!(await resolverNomes(new URL(SUPABASE_URL).hostname)).length) throw new Error("vazio"); } catch { return json({ ok: false, erro: "dns" }); }
+  try { if (!(await resolverNomes(new URL(SUPABASE_URL).hostname)).length) throw new Error("vazio"); } catch (e) { console.error("loja-logo: dns:", semSegredos((e as Error).name + ": " + (e as Error).message)); return json({ ok: false, erro: "dns" }); }
   const antes = tentarAntesDe(new Date());
   try {
     const q = await porTentar(antes).order("logo_tentado_em", { ascending: true, nullsFirst: true }).order("dominio").limit(limite);

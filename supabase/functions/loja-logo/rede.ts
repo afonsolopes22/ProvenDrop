@@ -22,9 +22,14 @@ async function porHttps(nome: string): Promise<string[]> {
   };
   return (await Promise.all([um("A"), um("AAAA")])).flat();
 }
-/** Pergunta ao DNS do sistema; onde o runtime não o permite, a um resolvedor por HTTPS (só vai o nome do site da loja). */
+/** Pergunta ao DNS do sistema. O resolvedor por HTTPS (externo: recebe o nome do site da loja) só é usado se o segredo
+ *  DNS_POR_HTTPS for "1": está desligado por decisão do Afonso (2026-12-06) e só ele o liga. Sem ele, um runtime sem
+ *  DNS faz a função responder erro "dns" sem tocar em nenhuma loja. */
 export const resolverNomes: Resolver = async (nome) => {
-  try { return await peloSistema(nome); } catch { return await porHttps(nome); }
+  try { return await peloSistema(nome); } catch (e) {
+    if (Deno.env.get("DNS_POR_HTTPS") !== "1") throw e;
+    return await porHttps(nome);
+  }
 };
 
 /** O endereço é https para um nome público E todos os IPs para onde esse nome resolve são públicos. Sem resposta do
