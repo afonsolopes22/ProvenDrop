@@ -28,10 +28,10 @@ create table if not exists public.trending_keywords (
   nicho          text,
   d30            numeric,
   pico_mes       integer check (pico_mes between 1 and 12),
-  related        text[]  not null default '{}',
+  related        text[]  default '{}',
   anuncios_meta  integer check (anuncios_meta >= 0),
   lojas_seguidas integer check (lojas_seguidas >= 0),
-  colecoes       text[]  not null default '{}',
+  colecoes       text[]  default '{}',
   atualizado_em  date,
   primary key (pais, keyword)
 );
