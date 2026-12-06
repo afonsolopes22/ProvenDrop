@@ -378,7 +378,7 @@
   .mk-4 th, .mk-4 td { white-space: nowrap; }
   @media (max-width: 479px) {
     .mk-4 th, .mk-4 td { padding-right: 6px; padding-left: 6px; }
-    .mk-4 .mk-x { display: none; }
+    .cp-mk .mk-x { display: none; }   /* on a phone the last header is "Ads", with or without the Demand column */
     .mk-4 td:first-child { white-space: normal; }
     .mk-4 .mk-n { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 8px; }
     .mk-4 .cp-best { grid-column: 2; }
