@@ -44,3 +44,7 @@ verify_jwt = false
 # Chamada pelo pg_cron (0023) com x-cron-secret: os e-mails dos dias 2, 4 e 7 para quem pediu a amostra.
 [functions.sequencia-leads]
 verify_jwt = false
+
+# Chamada pela rotina (publicar_plataforma.py --lojas) com a service role key, verificada dentro da função.
+[functions.loja-logo]
+verify_jwt = false
