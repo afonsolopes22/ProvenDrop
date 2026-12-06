@@ -1328,7 +1328,7 @@
     const cc = trPais, box = $("#trBox"), rod = $("#trRodape"), rows = trCache.get(cc) || [];
     pintarTrProx(rows);
     if(!trCache.has(cc) && trFalhou === cc){ box.innerHTML = `<div class="empty">${TR_ERRO}</div>`; rod.hidden = true; $("#trNichos").hidden = true; return; }
-    if(!rows.length){ box.innerHTML = `<div class="empty">Arrives after Monday's update.</div>`; rod.hidden = true; $("#trNichos").hidden = true; return; }
+    if(!rows.length){ box.innerHTML = `<div class="empty">Arrives with the next weekly update.</div>`; rod.hidden = true; $("#trNichos").hidden = true; return; }
     $("#trNichos").hidden = false;
     const termo = dobrar($("#trBusca").value);
     const vis = termo ? rows.filter(r => dobrar(r.keyword).includes(termo) || dobrar(r.keyword_en).includes(termo)) : rows.filter(r => !trNicho || String(r.nicho || "").trim().toLowerCase() === trNicho.toLowerCase());
