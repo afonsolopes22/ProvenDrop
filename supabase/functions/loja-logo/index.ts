@@ -1,6 +1,6 @@
 // loja-logo · Vai buscar o logo das lojas do Store research que ainda não têm um (2026-12-06).
 //
-//   POST { "limite": 10 }   (só com a service role key em Authorization: Bearer …)
+//   POST { "limite": 10 }   (só com uma chave de serviço em Authorization: Bearer …; ver podeEscrever)
 //     → 200 { ok, tentadas, novos, restantes }   restantes = lojas ainda por tentar nesta semana
 //       (cada chamada trabalha no máximo ~30 s; quem chama repete enquanto houver restantes e tentadas > 0)
 //     → 200 { ok: false, erro: "interno" } num erro nosso (200 de propósito: a rotina repete os 5xx durante minutos)
@@ -54,10 +54,24 @@ const meios: Meios = {
 
 const porTentar = (antes: string) => admin.from("lojas").select("dominio", { count: "exact" }).is("logo_url", null).or(`logo_tentado_em.is.null,logo_tentado_em.lt.${antes}`);
 
+/** A chave de quem chama é de serviço? O projeto tem mais de uma chave de serviço válida (a antiga, em JWT, que a
+ *  rotina usa, e a que o Supabase injeta aqui), por isso comparar com SUPABASE_SERVICE_ROLE_KEY não chega (ensaio de
+ *  2026-12-06: 401 com a chave certa). Prova: com essa chave, uma escrita em public.lojas que não toca em nenhuma linha
+ *  (domínio impossível). Só a service role escreve nessa tabela (0032): anon e membros recebem 401/403. */
+async function podeEscrever(chave: string): Promise<boolean> {
+  if (chave.length < 20 || chave.length > 4000) return false;
+  try {
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/lojas?dominio=eq.nenhuma-loja`, { method: "PATCH", signal: AbortSignal.timeout(5_000),
+      headers: { "apikey": chave, "Authorization": `Bearer ${chave}`, "Content-Type": "application/json", "Prefer": "return=minimal" }, body: JSON.stringify({ so_google: false }) });
+    await r.body?.cancel().catch(() => {});
+    return r.status === 204;
+  } catch { return false; }
+}
+
 Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ ok: false, erro: "metodo" }, 405);
   const dado = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
-  if (!(await mesmoSegredo(dado, CHAVE))) return json({ ok: false, erro: "nao_autorizado" }, 401);
+  if (!(await mesmoSegredo(dado, CHAVE)) && !(await podeEscrever(dado))) return json({ ok: false, erro: "nao_autorizado" }, 401);
   let limite = 10;
   try { limite = limiteValido((await req.json())?.limite); } catch { /* sem corpo: o limite por defeito */ }
   inicio = Date.now();
