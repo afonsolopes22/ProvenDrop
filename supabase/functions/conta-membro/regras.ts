@@ -26,6 +26,16 @@ export function decidirComecar(i: { emTeste: boolean; statusStripe: string }): {
 }
 
 /**
+ * Chave de idempotência do Stripe para uma ação do membro (2026-12-06): a mesma durante o mesmo minuto, por isso um
+ * clique duplo ou um pedido repetido pela rede dá UMA só operação no Stripe (o segundo recebe a resposta do primeiro).
+ * Muda de minuto a minuto de propósito: o Stripe repete a primeira resposta de uma chave durante 24 h, incluindo um
+ * cartão recusado, e quem corrige o cartão e volta a tentar tem de ser cobrado de novo.
+ */
+export function chaveTentativa(acao: string, id: string, agoraMs: number = Date.now()): string {
+  return `${acao}:${id}:${Math.floor(agoraMs / 60000)}`;
+}
+
+/**
  * Portal do Stripe ("Update payment", 0029): para qualquer membro com cliente no Stripe, tenha ou não acesso (quem está
  * em atraso é precisamente quem precisa dele). Nunca para uma conta bloqueada por disputa.
  */
