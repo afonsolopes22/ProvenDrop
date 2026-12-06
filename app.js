@@ -864,8 +864,9 @@
     troca(".cp-meta", metaLinha(r)); troca(".cp-nums", faixa(r)); troca(".cp-o-dates", datas(r));
     const d = document.querySelector("#colBox .cp-why-d"); if(d) d.innerHTML = analise(r);
   }
-  /* Tabs of the page. Only "Overview" has content for now: a tab stays out of the page until its data exists, and the
-     row of tabs only shows when there are two or more (set the third value to true when a tab is ready). */
+  /* Tabs of the page. A tab stays out of the page until its data exists, and the row of tabs only shows when there
+     are two or more (set the third value to true when a tab is always ready). "Winning ads" is switched on per
+     collection, once its ads have loaded (carregarWinningAds). */
   const COL_TABS = [["overview", "Overview", true], ["ads", "Winning ads", false], ["store", "This store", false], ["similar", "Similar collections", false]];
   const abas = () => `<div class="cp-tabsbar" role="tablist" aria-label="Sections of this collection"${COL_TABS.filter(t => t[2]).length < 2 ? " hidden" : ""}>${COL_TABS.map((t, i) => `<button type="button" role="tab" class="cp-ptab" data-ctab="${t[0]}" aria-selected="${i === 0}"${t[2] ? "" : " hidden"}>${t[1]}</button>`).join("")}</div>`;
   function paginaColecao(id){
@@ -896,12 +897,68 @@
       ${abas()}
       <div class="cp-cols" role="tabpanel" data-cpainel="overview">
         <div class="cp-left"><section class="cp-galeria" id="colGaleria"></section></div>
-        <div class="cp-grid">${graficoAnuncios(rows, r)}${tabelaMercados(r)}${datas(r)}</div>
+        <div class="cp-grid">${graficoAnuncios(rows, r)}<p class="cp-wa-line" data-wa-resumo hidden></p>${tabelaMercados(r)}${datas(r)}</div>
       </div>
+      <section class="cp-wa" role="tabpanel" data-cpainel="ads" hidden></section>
       <div class="cp-mobkit">${kit("cp-kit")}</div></div>`;
     galeria(r, null);
     carregarKitPagina(id, r);
     carregarGraficoPagina(id, r);
+    carregarWinningAds(id, r, rows);
+  }
+  /* ── winning ads (2026-12-06; migration 0035) ──────── */
+  /* Up to three Meta ads of the collection that have been running the longest (colecao_winning_ads: one row per
+     collection, written by the research routine). We never show the store's creative: only the format, how long it
+     has run, its reach, our own one-line description of the hook and the offer, and a link to the ad in Meta's Ad
+     Library. The "Winning ads" tab and the line under the chart only exist on a collection that has them; while the
+     table is empty, or does not exist yet, the page is exactly as before. */
+  const WA_FORMATO = { video: "Video", image: "Image", carousel: "Carousel" }, WA_DIA = /^\d{4}-\d{2}-\d{2}$/;
+  const AD_UM = id => `https://www.facebook.com/ads/library/?id=${encodeURIComponent(id)}`;
+  const diasEntre = (a, b) => Math.round((Date.parse(b + "T12:00:00Z") - Date.parse(a + "T12:00:00Z")) / 864e5);
+  const nDias = n => `${fmt(n)} ${n === 1 ? "day" : "days"}`;
+  /* The newest row of the collection → { ads (oldest first, at most 3), visto (latest day seen) }, or null without
+     a valid ad. An ad without a numeric id, a known format, a start day or a hook is left out. */
+  function winningAdsDe(linhas){
+    const l = (linhas || []).filter(x => x && Array.isArray(x.ads)).sort((a, b) => String(b.visto_em || "").localeCompare(String(a.visto_em || "")))[0];
+    if(!l) return null;
+    const ads = l.ads.filter(a => a && /^\d{5,25}$/.test(String(a.id ?? "")) && WA_FORMATO[a.formato] && WA_DIA.test(String(a.inicio || "")) && String(a.gancho || "").trim())
+      .sort((a, b) => String(a.inicio).localeCompare(String(b.inicio))).slice(0, 3);
+    if(!ads.length) return null;
+    return { ads, visto: [l.visto_em, ...ads.map(a => a.visto_em)].map(d => String(d || "").slice(0, 10)).filter(d => WA_DIA.test(d)).sort().at(-1) || "" };
+  }
+  /* "running N days" counts up to today (Lisbon). On a collection that stopped advertising the ad may be gone, so it
+     is "ran N days", counted up to the last day we saw it. */
+  function tempoAd(a, w, parou){
+    const fim = parou ? [a.visto_em, w.visto].map(d => String(d || "").slice(0, 10)).find(d => WA_DIA.test(d)) : hojeLisboa();
+    const n = fim ? Math.max(0, diasEntre(a.inicio, fim)) : null;
+    return n == null || !Number.isFinite(n) ? "" : `${parou ? "ran" : "running"} ${nDias(n)}`;
+  }
+  const alcanceAd = a => Number(a.alcance_eu) > 0 ? `${compacto(Number(a.alcance_eu))} reached` : "reach n/a";   // never "0 reached"
+  function painelWinningAds(w, parou){
+    return `<h2 class="cp-lbl">Winning ads</h2><p class="cp-wa-sub">This collection’s longest-lived Meta ads. Hook and offer are our own description, not the ad’s text.</p>
+      <ul class="wa">${w.ads.map(a => `<li><p class="wa-m">${[WA_FORMATO[a.formato], tempoAd(a, w, parou), alcanceAd(a)].filter(Boolean).join(" · ")}</p>
+        <div class="wa-d"><p><b>Hook:</b> ${esc(String(a.gancho).trim())}</p>${String(a.oferta || "").trim() ? `<p><b>Offer:</b> ${esc(String(a.oferta).trim())}</p>` : ""}</div>
+        <a class="wa-a" href="${esc(AD_UM(a.id))}" target="_blank" rel="noopener noreferrer" data-ev="winning_ad_aberto">View ad <span aria-hidden="true">↗</span></a></li>`).join("")}</ul>
+      ${w.visto ? `<p class="wa-asof">As of ${esc(diaMes(w.visto))}</p>` : ""}`;
+  }
+  const waLidos = new Map();   // one request per collection and visit
+  async function carregarWinningAds(id, r, rows){
+    if(!sb) return;
+    const links = [...new Set(rows.map(linkDe).filter(Boolean))]; if(!links.length) return;
+    if(!waLidos.has(id)) waLidos.set(id, (async () => {
+      try { const { data, error } = await sb.from("colecao_winning_ads").select("link_colecao,ads,visto_em").in("link_colecao", links); return error ? null : winningAdsDe(data); }
+      catch { return null; /* table not there yet (before 0035) or network: same as no winning ads */ }
+    })());
+    const w = await waLidos.get(id); if(!w) return;
+    await carregarHistorico();   // to know whether the collection stopped advertising
+    const pg = document.querySelector("#colBox .cp-page");
+    if(colAtual !== id || !pg || pg.dataset.c !== id) return;   // the member already left this page
+    const parou = terminadas.has(linkDe(r)) || r.ainda_a_anunciar === false, n = w.ads.length, t = tempoAd(w.ads[0], w, parou);
+    const painel = pg.querySelector('[data-cpainel="ads"]'), resumo = pg.querySelector("[data-wa-resumo]"), aba = pg.querySelector('[data-ctab="ads"]'), barra = pg.querySelector(".cp-tabsbar");
+    if(!painel || !resumo || !aba || !barra) return;
+    painel.innerHTML = painelWinningAds(w, parou);
+    resumo.innerHTML = `${n} winning ${n === 1 ? "ad" : "ads"}${t ? ` · ${n > 1 ? "oldest " : ""}${t}` : ""} <span aria-hidden="true">→</span> <button type="button" class="wa-ver" data-wa-ver>See winning ads</button>`;
+    resumo.hidden = false; aba.hidden = false; barra.hidden = false;
   }
   /* Gallery: one large photo and up to five thumbnails ("+N" opens the rest in the viewer). */
   const MINIATURAS = 5;
@@ -964,6 +1021,8 @@
     if(v){ e.preventDefault(); if(colAberta && history.state && history.state.c){ history.back(); } else { fecharPagina(); go("hoje", "replace"); } return; }
     const ct = e.target.closest("[data-ctab]");
     if(ct){ const pg = ct.closest(".cp-page"), k = ct.dataset.ctab; pg.querySelectorAll("[data-ctab]").forEach(b => b.setAttribute("aria-selected", String(b === ct))); pg.querySelectorAll("[data-cpainel]").forEach(x => { x.hidden = x.dataset.cpainel !== k; }); return; }
+    const wv = e.target.closest("[data-wa-ver]");
+    if(wv){ const aba = wv.closest(".cp-page")?.querySelector('[data-ctab="ads"]'); if(aba && !aba.hidden){ aba.click(); aba.closest(".cp-tabsbar").scrollIntoView({ block: "nearest" }); } return; }
     const gt = e.target.closest("[data-gtab]");
     if(gt){ const sec = gt.closest(".cp-chart"), k = gt.dataset.gtab; sec.querySelectorAll("[data-gtab]").forEach(b => b.setAttribute("aria-selected", String(b === gt))); sec.querySelectorAll("[data-gpainel]").forEach(x => { x.hidden = x.dataset.gpainel !== k; });
       const h = sec.querySelector(".cp-chart-top .cp-lbl"); if(h) h.textContent = k === "reach" ? "Reach over time" : "Active ads over time"; return; }
