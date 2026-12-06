@@ -40,3 +40,14 @@ export function decidirAssinar(s: { origem: string; estado: string; estado_click
   // 'incompleto' ainda tem uma subscrição no Stripe (ex.: a 1.ª cobrança depois do teste falhou): uma nova duplicava-a.
   return s.estado === "cancelado" ? { ok: true } : { ok: false, erro: "ja_tem_plano" };
 }
+
+/**
+ * Chave de idempotência do Stripe para uma ação do membro (2026-12-06): a mesma durante o mesmo minuto, por isso um
+ * clique duplo ou um pedido repetido pela rede dá UMA só operação no Stripe (o segundo recebe a resposta do primeiro:
+ * a mesma sessão de Checkout, a mesma cobrança). Muda de minuto a minuto de propósito: o Stripe repete a primeira
+ * resposta de uma chave durante 24 h, incluindo um cartão recusado, e quem corrige o cartão e volta a tentar tem de
+ * ser cobrado de novo.
+ */
+export function chaveTentativa(acao: string, id: string, agoraMs: number = Date.now()): string {
+  return `${acao}:${id}:${Math.floor(agoraMs / 60000)}`;
+}

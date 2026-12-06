@@ -30,7 +30,7 @@ import Stripe from "npm:stripe@17.7.0";
 import { createClient } from "npm:@supabase/supabase-js@2.49.1";
 import { temAcesso } from "../_shared/acesso.ts";
 import { semSegredos } from "../_shared/log.ts";
-import { decidirAdicionarCartao, decidirAssinar, decidirComecar, decidirKit, diaLisboa } from "./regras.ts";
+import { chaveTentativa, decidirAdicionarCartao, decidirAssinar, decidirComecar, decidirKit, diaLisboa } from "./regras.ts";
 
 const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY") ?? "", { apiVersion: "2025-02-24.acacia", httpClient: Stripe.createFetchHttpClient() });
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
@@ -125,7 +125,7 @@ Deno.serve(async (req) => {
         consent_collection: { terms_of_service: "required" }, custom_text: { terms_of_service_acceptance: { message: TERMOS } },
         metadata: { origem: "click", pd_acao: "assinar_click" }, subscription_data: { metadata: { origem: "click" } },
         success_url: voltar("plano=ok"), cancel_url: APP_URL,
-      });
+      }, { idempotencyKey: chaveTentativa("assinar", uid) }); // clique duplo: a mesma sessão de Checkout, não duas
       return json(req, { url: sessao.url });
     }
 
@@ -140,7 +140,7 @@ Deno.serve(async (req) => {
         mode: "setup", customer, currency: "eur", payment_method_types: ["card"],
         metadata: { pd_acao: "cartao", subscricao: sub.id }, setup_intent_data: { metadata: { pd_acao: "cartao", subscricao: sub.id } },
         success_url: voltar("cartao=ok"), cancel_url: APP_URL,
-      });
+      }, { idempotencyKey: chaveTentativa("cartao", sub.id) }); // clique duplo: a mesma sessão de Checkout, não duas
       return json(req, { url: sessao.url });
     }
 
@@ -151,14 +151,18 @@ Deno.serve(async (req) => {
     const temCartao = !!sub.default_payment_method || (await stripe.paymentMethods.list({ customer, type: "card", limit: 1 })).data.length > 0;
     if (!temCartao) return json(req, { erro: "sem_cartao" }, 409);
     try {
-      await stripe.subscriptions.update(sub.id, { trial_end: "now", payment_behavior: "error_if_incomplete", proration_behavior: "none" });
+      // Chave de idempotência por tentativa (regras.ts): dois pedidos seguidos acabam o teste e cobram UMA vez.
+      await stripe.subscriptions.update(sub.id, { trial_end: "now", payment_behavior: "error_if_incomplete", proration_behavior: "none" }, { idempotencyKey: chaveTentativa("comecar", sub.id) });
     } catch (e) {
       const tipo = (e as { type?: string }).type ?? "";
+      if (tipo === "StripeIdempotencyError") return json(req, { erro: "em_curso" }, 503); // o primeiro pedido ainda corre no Stripe: este não fez nada
       if (tipo === "StripeCardError") return json(req, { erro: "pagamento_falhou" }, 402);
       throw e;
     }
     return json(req, { ok: true });
   } catch (e) {
+    // Pedido repetido com o primeiro ainda em curso no Stripe (a mesma chave de idempotência): este não criou nada.
+    if ((e as { type?: string }).type === "StripeIdempotencyError") return json(req, { erro: "em_curso" }, 503);
     console.error("conta-membro:", semSegredos((e as Error).message));
     return json(req, { erro: "erro interno" }, 500);
   }
