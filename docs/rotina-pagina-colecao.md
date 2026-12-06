@@ -1,5 +1,8 @@
 # Rotina: dados da página de cada coleção (2026-12-01)
 
+> **2026-12-06:** as mudanças 1 a 4 já estão no `publicar_plataforma.py` do vault. Por aplicar está só a
+> **mudança 5** (procura por mercado, coluna "Demand"), no fim deste documento.
+
 A área de membros passou a ter uma página por coleção (`app.html?c=<id>`). Essa página usa colunas novas em
 `feed_dia` e uma tabela nova, `colecao_kit`, ambas criadas pela migração `supabase/migrations/0024_pagina_colecao.sql`,
 que já está aplicada. As coleções publicadas até 1 de dezembro já foram preenchidas com
@@ -19,6 +22,7 @@ coleção diretamente, a partir do nome que o feed já traz (`it["nota"]`).
 | Dado | Onde | De onde vem |
 |---|---|---|
 | Nota por mercado (até 8) | `feed_dia.scores_mercado` (jsonb `{"GB": 7.45, …}`) | nota: `score_gb … score_dk` |
+| Procura por mercado (até 8) | `feed_dia.procura_mercado` (jsonb `{"GB": "ok", …}`, migração 0034) | corpo da nota: tabela dos mercados (ver mudança 5) |
 | Faixa de preços da loja | `feed_dia.preco_min`, `preco_max`, `moeda` | nota: `preco_min`, `preco_max`, `moeda` |
 | Página da loja na Meta | `feed_dia.meta_page_id` | nota: `meta_page_id`; sem ele, `base.json` (`colecoes`, `lojas_genericas`, `meta_pages`) |
 | Dia da aprovação | `feed_dia.data_analise` | nota: `data` |
@@ -292,6 +296,104 @@ Junta esta regra ao texto da rotina (`prompt_rotina_v7.txt`), no passo em que es
 
 A área de membros constrói o link assim:
 `https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=ALL&view_all_page_id=<id>&search_type=page&media_type=all`
+
+## Mudança 5 (2026-12-06): procura por mercado, para a coluna "Demand"
+
+A tabela "Markets" da página da coleção ganhou a coluna "Demand" (Confirmed / Weak / Not found por país). O dado
+vem de `feed_dia.procura_mercado` (migração `supabase/migrations/0034_procura_mercado.sql`), um objeto
+`{"GB": "ok", "DK": "fraco", "FR": "sem"}`:
+
+| Na nota | Na coluna | Na página |
+|---|---|---|
+| ✅ | `ok` | Confirmed |
+| ⚠️ | `fraco` | Weak |
+| ❌ | `sem` | Not found |
+| sem dados, célula vazia | o país não entra no objeto | célula vazia |
+
+A origem é a tabela `| País | Score | Trends | Anúncios da coleção lá | 🟢? |` do corpo da nota da coleção: a mesma
+que o `score.py` lê em `tabela_mercados_da_nota` e que tem os estados do `mercados_<ID>.json` da análise. O estado é
+o primeiro símbolo da coluna "Trends". O `mercados_<ID>.json` não serve de origem: tem o código de trabalho do
+analista, não o `id_curto`, e não fica numa pasta fixa.
+
+**Ordem: primeiro aplicar a migração 0034, só depois mudar a rotina.** Se a coluna ainda não existir, o upsert do
+dia cai no plano B (mudança 3d) e a publicação segue sem nenhuma das colunas novas desse dia.
+
+Enquanto esta mudança não estiver aplicada, as coleções novas chegam sem `procura_mercado` e a página mostra a
+tabela como antes (Market · Score · Ads there). Nada parte.
+
+### 5a. Ler a tabela da nota
+
+Em `_dados/publicar_plataforma.py`, logo a seguir à função `ler_nota(...)`. As funções são as mesmas de
+`scripts/preencher_pagina_colecao.py`. O `ler_nota` fica como está: só lê os primeiros 20 000 caracteres, e a tabela
+está no corpo, por isso esta função lê a nota inteira.
+
+```python
+# 2026-12-06: procura por mercado (migração 0034), para a coluna "Demand" da página da coleção.
+PROCURA = {"✅": "ok", "⚠": "fraco", "❌": "sem"}
+PROCURA_RE = re.compile(r"^\|\s*(" + "|".join(MERCADOS_PAGINA) + r")\s*\|\s*[0-9.,]+\s*\|\s*([^|]*)\|", re.M)
+
+
+def procura_da_nota(texto):
+    """{"GB": "ok", "DK": "fraco", ...} da tabela "País | Score | Trends | …" do corpo da nota. Um mercado sem
+    estado legível fica de fora: nunca passa a "sem"."""
+    out = {}
+    for m in PROCURA_RE.finditer(texto or ""):
+        estado = PROCURA.get(m.group(2).strip()[:1])
+        if estado and m.group(1) not in out:
+            out[m.group(1)] = estado
+    return out
+
+
+def ler_procura(pasta, nome):
+    """Procura por mercado da nota "<pasta>/<nome>.md" (it["nota"] do feed), ou {}."""
+    if not pasta or not nome:
+        return {}
+    try:
+        with open(os.path.join(pasta, str(nome) + ".md"), encoding="utf-8") as f:
+            return procura_da_nota(f.read())
+    except OSError:
+        return {}
+```
+
+### 5b. Juntar o campo à linha do dia
+
+Dentro do ciclo `for i, it in enumerate(itens, start=1):`, logo a seguir a `linha.update(extra)`:
+
+```python
+        # 2026-12-06: procura por mercado (coluna "Demand"); sem tabela na nota o campo não vai
+        procura = ler_procura(notas_dir, it.get("nota"))
+        if procura:
+            linha["procura_mercado"] = procura
+```
+
+O envio já é feito por grupos de chaves (2026-12-02), por isso uma coleção sem este campo não estraga as outras.
+
+### 5c. Plano B do upsert
+
+Junta `"procura_mercado"` ao tuplo `novas` (mudança 3d).
+
+### 5d. Regra no texto da rotina
+
+A tabela dos mercados já é escrita em todas as notas desde a v7. Para o dado nunca faltar, junta ao
+`prompt_rotina_v7.txt`, no passo em que escreve a nota:
+
+> **Tabela dos mercados (lida pela plataforma desde 2026-12-06).** A tabela `| País | Score | Trends | Anúncios da
+> coleção lá | 🟢? |` tem uma linha por cada país medido, com o código do país (GB, US, CA, DE, DK, FR, IT, ES) na
+> primeira coluna, a nota na segunda e a célula "Trends" a **começar** por ✅, ⚠️ ou ❌ (o mesmo estado do
+> `mercados_<ID>.json`). País sem medição: escreve "sem dados", sem símbolo.
+
+### Coleções já publicadas
+
+`python scripts\preencher_pagina_colecao.py --url <...> --key-file "<...>" --vault "<Product Research>" --sem-kits`
+mostra o que faria; com `--aplicar` escreve. Corre-o depois de aplicar a 0034: sem a coluna, o script avisa e
+escreve só os outros campos. Em 2026-12-06, 133 das 161 notas com link tinham a tabela (as 28 sem
+ela são de outubro, metodologias v5 e v6): essas coleções ficam sem a coluna "Demand".
+
+### Confirmar
+
+```sql
+select id_curto, procura_mercado from feed_dia where dia = (select max(dia) from feed_dia) order by ordem;
+```
 
 ## Como testar depois de aplicar
 

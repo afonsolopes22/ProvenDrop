@@ -30,6 +30,59 @@ class Testes(unittest.TestCase):
         c = p.campos_da_nota({"score_gb": "12", "preco_min": "50", "preco_max": "40", "moeda": "EUR", "meta_page_id": "abc", "data": "ontem"})
         self.assertEqual(c, {})
 
+    def test_procura_por_mercado(self):
+        corpo = "\n".join([
+            "| País | Score | Trends | Anúncios da coleção lá | 🟢? |",
+            "|---|---|---|---|---|",
+            "| ES | 7.13 | ✅ (chaqueta, 100, 30d +37,3 %) | sim (26 anúncios) | 🟢 (destaque) |",
+            "| DK | 4,33 | ⚠️ (herrejakke, 10,5) | não | — |",
+            "| GB | 5.89 | ⚠ sem variação | não | — |",
+            "| FR | 3.10 | ❌ (nível 2) | não | — |",
+            "| IT | 6.07 | sem dados | não | — |",      # sem estado legível: fica de fora, nunca "sem"
+            "| NL | 6.00 | ✅ | não | — |",              # fora dos 8 mercados da página
+            "",
+            "## Validação Google Trends por país",
+            "| US | mens jacket | 100 | +22,7 % | ✅ |",  # outra tabela (2.ª coluna não é a nota): ignorada
+            "| ES | 1.00 | ❌ | não | — |",              # repetido: vale a primeira linha
+        ])
+        self.assertEqual(p.procura_da_nota(corpo), {"ES": "ok", "DK": "fraco", "GB": "fraco", "FR": "sem"})
+        self.assertEqual(p.procura_da_nota("sem tabela"), {})
+
+    def test_ler_notas_junta_a_procura_do_corpo(self):
+        import tempfile
+        cab = "---\ndata: {}\nlink_colecao: https://example.com/collections/{}\nscore_es: 7.13\n---\n"
+        with tempfile.TemporaryDirectory() as d:
+            with open(os.path.join(d, "a.md"), "w", encoding="utf-8") as f:   # tabela para lá dos primeiros 20 000 caracteres
+                f.write(cab.format("2026-11-24", "coats") + "x" * 25000 + "\n| ES | 7.13 | ✅ | sim | 🟢 |\n| DE | 6.00 | ❌ | não | — |\n")
+            with open(os.path.join(d, "b.md"), "w", encoding="utf-8") as f:
+                f.write(cab.format("2026-11-20", "hats") + "sem tabela\n")
+            notas = p.ler_notas(d)
+        a, b = (p.campos_da_nota(notas[p.id_curto("https://example.com/collections/" + x)]) for x in ("coats", "hats"))
+        self.assertEqual(a["procura_mercado"], {"ES": "ok", "DE": "sem"})
+        self.assertEqual(a["scores_mercado"], {"ES": 7.13})
+        self.assertNotIn("procura_mercado", b)
+
+    def test_sem_a_coluna_procura_mercado_os_outros_campos_seguem(self):
+        class Falso:
+            def __init__(self, coluna_existe):
+                self.coluna_existe, self.escritos = coluna_existe, []
+
+            def patch(self, filtro, campos, contexto):
+                if "procura_mercado" in campos and not self.coluna_existe:
+                    raise RuntimeError("nota X: HTTP 400 Could not find the 'procura_mercado' column of 'feed_dia' in the schema cache")
+                if "preco_min" in campos and campos["preco_min"] < 0:
+                    raise RuntimeError("nota X: HTTP 400 outra coisa")
+                self.escritos.append(dict(campos))
+
+        campos = {"scores_mercado": {"ES": 7.13}, "procura_mercado": {"ES": "ok"}}
+        com, sem = Falso(True), Falso(False)
+        self.assertEqual(p.gravar_nota(com, "ABCDEF", dict(campos)), campos)
+        self.assertEqual(p.gravar_nota(sem, "ABCDEF", dict(campos)), {"scores_mercado": {"ES": 7.13}})
+        self.assertEqual(sem.escritos, [{"scores_mercado": {"ES": 7.13}}])
+        self.assertEqual(p.gravar_nota(sem, "ABCDEF", {"procura_mercado": {"ES": "ok"}}), {})
+        with self.assertRaises(RuntimeError):   # outro erro não é engolido
+            p.gravar_nota(com, "ABCDEF", {"preco_min": -1})
+
     def test_conteudo_do_kit(self):
         from PIL import Image
         b = io.BytesIO()

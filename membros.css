@@ -365,6 +365,23 @@
   .mk-n { display: flex; align-items: center; gap: 8px; }
   .cp-best { font-size: 12px; font-weight: 500; color: var(--accent); }
   .mk .no { color: var(--tx-3); }
+  /* Demand of each market: a small mark in the colour of the state and the word; no fill, no pill */
+  .mk-dem { display: flex; align-items: center; gap: 6px; }
+  .mk-dem svg { flex: none; }
+  .mk-dem.ok svg { color: var(--ok); }
+  .mk-dem.fraco svg { color: var(--warn); }
+  .mk-dem.sem svg { color: var(--bad); }
+  /* with the Demand column (four columns) nothing breaks in the middle of a word pair; on a phone the cells sit
+     closer, the header says "Ads" and "Best market" goes under the name of the country. On the narrowest phones
+     a long country name takes two lines beside its flag, so the table never scrolls sideways. */
+  .mk-4 th, .mk-4 td { white-space: nowrap; }
+  @media (max-width: 479px) {
+    .mk-4 th, .mk-4 td { padding-right: 6px; padding-left: 6px; }
+    .mk-4 .mk-x { display: none; }
+    .mk-4 td:first-child { white-space: normal; }
+    .mk-4 .mk-n { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 8px; }
+    .mk-4 .cp-best { grid-column: 2; }
+  }
   .cp-dates { font-size: 14px; }
   .cp-dates > div { display: flex; justify-content: space-between; gap: 12px; border-top: 1px solid var(--line); padding: 7px 0; }
   .cp-dates > div:first-child { border-top: 0; }

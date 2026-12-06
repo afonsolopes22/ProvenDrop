@@ -6,7 +6,7 @@ Para cada coleção de feed_dia:
   1. id_curto: as linhas sem código ganham o mesmo código que a rotina daria (publicar_feed.id_curto, a partir do
      link da coleção), para todas terem página (app.html?c=<id>).
   2. Da nota da coleção no vault (pasta "Coleções", ligada pelo link_colecao): nota por mercado (score_gb … score_dk),
-     faixa de preços (preco_min, preco_max, moeda), meta_page_id, data (data_analise) e confirmada_em (data_confirmacao).
+     procura por mercado (tabela "País | Score | Trends" do corpo: ✅/⚠️/❌ → procura_mercado, migração 0034), faixa de preços (preco_min, preco_max, moeda), meta_page_id, data (data_analise) e confirmada_em (data_confirmacao).
      Sem meta_page_id na nota, usa o da loja no base.json da rotina (colecoes, lojas_genericas, meta_pages).
      Só escreve campos com valor; nunca apaga o que já lá está.
   3. Do kit (o mesmo zip do bucket privado "kits" que os membros descarregam): todas as fotos product_N reduzidas
@@ -42,6 +42,8 @@ TIMEOUT = 120
 ALFABETO = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"   # o mesmo de publicar_feed.py e _shared/codigo.ts (sem 0/O/1/I)
 ID_RE = re.compile(r"^[A-HJ-NP-Z2-9]{6}$")
 MERCADOS = ("GB", "US", "CA", "DE", "DK", "FR", "IT", "ES")
+PROCURA = {"✅": "ok", "⚠": "fraco", "❌": "sem"}   # estado da procura na nota → valor em feed_dia.procura_mercado (0034)
+PROCURA_RE = re.compile(r"^\|\s*(" + "|".join(MERCADOS) + r")\s*\|\s*[0-9.,]+\s*\|\s*([^|]*)\|", re.M)
 TOKEN_RE = re.compile(r"/fotos/kit/[A-Z2-9]{6}-([0-9a-f]{32})-\d+\.jpg$")
 
 
@@ -92,9 +94,23 @@ def data_iso(v):
     return v if re.match(r"^\d{4}-\d{2}-\d{2}$", v) else None
 
 
-def campos_da_nota(fm):
-    """Colunas novas de feed_dia (0024) a partir da nota; só as que têm valor."""
+def procura_da_nota(texto):
+    """{"GB": "ok", "DK": "fraco", ...}: estado da procura em cada mercado, da tabela "País | Score | Trends | …" do
+    corpo da nota (a mesma que score.py lê em tabela_mercados_da_nota). ✅ → ok, ⚠️ → fraco, ❌ → sem. Um mercado
+    sem estado legível (sem dados, célula vazia) fica de fora: nunca passa a "sem"."""
     out = {}
+    for m in PROCURA_RE.finditer(texto or ""):
+        estado = PROCURA.get(m.group(2).strip()[:1])
+        if estado and m.group(1) not in out:
+            out[m.group(1)] = estado
+    return out
+
+
+def campos_da_nota(fm):
+    """Colunas novas de feed_dia (0024 e 0034) a partir da nota; só as que têm valor."""
+    out = {}
+    if isinstance(fm.get("__procura__"), dict) and fm["__procura__"]:   # posto por ler_notas (corpo da nota)
+        out["procura_mercado"] = fm["__procura__"]
     scores = {}
     for mk in MERCADOS:
         s = numero(fm.get("score_" + mk.lower()))
@@ -155,7 +171,9 @@ def ler_notas(pasta):
             continue
         try:
             with open(os.path.join(pasta, f), encoding="utf-8") as fh:
-                fm = frontmatter(fh.read(20000))
+                texto = fh.read()
+            fm = frontmatter(texto[:20000])
+            fm["__procura__"] = procura_da_nota(texto)   # a tabela dos mercados está no corpo, depois do frontmatter
         except OSError:
             continue
         idc = id_curto(fm.get("link_colecao"))
@@ -251,6 +269,22 @@ class Cliente:
                         f"colecao_kit {linha['id_curto']}")
 
 
+def gravar_nota(cli, idc, campos):
+    """Escreve os campos da nota em feed_dia. Se a coluna procura_mercado ainda não existir (migração 0034 por
+    aplicar), repete sem ela, para os outros campos não ficarem por escrever. Devolve os campos que seguiram."""
+    try:
+        cli.patch(f"id_curto=eq.{idc}", campos, f"nota {idc}")
+        return campos
+    except RuntimeError as e:
+        if "procura_mercado" not in campos or "procura_mercado" not in str(e):
+            raise
+    resto = {k: v for k, v in campos.items() if k != "procura_mercado"}
+    print(f"  aviso: {idc} sem procura_mercado (a coluna não existe: aplica a migração 0034 e corre outra vez)")
+    if resto:
+        cli.patch(f"id_curto=eq.{idc}", resto, f"nota {idc}")
+    return resto
+
+
 def main():
     p = argparse.ArgumentParser(description="Preenche os dados da página de cada coleção (0024).")
     p.add_argument("--url", required=True)
@@ -310,7 +344,7 @@ def main():
             continue
         com_nota += 1
         try:
-            cli.patch(f"id_curto=eq.{idc}", campos, f"nota {idc}")
+            campos = gravar_nota(cli, idc, campos)
             print(f"  {pre}{idc}  nota: {', '.join(sorted(campos))}")
         except RuntimeError as e:
             falhas += 1
