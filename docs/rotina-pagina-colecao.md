@@ -308,7 +308,7 @@ vem de `feed_dia.procura_mercado` (migração `supabase/migrations/0034_procura_
 | ✅ | `ok` | Confirmed |
 | ⚠️ | `fraco` | Weak |
 | ❌ | `sem` | Not found |
-| sem dados, célula vazia | o país não entra no objeto | célula vazia |
+| sem dados, célula vazia | o país não entra no objeto | — Not measured (a cinzento) |
 
 A origem é a tabela `| País | Score | Trends | Anúncios da coleção lá | 🟢? |` do corpo da nota da coleção: a mesma
 que o `score.py` lê em `tabela_mercados_da_nota` e que tem os estados do `mercados_<ID>.json` da análise. O estado é
