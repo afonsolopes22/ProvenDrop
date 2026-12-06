@@ -1,6 +1,6 @@
 // deno test supabase/functions/loja-logo/regras.test.ts
 import { assertEquals } from "jsr:@std/assert@1";
-import { caminhoLogo, candidatos, dominioValido, enderecoPublico, limiteValido, mesmoSegredo, precisaReduzir, tentarAntesDe, tipoImagem, urlPublica, urlReduzida } from "./regras.ts";
+import { caminhoLogo, candidatos, dominioValido, enderecoPublico, ipPublico, ipsDaResposta, limiteValido, mesmoSegredo, precisaReduzir, tentarAntesDe, tipoImagem, urlPublica, urlReduzida } from "./regras.ts";
 
 const bytes = (inicio: number[], n = 32) => { const b = new Uint8Array(n); b.set(inicio); return b; };
 const txt = (s: string) => new TextEncoder().encode(s.padEnd(32, " "));
@@ -84,4 +84,28 @@ Deno.test("segredo em tempo constante; sem segredo configurado nada passa", asyn
   assertEquals(await mesmoSegredo("abd", "abc"), false);
   assertEquals(await mesmoSegredo("", ""), false);
   assertEquals(await mesmoSegredo(null, "abc"), false);
+});
+
+Deno.test("IPv4: privados, loopback, link-local/metadados, CGNAT e reservados são recusados", () => {
+  for (const bom of ["93.184.216.34", "8.8.8.8", "1.1.1.1", "172.15.0.1", "172.32.0.1", "100.63.0.1", "100.128.0.1", "169.253.0.1", "192.167.1.1", "223.255.255.254"]) assertEquals(ipPublico(bom), true, bom);
+  for (const mau of ["10.0.0.1", "10.255.255.255", "127.0.0.1", "127.9.9.9", "169.254.169.254", "169.254.0.1", "172.16.0.1", "172.31.255.255", "192.168.0.1", "100.64.0.1", "100.127.255.255",
+    "0.0.0.0", "0.1.2.3", "192.0.0.8", "192.0.2.1", "198.18.0.1", "198.19.255.255", "198.51.100.7", "203.0.113.7", "224.0.0.1", "239.1.1.1", "240.0.0.1", "255.255.255.255"]) assertEquals(ipPublico(mau), false, mau);
+});
+
+Deno.test("IPv6: loopback, ULA, link-local, multicast e os que trazem um IPv4 interno são recusados", () => {
+  for (const bom of ["2606:4700:4700::1111", "2a00:1450:4003:80e::200e", "2001:4860:4860::8888", "::ffff:93.184.216.34", "64:ff9b::8.8.8.8", "2002:0808:0808::1"]) assertEquals(ipPublico(bom), true, bom);
+  for (const mau of ["::1", "::", "fc00::1", "fd00:ec2::254", "fdff:ffff::1", "fe80::1", "fe80::1%eth0", "febf::1", "fec0::1", "ff02::1", "2001:db8::1", "2001:0:4136:e378::1",
+    "::ffff:10.0.0.1", "::ffff:127.0.0.1", "::ffff:169.254.169.254", "::ffff:a9fe:a9fe", "::10.0.0.1", "::93.184.216.34", "64:ff9b::10.0.0.1", "64:ff9b::169.254.169.254", "2002:0a00:0001::1", "2002:a9fe:a9fe::1",
+    "[::1]", "4000::1", "100::1"]) assertEquals(ipPublico(mau), false, mau);
+});
+
+Deno.test("o que não é um IP é recusado", () => {
+  for (const mau of ["", null, undefined, "boa-loja.com", "1.2.3", "1.2.3.4.5", "256.1.1.1", "1.2.3.4/8", "0x7f.0.0.1", "2130706433", "1:2:3", ":::1", "g::1", "1::2::3", "12345::1"]) assertEquals(ipPublico(mau as string), false, String(mau));
+});
+
+Deno.test("resposta do DNS por HTTPS: só os registos A e AAAA", () => {
+  assertEquals(ipsDaResposta({ Status: 0, Answer: [{ type: 5, data: "shops.exemplo.com." }, { type: 1, data: "93.184.216.34" }, { type: 28, data: "2606:2800:220:1::1" }] }), ["93.184.216.34", "2606:2800:220:1::1"]);
+  assertEquals(ipsDaResposta({ Status: 3 }), []);
+  assertEquals(ipsDaResposta({ Status: 0 }), []);
+  assertEquals(ipsDaResposta(null), []);
 });
