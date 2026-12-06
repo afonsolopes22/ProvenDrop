@@ -126,13 +126,21 @@
     else { try { const s = sessionStorage.getItem(C_KEY); if(C_RE.test(s || "")) cPedido = s; } catch { /* private mode */ } }
     if(q.has("c")){ q.delete("c"); const qs = q.toString(); history.replaceState(null, "", location.pathname + (qs ? "?" + qs : "") + location.hash); } }
   const esquecerC = () => { cPedido = null; try { sessionStorage.removeItem(C_KEY); } catch { /* private mode */ } };
+  /* A shared store page, app.html?store=<domain> (Stores, 2026-12-05): same handling as ?c=<id>. */
+  const DOM_RE = /^[a-z0-9.-]+\.[a-z0-9-]+$/, LOJA_KEY = "pd_store";
+  let lojaPedida = null;
+  { const q = new URLSearchParams(location.search), d = String(q.get("store") || "").trim().toLowerCase();
+    if(DOM_RE.test(d)){ lojaPedida = d; try { sessionStorage.setItem(LOJA_KEY, d); } catch { /* private mode */ } }
+    else { try { const v = sessionStorage.getItem(LOJA_KEY); if(DOM_RE.test(v || "")) lojaPedida = v; } catch { /* private mode */ } }
+    if(q.has("store")){ q.delete("store"); const qs = q.toString(); history.replaceState(null, "", location.pathname + (qs ? "?" + qs : "") + location.hash); } }
+  const esquecerLoja = () => { lojaPedida = null; try { sessionStorage.removeItem(LOJA_KEY); } catch { /* private mode */ } };
 
   /* ── addresses per tab (2026-11-28) ─────────────────────────────── */
-  /* Each tab has its own address, named like the menu: provendrop.com/today, /library, /preferences, /subscription.
+  /* Each tab has its own address, named like the menu: provendrop.com/today, /library, /stores, /preferences, /subscription.
      GitHub Pages has no rewrites, so opening one of these directly lands on 404.html, which sends it here as
      app.html?tab=<name>; the tab is read once, kept for after sign-in, and the address is set back with
      history.pushState/replaceState in go(). The page itself is still app.html (sign-in links keep using it). */
-  const ROTAS = { hoje: "/today", arquivo: "/library", prefs: "/preferences", conta: "/subscription" };
+  const ROTAS = { hoje: "/today", arquivo: "/library", lojas: "/stores", prefs: "/preferences", conta: "/subscription" };
   const TAB_DA_ROTA = Object.fromEntries(Object.entries(ROTAS).map(([t, r]) => [r.slice(1), t]));
   const tabDoCaminho = p => TAB_DA_ROTA[String(p || "").replace(/^\/+|\/+$/g, "").toLowerCase()] || null;
   let tabPedida = tabDoCaminho(location.pathname), tabAtual = null;
@@ -164,7 +172,7 @@
      "ok" (neutral: the same whether or not the e-mail has an account, S11), "limite" (too many requests) or "erro". */
   async function pedirLink(email){
     /* A pending /c/<id> rides along in the redirect so the magic link comes back to that collection. */
-    const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + "/app.html" + (cPedido ? "?c=" + cPedido : (tabPedida && tabPedida !== "hoje" ? "?tab=" + ROTAS[tabPedida].slice(1) : "")), shouldCreateUser: false } });
+    const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + "/app.html" + (cPedido ? "?c=" + cPedido : lojaPedida ? "?store=" + encodeURIComponent(lojaPedida) : (tabPedida && tabPedida !== "hoje" ? "?tab=" + ROTAS[tabPedida].slice(1) : "")), shouldCreateUser: false } });
     if(!error || /signup|not allowed|not found|user/i.test(error.message)) return "ok";
     return error.status === 429 || /rate limit|too many|security purposes/i.test(error.message) ? "limite" : "erro";
   }
@@ -239,6 +247,7 @@
     if(!temAcesso(sub)) return semAcesso();
     show("vApp");
     go(tabPedida || "hoje", "replace"); tabPedida = null;
+    if(lojaPedida && !cPedido){ const d = lojaPedida; esquecerLoja(); abrirLoja(d, "replace"); } else esquecerLoja();
     window.pdIdentify(user.id, { origem: sub?.origem || "" }); window.pdTrack("area_membros_entrada", { via_link_c: !!cPedido });
     renderPlano(); renderConta(); renderPrefsForm(); renderBarras(); renderAvisos(); renderCaixaClick(); renderTeste(); iniciarContagem();
     /* Someone arriving from a /c/<id> link came for that collection: the guide waits for a normal visit. */
@@ -306,17 +315,19 @@
   }
 
   /* ── tabs ───────────────────────────────────────────────────────── */
-  const paineis = { hoje:"#tHoje", arquivo:"#tArquivo", prefs:"#tPrefs", conta:"#tConta" };
+  const paineis = { hoje:"#tHoje", arquivo:"#tArquivo", lojas:"#tLojas", prefs:"#tPrefs", conta:"#tConta" };
   function go(tab, historico = "push"){
     if(!paineis[tab]) tab = "hoje";
     const rota = ROTAS[tab];
-    /* ?c=<id> belongs to the collection page only: a tab address never keeps it. */
-    if(historico){ const q = new URLSearchParams(location.search); q.delete("c"); const destino = rota + (q.toString() ? "?" + q : "") + location.hash;
+    /* ?c=<id> and ?store=<domain> belong to the collection and store pages only: a tab address never keeps them. */
+    if(historico){ const q = new URLSearchParams(location.search); q.delete("c"); q.delete("store"); const destino = rota + (q.toString() ? "?" + q : "") + location.hash;
       if(location.pathname + location.search + location.hash !== destino) history[historico === "replace" || !tabAtual ? "replaceState" : "pushState"](null, "", destino); }
     if(colAtual) fecharPagina();
+    if(lojaAtual) fecharLoja();
     tabAtual = tab;
     Object.entries(paineis).forEach(([k, s]) => { $(s).hidden = k !== tab; });
     document.querySelectorAll("#tabs [data-tab]").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === tab));
+    if(tab === "lojas") carregarRanking();
     if(tab === "arquivo"){ const t = emTeste(); $("#libTeste").hidden = !t; $("#libCorpo").hidden = t; $("#barLib").hidden = t; if(!t && !verdes) carregarArquivo(); }
     scrollTo({ top: 0 });
   }
@@ -328,6 +339,8 @@
     if(!$("#colZoom").hidden) fecharZoom();
     const c = String(new URLSearchParams(location.search).get("c") || "").toUpperCase();
     if(C_RE.test(c)) return abrirPagina(c, false);
+    const lj = String(new URLSearchParams(location.search).get("store") || "").toLowerCase();
+    if(DOM_RE.test(lj)) return abrirLoja(lj, false);
     const t = tabDoCaminho(location.pathname); if(t) go(t, false);
   });
   document.addEventListener("click", e => { const a = e.target.closest("[data-go]"); if(a){ e.preventDefault(); go(a.dataset.go); } });
@@ -342,6 +355,7 @@
     const [{ data, error }] = await Promise.all([sb.from("feed_dia").select("*").order("dia", { ascending: false }).order("ordem"), lerUltimoEnvio()]);
     if(error){ feed.innerHTML = '<div class="empty">The collections could not be loaded right now.</div>'; return false; }
     feedTodos = data || [];
+    if(lojaAtual && lojaDados) pintarLoja();   // "View in ProvenDrop" needs the feed
     renderRecebidas(); renderPrefsForm();
     retiradas = new Set(); { const vistas = new Set(); for(const r of feedTodos){ const k = chave(r); if(vistas.has(k)) continue; vistas.add(k); if(r.retirada === true) retiradas.add(k); } }
     if(!feedTodos.length){ diaLista = ""; renderTopo([]); feed.innerHTML = '<div class="empty">No collections published yet. ' + (HORA ? "They arrive every day at " + esc(HORA) + "." : "") + '</div>'; return true; }
@@ -924,6 +938,7 @@
     if(historico && location.pathname + location.search !== url) history[historico === "replace" ? "replaceState" : "pushState"]({ c: id }, "", url);
     colAberta = colAberta || historico === "push";
     colAtual = id;
+    if(lojaAtual) fecharLoja();
     Object.values(paineis).forEach(s => { $(s).hidden = true; });
     document.querySelectorAll("#tabs [data-tab]").forEach(b => b.setAttribute("aria-selected", "false"));
     $("#tColecao").hidden = false;
@@ -979,6 +994,180 @@
   $("#colZoomNext").addEventListener("click", () => zoomIr(1));
   $("#colZoom").addEventListener("click", e => { if(e.target.matches("figure, .cz-rail")) fecharZoom(); });
   document.addEventListener("keydown", e => { if($("#colZoom").hidden) return; if(e.key === "Escape") fecharZoom(); else if(e.key === "ArrowLeft") zoomIr(-1); else if(e.key === "ArrowRight") zoomIr(1); });
+
+  /* ── stores (2026-12-05; migration 0032) ────────────────────────── */
+  /* "Stores": per country, the generic stores verified by ProvenDrop with the most active Meta ads (ranking_lojas():
+     top 20 of the last measured day, the change against the real measurement of about 7 days before, the weekly
+     Google count and the store's top collection), and one page per store (app.html?store=<domain>) with its
+     description, its ads over time and its top collections. Read-only; RLS decides who reads (as for the lists).
+     Before the migration, or on any error, the tab just says there is nothing measured yet. */
+  const LJ_PAIS_KEY = "pd_lojas_pais";
+  let ljPais = (() => { try { const v = localStorage.getItem(LJ_PAIS_KEY); return MARKETS.includes(v) ? v : MARKETS[0]; } catch { return MARKETS[0]; } })();
+  const ljCache = new Map();   /* country → rows of ranking_lojas (kept for this visit) */
+  const ADS_LOJA = (id, cc) => `https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=${cc && MARKETS.includes(cc) ? cc : "ALL"}&view_all_page_id=${encodeURIComponent(id)}&search_type=page&media_type=all`;
+  const paginaMeta = v => /^\d{5,20}$/.test(String(v || "")) ? String(v) : "";
+  const botaoAds = (id, cc, cls) => paginaMeta(id) ? `<a class="${cls}" href="${esc(ADS_LOJA(paginaMeta(id), cc))}" target="_blank" rel="noopener noreferrer" data-lj-ads>See their ads ${SETA}</a>` : "";
+  const inteiro = v => { if(v == null || v === "") return null; const n = Number(v); return Number.isFinite(n) ? n : null; };
+  /* "https://store.com/collections/winter-coats" → "Winter Coats" (the handle, readable). */
+  const nomeColecao = link => {
+    let h = "";
+    try { const u = new URL(String(link)), m = u.pathname.match(/\/collections\/([^/]+)/i); h = decodeURIComponent(m ? m[1] : u.pathname.split("/").filter(Boolean).pop() || ""); } catch { h = ""; }
+    h = h.replace(/[-_+]+/g, " ").replace(/\s+/g, " ").trim();
+    return h ? h.replace(/(^|\s)(\p{L})/gu, (_, e, c) => e + c.toUpperCase()) : "Collection";
+  };
+  const nichosTexto = v => (Array.isArray(v) ? v : []).map(nicho).filter(Boolean).join(", ");
+  /* The same collection in the member area, when it was sent in a list and is still visible: its id (page ?c=<id>). */
+  const normLink = l => String(l || "").trim().toLowerCase().replace(/^https?:\/\//, "").replace(/^www\./, "").split(/[?#]/)[0].replace(/\/+$/, "");
+  const idNaProvenDrop = link => { const k = normLink(link); if(!k) return ""; const r = feedTodos.find(x => visivel(x) && normLink(x.link_colecao) === k); const id = String(r?.id_curto || "").toUpperCase(); return C_RE.test(id) ? id : ""; };
+  /* The store's logo: its own icon, copied by the routine to our public bucket (lojas.logo_url, same rule as the card
+     photos: an address anywhere else is ignored). Without one, or when the file fails to load (the image is removed,
+     data-foto), the first letter of the domain shows. g: the large one of the store page. */
+  const logoLoja = (d, u, g) => { const f = fotoOk(u); return `<span class="lj-logo${g ? " g" : ""}" aria-hidden="true"><i>${esc(String(d).charAt(0).toUpperCase())}</i>${f ? `<img src="${esc(f)}" alt="" loading="lazy" decoding="async" data-foto>` : ""}</span>`; };
+  const variacao = v => { const n = inteiro(v); return n == null ? '<span class="lj-var" title="No measurement about 7 days before">—</span>' : n > 0 ? `<span class="lj-var up">▲ +${fmt(n)}</span>` : n < 0 ? `<span class="lj-var down">▼ −${fmt(-n)}</span>` : '<span class="lj-var">0</span>'; };
+  { const sel = $("#ljPais"); sel.innerHTML = MARKETS.map(c => `<option value="${c}">${esc(pais(c))}</option>`).join(""); sel.value = ljPais;
+    sel.addEventListener("change", () => { if(!MARKETS.includes(sel.value)) return; ljPais = sel.value; try { localStorage.setItem(LJ_PAIS_KEY, ljPais); } catch { /* private mode */ } carregarRanking(); }); }
+  async function carregarRanking(){
+    const cc = ljPais, box = $("#ljBox"); $("#ljPais").value = cc;
+    if(!ljCache.has(cc)){
+      box.innerHTML = '<div class="empty">Loading…</div>'; $("#ljRodape").hidden = true;
+      let rows = null;
+      try { const { data, error } = await sb.rpc("ranking_lojas", { p_pais: cc }); if(!error && Array.isArray(data)) rows = data; } catch { /* network: same as nothing measured */ }
+      if(rows) ljCache.set(cc, rows);
+      if(ljPais !== cc) return;   // another country was chosen meanwhile
+      return pintarRanking(cc, rows || []);
+    }
+    pintarRanking(cc, ljCache.get(cc));
+  }
+  function pintarRanking(cc, rows){
+    const box = $("#ljBox"), rod = $("#ljRodape");
+    rows = rows.filter(r => DOM_RE.test(String(r.dominio || "")));
+    if(!rows.length){ box.innerHTML = `<div class="empty">No stores measured in ${esc(pais(cc))} yet.</div>`; rod.hidden = true; return; }
+    const comGoogle = rows.some(r => inteiro(r.anuncios_google) != null);
+    box.innerHTML = `<table class="ljt"><thead><tr><th class="n">#</th><th>Store</th><th class="n">Active ads</th><th class="n">7 days</th><th>Niche</th><th>Top collection</th>${comGoogle ? '<th class="n">Google ads</th>' : ""}<th><span class="sr-only">Ads library</span></th></tr></thead><tbody>${rows.map((r, i) => {
+      const d = String(r.dominio), m = inteiro(r.anuncios_meta), g = inteiro(r.anuncios_google), nt = nichosTexto(r.nichos), ta = inteiro(r.top_colecao_anuncios);
+      return `<tr data-loja="${esc(d)}" tabindex="0">
+        <td class="n lj-pos">${i + 1}</td>
+        <td class="lj-nome"><span class="lj-st">${logoLoja(d, r.logo_url)}<a href="/app.html?store=${encodeURIComponent(d)}" data-abrir-loja="${esc(d)}">${esc(d)}</a></span></td>
+        <td data-l="Active ads" class="n"><b>${m == null ? "—" : fmt(m)}</b></td>
+        <td data-l="7 days" class="n">${variacao(r.variacao_7d)}</td>
+        <td data-l="Niche">${nt ? esc(nt) : "—"}</td>
+        <td data-l="Top collection">${r.top_colecao ? `<span>${esc(nomeColecao(r.top_colecao))}</span>${ta != null ? `<span class="sub">${fmt(ta)} ${ta === 1 ? "ad" : "ads"}</span>` : ""}` : "—"}</td>
+        ${comGoogle ? `<td data-l="Google ads" class="n">${g == null ? "—" : fmt(g)}</td>` : ""}
+        <td class="lj-a">${botaoAds(r.meta_page_id, cc, "btn btn-sm")}</td></tr>`; }).join("")}</tbody></table>`;
+    const dia0 = rows.map(r => String(r.dia || "").slice(0, 10)).filter(Boolean).sort().at(-1);
+    rod.textContent = dia0 ? "updated " + diaMes(dia0) : ""; rod.hidden = !dia0;
+  }
+  /* Opening a store: the name, or anywhere on its row except the buttons (as for a collection). */
+  document.addEventListener("click", e => {
+    if($("#vApp").hidden) return;
+    const a = e.target.closest("[data-abrir-loja]");
+    if(a){ if(e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); abrirLoja(a.dataset.abrirLoja); return; }
+    const tr = e.target.closest("#ljBox tr[data-loja]");
+    if(tr && !e.target.closest("a, button, input, select, label") && !(window.getSelection && String(window.getSelection()).length)){ abrirLoja(tr.dataset.loja); return; }
+    const v = e.target.closest("[data-voltar-loja]");
+    if(v){ e.preventDefault(); if(lojaAberta && history.state && history.state.store){ history.back(); } else { fecharLoja(); go("lojas", "replace"); } return; }
+    const c = e.target.closest("[data-ver-c]");
+    if(c){ abrirPagina(c.dataset.verC); return; }
+    const ads = e.target.closest("[data-lj-ads]");
+    if(ads) window.pdTrack("loja_anuncios_abertos", { loja: lojaAtual || ads.closest("tr[data-loja]")?.dataset.loja || "" });
+  });
+  document.addEventListener("keydown", e => { if(e.key !== "Enter" || !e.target.matches?.("#ljBox tr[data-loja]")) return; e.preventDefault(); abrirLoja(e.target.dataset.loja); });
+
+  /* Store page. historico: "push" (from a click), "replace" (from a shared link) or false (back/forward). */
+  let lojaAtual = null, lojaAberta = false, lojaDados = null, lojaMercado = "";
+  function fecharLoja(){ lojaAtual = null; lojaDados = null; $("#tLoja").hidden = true; document.title = TITULO_PAGINA; }
+  const VOLTAR_LOJA = '<a class="cp-back" href="/stores" data-voltar-loja>← Back</a>';
+  async function abrirLoja(d, historico = "push"){
+    d = String(d || "").trim().toLowerCase(); if(!DOM_RE.test(d)) return;
+    const destino = "/app.html?store=" + encodeURIComponent(d);
+    if(historico && location.pathname + location.search !== destino) history[historico === "replace" ? "replaceState" : "pushState"]({ store: d }, "", destino);
+    lojaAberta = lojaAberta || historico === "push";
+    if(colAtual) fecharPagina();
+    lojaAtual = d; lojaDados = null; tabAtual = "lojas";
+    Object.values(paineis).forEach(s => { $(s).hidden = true; });
+    document.querySelectorAll("#tabs [data-tab]").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === "lojas"));
+    $("#tLoja").hidden = false;
+    document.title = `${d} · ProvenDrop`;
+    $("#lojaBox").innerHTML = `<div class="cp-page">${VOLTAR_LOJA}<header class="cp-head"><div class="cp-id lj-id">${logoLoja(d, "", true)}<div class="min-w-0"><h1>${esc(d)}</h1></div></div></header><div class="cp-card cp-sec"><p class="text-[13.5px] text-ink-3">Loading…</p></div></div>`;
+    scrollTo({ top: 0 });
+    window.pdTrack("pagina_loja_aberta", { loja: d });
+    let loja = null, hist = [], tops = [];
+    try {
+      const PAG = 1000;
+      const [l, t] = await Promise.all([
+        sb.from("lojas").select("dominio,nichos,meta_page_id,so_google,descricao,logo_url").eq("dominio", d).maybeSingle(),
+        sb.from("loja_top_colecoes").select("ordem,link_colecao,anuncios,desde,visto_em").eq("dominio", d).order("ordem")]);
+      if(!l.error) loja = l.data; if(!t.error) tops = t.data || [];
+      for(let de = 0; loja && de < 20 * PAG; de += PAG){
+        const { data, error } = await sb.from("loja_historico").select("dia,pais,anuncios_meta,anuncios_google").eq("dominio", d).order("dia").order("pais").range(de, de + PAG - 1);
+        if(error) break; hist.push(...(data || [])); if(!data || data.length < PAG) break;
+      }
+    } catch { loja = null; /* network, or the tables are not there yet: the "not available" notice below */ }
+    if(lojaAtual !== d) return;   // the member already left this page
+    if(!loja){ $("#lojaBox").innerHTML = `<div class="cp-page">${VOLTAR_LOJA}<div class="cp-card cp-sec"><p class="text-[15px] font-semibold text-ink">This store is not available</p><p class="mt-1 text-[14px] text-ink-2">It may have left the list of stores we follow.</p></div></div>`; return; }
+    lojaDados = { loja, hist, tops };
+    /* The chart starts on the country of the ranking when the store was measured there; otherwise on all markets. */
+    lojaMercado = hist.some(h => h.pais === ljPais) ? ljPais : "";
+    pintarLoja();
+  }
+  /* Series of the chart: one market, or all of them added up. Only real measurements: a day counts for "All markets"
+     only when every market of the store's latest measurement was measured that day (a day with fewer markets would
+     draw a drop that never happened). → what evolucao.js gives: { fonte, pontos, segunda }. */
+  function serieLoja(hist, cc){
+    let s;
+    if(cc) s = hist.filter(h => h.pais === cc).map(h => ({ dia: String(h.dia).slice(0, 10), meta: inteiro(h.anuncios_meta), google: inteiro(h.anuncios_google) }));
+    else {
+      const soma = campo => {
+        const porDia = new Map();
+        for(const h of hist){ const v = inteiro(h[campo]); if(v == null) continue; const k = String(h.dia).slice(0, 10), o = porDia.get(k) || { v: 0, ps: new Set() }; o.v += v; o.ps.add(h.pais); porDia.set(k, o); }
+        const dias = [...porDia.keys()].sort(); if(!dias.length) return new Map();
+        const ref = [...porDia.get(dias.at(-1)).ps];
+        return new Map(dias.filter(k => ref.every(p => porDia.get(k).ps.has(p))).map(k => [k, porDia.get(k).v]));
+      };
+      const m = soma("anuncios_meta"), g = soma("anuncios_google");
+      s = [...new Set([...m.keys(), ...g.keys()])].map(k => ({ dia: k, meta: m.has(k) ? m.get(k) : null, google: g.has(k) ? g.get(k) : null }));
+    }
+    s = s.filter(x => /^\d{4}-\d{2}-\d{2}$/.test(x.dia) && (x.meta != null || x.google != null)).sort((a, b) => a.dia < b.dia ? -1 : a.dia > b.dia ? 1 : 0);
+    return Object.assign(EV.anuncios(s), { dias: s });
+  }
+  function graficoLoja(){
+    const cc = lojaMercado, onde = cc ? ` in ${pais(cc)}` : "";
+    const sel = `<select class="field lj-sel" id="ljMercado" aria-label="Market of the chart"><option value="">All markets</option>${MARKETS.map(c => `<option value="${c}"${c === cc ? " selected" : ""}>${esc(pais(c))}</option>`).join("")}</select>`;
+    const topo = `<div class="cp-chart-top"><h2 class="cp-lbl">Active ads over time</h2>${sel}</div>`;
+    const a = EV ? serieLoja(lojaDados.hist, cc) : { pontos: [] };
+    if(!a.pontos.length) return `<section class="cp-card cp-sec cp-chart" data-hist id="ljGraf">${topo}<p class="cp-chart-vazio">No measurements${esc(onde)} yet.</p></section>`;
+    const g = a.fonte === "google", nome = g ? "Google ads" : "ads", doDia = new Map(a.dias.map(x => [x.dia, x])), u = a.pontos.at(-1);
+    const dica = k => { const x = doDia.get(k) || {}, v = g ? x.google : x.meta, p = [diaMes(k)]; if(v != null) p.push(`${fmt(v)} ${nome}`); if(!g && x.google != null) p.push(`${fmt(x.google)} Google ads`); return p.join(" · "); };
+    return `<section class="cp-card cp-sec cp-chart" data-hist id="ljGraf">${topo}
+      <div class="cp-chart-h"><b>${fmt(u.valor)}<small>${nome}${esc(onde)} on ${esc(diaMes(u.dia))}</small></b></div>
+      ${painelGrafico(a.pontos, a.segunda, dica)}${g ? '<p class="cp-chart-n">Google ads (weekly check)</p>' : a.segunda.length ? '<p class="cp-chart-n"><i></i>Lighter line: Google ads (weekly check)</p>' : ""}
+      <div class="cp-chart-x"><span>First check ${esc(diaMes(a.pontos[0].dia))} · ${a.pontos.length} ${a.pontos.length === 1 ? "check" : "checks"} · last check ${esc(diaMes(u.dia))}</span></div></section>`;
+  }
+  function pintarLoja(){
+    if(!lojaAtual || !lojaDados) return;
+    const { loja, tops } = lojaDados, d = lojaAtual, nt = nichosTexto(loja.nichos), desc = String(loja.descricao || "").trim();
+    const lista = tops.filter(t => url(t.link_colecao)).slice(0, 5).map(t => {
+      const n = inteiro(t.anuncios), id = idNaProvenDrop(t.link_colecao);
+      return `<li><div class="lj-top-t"><b>${esc(nomeColecao(t.link_colecao))}</b><span>${[n != null ? `${fmt(n)} ${n === 1 ? "ad" : "ads"}` : "", t.desde ? `since ${esc(diaMes(t.desde))}` : ""].filter(Boolean).join(" · ")}</span></div>
+        <div class="lj-top-a"><a class="btn btn-sm" href="${esc(url(t.link_colecao))}" target="_blank" rel="noopener noreferrer" data-lj-col>Open store collection ${SETA}</a>${id ? `<button class="btn btn-sm lj-pd" type="button" data-ver-c="${esc(id)}">View in ProvenDrop</button>` : ""}</div></li>`; }).join("");
+    $("#lojaBox").innerHTML = `<div class="cp-page" data-loja-pag="${esc(d)}">${VOLTAR_LOJA}
+      <header class="cp-head">
+        <div class="cp-id lj-id">${logoLoja(d, loja.logo_url, true)}<div class="min-w-0"><h1>${esc(d)}</h1>${nt ? `<p class="cp-meta"><span>${esc(nt)}</span></p>` : ""}${desc ? `<p class="lj-desc">${esc(desc)}</p>` : ""}</div></div>
+        <div class="cp-acts" id="ljAds">${botaoAds(loja.meta_page_id, lojaMercado, "btn")}</div>
+      </header>
+      <div class="lj-cols">${graficoLoja()}
+        <section class="cp-card cp-sec" id="ljTops"><h2 class="cp-lbl">Top collections</h2>${lista ? `<ol class="lj-tops">${lista}</ol>` : '<p class="text-[13.5px] text-ink-2">No collections measured for this store yet.</p>'}</section>
+      </div></div>`;
+    ligarGrafico($("#ljGraf"));
+  }
+  /* Another market: only the chart and the "See their ads" link change. */
+  document.addEventListener("change", e => {
+    if(e.target.id !== "ljMercado" || !lojaDados) return;
+    lojaMercado = MARKETS.includes(e.target.value) ? e.target.value : "";
+    $("#ljGraf").outerHTML = graficoLoja(); ligarGrafico($("#ljGraf"));
+    $("#ljAds").innerHTML = botaoAds(lojaDados.loja.meta_page_id, lojaMercado, "btn");
+    $("#ljMercado").focus();
+  });
 
   /* ── library (was "Archive" until 2026-11-08) ───────────────────── */
   /* One load at a time (go("arquivo") and abrirColecao() may both ask for it); a failed load can be retried. */
