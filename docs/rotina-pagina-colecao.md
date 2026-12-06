@@ -1,5 +1,8 @@
 # Rotina: dados da página de cada coleção (2026-12-01)
 
+> **2026-12-06:** as mudanças 1 a 4 já estão no `publicar_plataforma.py` do vault. Por aplicar está só a
+> **mudança 5** (procura por mercado, coluna "Demand"), no fim deste documento.
+
 A área de membros passou a ter uma página por coleção (`app.html?c=<id>`). Essa página usa colunas novas em
 `feed_dia` e uma tabela nova, `colecao_kit`, ambas criadas pela migração `supabase/migrations/0024_pagina_colecao.sql`,
 que já está aplicada. As coleções publicadas até 1 de dezembro já foram preenchidas com
@@ -382,7 +385,8 @@ A tabela dos mercados já é escrita em todas as notas desde a v7. Para o dado n
 ### Coleções já publicadas
 
 `python scripts\preencher_pagina_colecao.py --url <...> --key-file "<...>" --vault "<Product Research>" --sem-kits`
-mostra o que faria; com `--aplicar` escreve. Em 2026-12-06, 133 das 161 notas com link tinham a tabela (as 28 sem
+mostra o que faria; com `--aplicar` escreve. Corre-o depois de aplicar a 0033: sem a coluna, o script avisa e
+escreve só os outros campos. Em 2026-12-06, 133 das 161 notas com link tinham a tabela (as 28 sem
 ela são de outubro, metodologias v5 e v6): essas coleções ficam sem a coluna "Demand".
 
 ### Confirmar

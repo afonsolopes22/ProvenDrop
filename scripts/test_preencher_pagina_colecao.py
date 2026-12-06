@@ -62,6 +62,27 @@ class Testes(unittest.TestCase):
         self.assertEqual(a["scores_mercado"], {"ES": 7.13})
         self.assertNotIn("procura_mercado", b)
 
+    def test_sem_a_coluna_procura_mercado_os_outros_campos_seguem(self):
+        class Falso:
+            def __init__(self, coluna_existe):
+                self.coluna_existe, self.escritos = coluna_existe, []
+
+            def patch(self, filtro, campos, contexto):
+                if "procura_mercado" in campos and not self.coluna_existe:
+                    raise RuntimeError("nota X: HTTP 400 Could not find the 'procura_mercado' column of 'feed_dia' in the schema cache")
+                if "preco_min" in campos and campos["preco_min"] < 0:
+                    raise RuntimeError("nota X: HTTP 400 outra coisa")
+                self.escritos.append(dict(campos))
+
+        campos = {"scores_mercado": {"ES": 7.13}, "procura_mercado": {"ES": "ok"}}
+        com, sem = Falso(True), Falso(False)
+        self.assertEqual(p.gravar_nota(com, "ABCDEF", dict(campos)), campos)
+        self.assertEqual(p.gravar_nota(sem, "ABCDEF", dict(campos)), {"scores_mercado": {"ES": 7.13}})
+        self.assertEqual(sem.escritos, [{"scores_mercado": {"ES": 7.13}}])
+        self.assertEqual(p.gravar_nota(sem, "ABCDEF", {"procura_mercado": {"ES": "ok"}}), {})
+        with self.assertRaises(RuntimeError):   # outro erro não é engolido
+            p.gravar_nota(com, "ABCDEF", {"preco_min": -1})
+
     def test_conteudo_do_kit(self):
         from PIL import Image
         b = io.BytesIO()

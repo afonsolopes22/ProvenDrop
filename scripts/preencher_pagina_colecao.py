@@ -269,6 +269,22 @@ class Cliente:
                         f"colecao_kit {linha['id_curto']}")
 
 
+def gravar_nota(cli, idc, campos):
+    """Escreve os campos da nota em feed_dia. Se a coluna procura_mercado ainda não existir (migração 0033 por
+    aplicar), repete sem ela, para os outros campos não ficarem por escrever. Devolve os campos que seguiram."""
+    try:
+        cli.patch(f"id_curto=eq.{idc}", campos, f"nota {idc}")
+        return campos
+    except RuntimeError as e:
+        if "procura_mercado" not in campos or "procura_mercado" not in str(e):
+            raise
+    resto = {k: v for k, v in campos.items() if k != "procura_mercado"}
+    print(f"  aviso: {idc} sem procura_mercado (a coluna não existe: aplica a migração 0033 e corre outra vez)")
+    if resto:
+        cli.patch(f"id_curto=eq.{idc}", resto, f"nota {idc}")
+    return resto
+
+
 def main():
     p = argparse.ArgumentParser(description="Preenche os dados da página de cada coleção (0024).")
     p.add_argument("--url", required=True)
@@ -328,7 +344,7 @@ def main():
             continue
         com_nota += 1
         try:
-            cli.patch(f"id_curto=eq.{idc}", campos, f"nota {idc}")
+            campos = gravar_nota(cli, idc, campos)
             print(f"  {pre}{idc}  nota: {', '.join(sorted(campos))}")
         except RuntimeError as e:
             falhas += 1
