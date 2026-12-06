@@ -35,6 +35,65 @@ export function enderecoPublico(url: string | null | undefined): boolean {
   return !/(^|\.)(localhost|local|internal|lan|home|corp|intranet|test|invalid|example)$/.test(h) && !h.endsWith(".supabase.co") && !h.endsWith(".supabase.internal");
 }
 
+function v4Publico(o: number[]): boolean {
+  const [a, b, c] = o;
+  if (a === 0 || a === 10 || a === 127 || a >= 224) return false;            // "esta rede", privada, loopback, multicast e reservadas
+  if (a === 100 && b >= 64 && b <= 127) return false;                         // 100.64/10 (CGNAT)
+  if (a === 169 && b === 254) return false;                                   // link-local e metadados (169.254.169.254)
+  if (a === 172 && b >= 16 && b <= 31) return false;                          // privada
+  if (a === 192 && b === 168) return false;                                   // privada
+  if (a === 192 && b === 0 && (c === 0 || c === 2)) return false;             // 192.0.0/24, documentação
+  if (a === 198 && (b === 18 || b === 19)) return false;                      // ensaios de rede
+  if ((a === 198 && b === 51 && c === 100) || (a === 203 && b === 0 && c === 113)) return false;   // documentação
+  return true;
+}
+const v4 = (s: string): number[] | null => {
+  const m = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(s);
+  if (!m) return null;
+  const o = m.slice(1).map(Number);
+  return o.every((x) => x <= 255) ? o : null;
+};
+/** Os 8 grupos de um IPv6 (aceita "::" e um IPv4 no fim), ou null. */
+function v6(s: string): number[] | null {
+  let t = s.toLowerCase().replace(/^\[|\]$/g, "").replace(/%.*$/, "");
+  const fim = t.slice(t.lastIndexOf(":") + 1);
+  if (fim.includes(".")) { const o = v4(fim); if (!o) return null; t = t.slice(0, t.lastIndexOf(":") + 1) + ((o[0] << 8) | o[1]).toString(16) + ":" + ((o[2] << 8) | o[3]).toString(16); }
+  const lados = t.split("::");
+  if (lados.length > 2) return null;
+  const parte = (x: string) => (x === "" ? [] : x.split(":"));
+  const e = parte(lados[0]), d = lados.length === 2 ? parte(lados[1]) : [];
+  const falta = 8 - e.length - d.length;
+  if (lados.length === 2 ? falta < 1 : falta !== 0) return null;
+  const g = [...e, ...Array(lados.length === 2 ? falta : 0).fill("0"), ...d];
+  if (g.length !== 8 || !g.every((x) => /^[0-9a-f]{1,4}$/.test(x))) return null;
+  return g.map((x) => parseInt(x, 16));
+}
+/** Um IP para onde se pode fazer um pedido: nunca privado, loopback, link-local (inclui os metadados 169.254.x),
+ *  CGNAT, multicast, reservado ou de documentação; em IPv6 também ::, ::1, fc00::/7, fe80::/10, fec0::/10, ff00::/8,
+ *  2001:db8::/32, Teredo, e os que trazem um IPv4 dentro (::ffff:a.b.c.d, ::a.b.c.d, 64:ff9b::a.b.c.d, 2002:…), que
+ *  valem o que valer esse IPv4. O que não se consegue ler como IP é recusado. */
+export function ipPublico(ip: string | null | undefined): boolean {
+  const s = String(ip ?? "").trim();
+  const q = v4(s);
+  if (q) return v4Publico(q);
+  const g = v6(s);
+  if (!g) return false;
+  const dentro = (i: number) => v4Publico([g[i] >> 8, g[i] & 255, g[i + 1] >> 8, g[i + 1] & 255]);
+  if (g.slice(0, 5).every((x) => x === 0) && (g[5] === 0xffff || g[5] === 0)) return g[5] === 0xffff && dentro(6);   // ::, ::1, ::a.b.c.d, ::ffff:a.b.c.d
+  if (g[0] === 0x64 && g[1] === 0xff9b) return g.slice(2, 6).every((x) => x === 0) && dentro(6);                    // NAT64
+  if (g[0] === 0x2002) return dentro(1);                                                                              // 6to4
+  if ((g[0] & 0xfe00) === 0xfc00 || (g[0] & 0xffc0) === 0xfe80 || (g[0] & 0xffc0) === 0xfec0 || (g[0] & 0xff00) === 0xff00) return false;
+  if (g[0] === 0x2001 && (g[1] === 0xdb8 || g[1] === 0)) return false;                                               // documentação, Teredo
+  return (g[0] & 0xe000) === 0x2000;                                                                                  // só endereços globais (2000::/3)
+}
+
+/** Endereços (A e AAAA) na resposta JSON de um resolvedor DNS por HTTPS; os CNAME e o resto não contam. */
+export function ipsDaResposta(r: unknown): string[] {
+  const a = (r as { Status?: number; Answer?: { type?: number; data?: string }[] } | null);
+  if (!a || a.Status !== 0 || !Array.isArray(a.Answer)) return [];
+  return a.Answer.filter((x) => (x.type === 1 || x.type === 28) && typeof x.data === "string").map((x) => String(x.data));
+}
+
 const desescapar = (s: string): string =>
   s.replace(/&amp;/gi, "&").replace(/&quot;/gi, '"').replace(/&#x2f;/gi, "/").replace(/&#47;/g, "/").replace(/&#39;/g, "'").replace(/&lt;/gi, "<").replace(/&gt;/gi, ">");
 

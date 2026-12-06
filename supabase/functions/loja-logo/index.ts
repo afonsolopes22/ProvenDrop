@@ -1,9 +1,10 @@
 // loja-logo · Vai buscar o logo das lojas do Store research que ainda não têm um (2026-12-06).
 //
-//   POST { "limite": 10 }   (só com uma chave de serviço em Authorization: Bearer …; ver podeEscrever)
+//   POST { "limite": 10 }   (só com a chave de serviço da rotina em Authorization: Bearer …, comparada em tempo
+//                            constante com o segredo ROTINA_SERVICE_KEY; sem chave, chave errada ou chave pública: 401)
 //     → 200 { ok, tentadas, novos, restantes }   restantes = lojas ainda por tentar nesta semana
 //       (cada chamada trabalha no máximo ~30 s; quem chama repete enquanto houver restantes e tentadas > 0)
-//     → 200 { ok: false, erro: "interno" } num erro nosso (200 de propósito: a rotina repete os 5xx durante minutos)
+//     → 200 { ok: false, erro: "interno" | "dns" } num erro nosso (200 de propósito: a rotina repete os 5xx durante minutos)
 //     → 401 sem a chave certa · 405 outro método
 //
 // Chamada pela rotina no fim de `publicar_plataforma.py --lojas` (a rotina corre na cloud e não chega aos sites das
@@ -13,21 +14,25 @@
 // WebP ou ICO, reconhecidos pelos bytes: SVG nunca é guardado. Uma imagem grande é reduzida pelo Storage (160 px) e
 // só a versão pequena fica em fotos/lojas/<domínio>-<token>.<ext> (bucket público "fotos"); a área de membros só
 // aceita endereços desse bucket. Regras em regras.ts e logo.ts (testadas).
-// Só https para nomes públicos (nunca IPs nem redes internas); cada redirecionamento é verificado antes de ser
-// seguido (rede.ts). WebP/PNG pequenos ficam como vêm; JPEG e imagens grandes são convertidos; um ICO fica como vem.
+// Só https para nomes públicos que resolvem para IPs públicos: antes de CADA pedido (e de cada redirecionamento)
+// verifica-se o nome e os IPs do DNS — nunca privados, loopback, link-local/metadados nem os IPv6 equivalentes (rede.ts). WebP/PNG pequenos ficam como vêm; JPEG e imagens grandes são convertidos; um ICO fica como vem.
 // Sem dados pessoais. Nunca falha a rotina: uma loja que não responde fica só com a inicial do domínio.
 //
 // Deploy:  supabase functions deploy loja-logo --no-verify-jwt
-// Segredos: nenhum além de SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY (injetados).
+// Segredos: ROTINA_SERVICE_KEY (a chave de serviço do ficheiro da rotina), além de SUPABASE_URL e
+//           SUPABASE_SERVICE_ROLE_KEY (injetados).  supabase secrets set --env-file <ficheiro> (nunca na linha de comandos)
 
 import { createClient } from "npm:@supabase/supabase-js@2.49.1";
 import { semSegredos } from "../_shared/log.ts";
 import { logoDaLoja, type Meios } from "./logo.ts";
-import { ler } from "./rede.ts";
+import { ler, resolverNomes } from "./rede.ts";
 import { dominioValido, limiteValido, mesmoSegredo, tentarAntesDe, urlPublica, urlReduzida } from "./regras.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
 const CHAVE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+// A chave de serviço que a rotina usa (a do seu ficheiro). O projeto tem mais de uma chave de serviço válida e a que o
+// Supabase injeta aqui não é essa (ensaio de 2026-12-06: 401 com a chave certa), por isso é um segredo da função.
+const CHAVE_ROTINA = Deno.env.get("ROTINA_SERVICE_KEY") ?? "";
 const admin = createClient(SUPABASE_URL, CHAVE, { auth: { persistSession: false, autoRefreshToken: false } });
 const TEMPO_TOTAL = 30_000;     // ms: depois disto não se começa outra loja nem outro pedido. A rotina espera 60 s pela
                                 // resposta: 30 s + um pedido em curso (8 s) + uma redução (10 s) + gravações ficam abaixo disso.
@@ -54,27 +59,16 @@ const meios: Meios = {
 
 const porTentar = (antes: string) => admin.from("lojas").select("dominio", { count: "exact" }).is("logo_url", null).or(`logo_tentado_em.is.null,logo_tentado_em.lt.${antes}`);
 
-/** A chave de quem chama é de serviço? O projeto tem mais de uma chave de serviço válida (a antiga, em JWT, que a
- *  rotina usa, e a que o Supabase injeta aqui), por isso comparar com SUPABASE_SERVICE_ROLE_KEY não chega (ensaio de
- *  2026-12-06: 401 com a chave certa). Prova: com essa chave, uma escrita em public.lojas que não toca em nenhuma linha
- *  (domínio impossível). Só a service role escreve nessa tabela (0032): anon e membros recebem 401/403. */
-async function podeEscrever(chave: string): Promise<boolean> {
-  if (chave.length < 20 || chave.length > 4000) return false;
-  try {
-    const r = await fetch(`${SUPABASE_URL}/rest/v1/lojas?dominio=eq.nenhuma-loja`, { method: "PATCH", signal: AbortSignal.timeout(5_000),
-      headers: { "apikey": chave, "Authorization": `Bearer ${chave}`, "Content-Type": "application/json", "Prefer": "return=minimal" }, body: JSON.stringify({ so_google: false }) });
-    await r.body?.cancel().catch(() => {});
-    return r.status === 204;
-  } catch { return false; }
-}
-
 Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ ok: false, erro: "metodo" }, 405);
   const dado = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
-  if (!(await mesmoSegredo(dado, CHAVE)) && !(await podeEscrever(dado))) return json({ ok: false, erro: "nao_autorizado" }, 401);
+  if (!(await mesmoSegredo(dado, CHAVE_ROTINA)) && !(await mesmoSegredo(dado, CHAVE))) return json({ ok: false, erro: "nao_autorizado" }, 401);
   let limite = 10;
   try { limite = limiteValido((await req.json())?.limite); } catch { /* sem corpo: o limite por defeito */ }
   inicio = Date.now();
+  // Sem DNS não se verifica nenhum destino e todas as lojas falhariam (e ficariam uma semana sem nova tentativa):
+  // nesse caso não se toca em nenhuma loja.
+  try { if (!(await resolverNomes(new URL(SUPABASE_URL).hostname)).length) throw new Error("vazio"); } catch (e) { console.error("loja-logo: dns:", semSegredos((e as Error).name + ": " + (e as Error).message)); return json({ ok: false, erro: "dns" }); }
   const antes = tentarAntesDe(new Date());
   try {
     const q = await porTentar(antes).order("logo_tentado_em", { ascending: true, nullsFirst: true }).order("dominio").limit(limite);
