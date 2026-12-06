@@ -49,6 +49,8 @@
 // Modos manuais (x-cron-secret, comparação em tempo constante — S5):
 //   POST …?reenviar_boas_vindas=<email>   reenvia a quem tem acesso (B3)
 //   POST …?varrer_boas_vindas=1           o mesmo que o pg_cron faz
+//   POST …?sincronizar=<sub_…>            regista uma subscrição cujo evento se perdeu (reconciliar, 2026-12-06): refaz
+//        o checkout.session.completed dessa subscrição, ou só a sincroniza se não houver sessão de checkout
 //   POST …?atrasos=1                      avisos e cortes dos pagamentos em atraso (o mesmo que o pg_cron faz)
 //   POST …?teste_email=boas_vindas|regresso|click|pagamento_falhou|ultimo_dia|regularizado   envia esse e-mail SÓ para ALERT_EMAIL, com o
 //        botão a abrir a área (nenhum link de entrada é criado); não lê nem escreve em subscritores
@@ -160,12 +162,17 @@ Deno.serve(async (req) => {
   const varrer = url.searchParams.get("varrer_boas_vindas");
   const testeEmail = url.searchParams.get("teste_email");
   const atrasos = url.searchParams.get("atrasos");
-  if (reenviar !== null || varrer !== null || testeEmail !== null || atrasos !== null) {
+  const sincronizar = url.searchParams.get("sincronizar");
+  if (reenviar !== null || varrer !== null || testeEmail !== null || atrasos !== null || sincronizar !== null) {
     if (ENSAIO) return json({ erro: "não existe no ensaio" }, 404);
     if (!(await cronSecretOk(req))) return json({ erro: "não autorizado" }, 401);
     try {
       if (testeEmail !== null) return await emailDeTeste(testeEmail.trim());
       if (atrasos !== null) return json(await varrerAtrasos());
+      if (sincronizar !== null) {
+        if (!/^sub_[A-Za-z0-9]{1,80}$/.test(sincronizar.trim())) return json({ erro: "subscrição inválida" }, 400);
+        return json(await repararSubscricao(sincronizar.trim()));
+      }
       if (varrer !== null) return json(await varrerBoasVindas());
       return await reenviarBoasVindas(reenviar!.trim().toLowerCase());
     } catch (e) {
@@ -523,6 +530,24 @@ async function varrerAtrasos(): Promise<Record<string, unknown>> {
   const r = await correrAtrasos(depsAtraso(), (q.data ?? []) as unknown as LinhaAtraso[]);
   console.log(`atrasos: ${JSON.stringify(r)}`);
   return { ok: true, ...r };
+}
+
+/**
+ * Reparação pedida pela reconciliação (reconciliar/reparar.ts): a subscrição existe no Stripe e falta na base porque o
+ * evento se perdeu. Com sessão de checkout concluída refaz-se o checkout.session.completed (origem da sessão, dados do
+ * plano Click, desbloqueio de reembolso); sem ela, sincroniza-se só a subscrição. Uma subscrição ainda em teste grátis
+ * (trialing) é só sincronizada: o caminho do checkout corria as regras do teste (avaliarTesteDaCompra), que podem
+ * acabar o teste e cobrar ou cancelar, e uma reparação horas depois nunca mexe em dinheiro. Nesse caso um Click fica
+ * sem estado_click (sem acesso) e o alerta da reconciliação diz ao Afonso para ver. Chamar duas vezes para a mesma
+ * subscrição não duplica linhas nem e-mails (upsert por subscrição, boas-vindas com reserva).
+ */
+async function repararSubscricao(subId: string): Promise<Record<string, unknown>> {
+  const emTeste = (await stripe.subscriptions.retrieve(subId)).status === "trialing";
+  const sessoes = emTeste ? { data: [] as Stripe.Checkout.Session[] } : await stripe.checkout.sessions.list({ subscription: subId, limit: 1 });
+  const s = sessoes.data[0];
+  const resultado = s && s.status === "complete" ? { via: "checkout", ...(await aoCompletarCheckout(s)) } : { via: "subscricao", ...(await sincronizarSubscricao(subId, null, true)) };
+  console.log(`reparação ${subId}: ${JSON.stringify({ via: resultado.via, estado: (resultado as Record<string, unknown>).estado, acesso: (resultado as Record<string, unknown>).acesso })}`);
+  return (resultado as Record<string, unknown>).ignorado ? resultado : { ok: true, ...resultado };
 }
 
 async function aoCompletarCheckout(s: Stripe.Checkout.Session): Promise<Record<string, unknown>> {
