@@ -1,6 +1,6 @@
 // deno test supabase/functions/email-diario/estado.test.ts
 import { assertEquals } from "jsr:@std/assert@1";
-import { aprovada, cabecalho, dataPorExtenso, porqueFunciona, situacao } from "./estado.ts";
+import { aprovada, cabecalho, dataPorExtenso, listaJaDeviaTerSaido, momentoDeEnvio, porqueFunciona, proximaTentativa, situacao } from "./estado.ts";
 
 Deno.test("estado: as combinações reais do feed dão o mesmo que a área de membros", () => {
   // lista de 2026-11-10: a 1.ª a observar, as outras duas aprovadas (o e-mail mostrava as três com 🟡)
@@ -67,4 +67,25 @@ Deno.test("situação: nova > aprovada > a observar", () => {
   assertEquals(situacao(null, "🟢 ANUNCIAR (FR)"), "aprovada");
   assertEquals(situacao("a observar", "🟡 OBSERVAR"), "observar");
   assertEquals(situacao(null, null), "observar");
+});
+
+// 2026-12-06: se o envio das 9h falhar, o cron volta a tentar às 10h, 11h e 12h (antes, só no dia seguinte).
+Deno.test("hora de envio: às 9h envia, 10h-12h repete, o resto do dia fica de fora", () => {
+  assertEquals(momentoDeEnvio(9, 9), "hora");
+  assertEquals([10, 11, 12].map((h) => momentoDeEnvio(h, 9)), ["repeticao", "repeticao", "repeticao"]);
+  assertEquals([0, 8, 13, 23].map((h) => momentoDeEnvio(h, 9)), ["fora", "fora", "fora", "fora"]);
+  // sem HORA_ENVIO válida nunca se envia; perto da meia-noite a repetição não passa para o dia seguinte
+  assertEquals([momentoDeEnvio(9, -1), momentoDeEnvio(9, NaN), momentoDeEnvio(0, 23)], ["fora", "fora", "fora"]);
+  assertEquals(momentoDeEnvio(23, 22), "repeticao");
+});
+
+Deno.test("repetição: só a lista de um dia anterior; a publicada hoje sai amanhã", () => {
+  assertEquals(listaJaDeviaTerSaido("2026-12-05", "2026-12-06"), true);
+  assertEquals(listaJaDeviaTerSaido("2026-11-30", "2026-12-01"), true);
+  assertEquals(listaJaDeviaTerSaido("2026-12-06", "2026-12-06"), false);
+});
+
+Deno.test("próxima tentativa: 10h, 11h, 12h e depois nenhuma", () => {
+  assertEquals([9, 10, 11, 12].map((h) => proximaTentativa(h, 9)), [10, 11, 12, null]);
+  assertEquals(proximaTentativa(23, 22), null);
 });

@@ -46,3 +46,31 @@ export function cabecalho(titulo: string | null | undefined, nicho: string | nul
 export function porqueFunciona(v: string | null | undefined): string {
   return (v ?? "").replace(/\s+/g, " ").trim();
 }
+
+/** Quantas horas a seguir à hora de envio se volta a tentar um envio que não saiu (às 9h: 10h, 11h e 12h). */
+export const HORAS_DE_REPETICAO = 3;
+
+/**
+ * O pg_cron chama a função a cada hora certa. "hora": é a hora de envio. "repeticao": uma das HORAS_DE_REPETICAO
+ * seguintes, em que só se volta a tentar o que devia ter saído à hora certa e não saiu (Resend em baixo, função sem
+ * resposta). "fora": o resto do dia. Sem hora de envio válida é sempre "fora".
+ */
+export function momentoDeEnvio(hora: number, horaEnvio: number): "hora" | "repeticao" | "fora" {
+  if (!Number.isInteger(horaEnvio) || horaEnvio < 0 || horaEnvio > 23) return "fora";
+  if (hora === horaEnvio) return "hora";
+  return hora > horaEnvio && hora <= horaEnvio + HORAS_DE_REPETICAO ? "repeticao" : "fora";
+}
+
+/**
+ * Numa hora de repetição só sai uma lista de um dia ANTERIOR (AAAA-MM-DD): essa já existia à hora de envio e devia
+ * ter saído. Uma lista com a data de hoje pode ter sido publicada depois da hora de envio: sai amanhã, como sempre.
+ */
+export function listaJaDeviaTerSaido(feedDia: string, dia: string): boolean {
+  return feedDia < dia;
+}
+
+/** Próxima hora em que o cron volta a tentar hoje, ou null quando já não há mais tentativas. */
+export function proximaTentativa(hora: number, horaEnvio: number): number | null {
+  const seguinte = hora + 1;
+  return seguinte <= 23 && momentoDeEnvio(seguinte, horaEnvio) === "repeticao" ? seguinte : null;
+}
