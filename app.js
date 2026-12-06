@@ -1288,7 +1288,24 @@
     $("#trNichos").innerHTML = TR_NICHOS.map(([v, l]) => `<button type="button" data-tr-nicho="${esc(v)}" aria-pressed="${v === trNicho}">${esc(l)}</button>`).join("");
     $("#trNichos").addEventListener("click", e => { const b = e.target.closest("[data-tr-nicho]"); if(!b) return; trNicho = b.dataset.trNicho; $("#trNichos").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x === b))); pintarTrending(); });
     $("#trBusca").addEventListener("input", () => pintarTrending()); }
+  /* The country the tab opens on (2026-12-06): the one chosen before (kept in this browser), else the member's market
+     (subscritores.paises), else the first of MARKETS, each only if it has keywords. Read once per visit, from the
+     all-countries read that "Where else it's hot" uses anyway. If that read fails or comes back empty, the tab stays
+     on the usual country. */
+  let trInicial = false;
+  async function trPaisInicial(){
+    let guardado = null; try { guardado = localStorage.getItem(TR_PAIS_KEY); } catch { /* private mode */ }
+    const antes = trPais;
+    $("#trBox").innerHTML = '<div class="empty">Loading…</div>'; $("#trRodape").hidden = true; $("#trNichos").hidden = true; $("#trProx").hidden = true;
+    await carregarTrTodos();
+    if(!trTodos || trPais !== antes) return;   // no list of countries, or a country was chosen meanwhile
+    const com = new Set(trTodos.map(x => String(x.pais ?? "").trim().toUpperCase()));
+    const meus = (Array.isArray(sub?.paises) ? sub.paises : []).map(p => String(p ?? "").trim().toUpperCase());
+    const cc = [guardado, ...meus, ...MARKETS].find(p => MARKETS.includes(p) && com.has(p));
+    if(cc) trPais = cc;
+  }
   async function carregarTrending(){
+    if(!trInicial){ trInicial = true; await trPaisInicial(); }
     const cc = trPais, box = $("#trBox"); $("#trPais").value = cc;
     if(!trCache.has(cc)){
       box.innerHTML = '<div class="empty">Loading…</div>'; $("#trRodape").hidden = true; $("#trNichos").hidden = true; $("#trProx").hidden = true;
@@ -1311,7 +1328,7 @@
     const cc = trPais, box = $("#trBox"), rod = $("#trRodape"), rows = trCache.get(cc) || [];
     pintarTrProx(rows);
     if(!trCache.has(cc) && trFalhou === cc){ box.innerHTML = `<div class="empty">${TR_ERRO}</div>`; rod.hidden = true; $("#trNichos").hidden = true; return; }
-    if(!rows.length){ box.innerHTML = `<div class="empty">No keywords measured in ${esc(pais(cc))} yet.</div>`; rod.hidden = true; $("#trNichos").hidden = true; return; }
+    if(!rows.length){ box.innerHTML = `<div class="empty">Arrives after Monday's update.</div>`; rod.hidden = true; $("#trNichos").hidden = true; return; }
     $("#trNichos").hidden = false;
     const termo = dobrar($("#trBusca").value);
     const vis = termo ? rows.filter(r => dobrar(r.keyword).includes(termo) || dobrar(r.keyword_en).includes(termo)) : rows.filter(r => !trNicho || String(r.nicho || "").trim().toLowerCase() === trNicho.toLowerCase());
@@ -1390,30 +1407,43 @@
     const chaveS = cc + "|" + r.keyword;
     if(!trTodos && trTodosTentou !== chaveS){ trTodosTentou = chaveS; carregarTrTodos(); }   // "Where else": never waited for
     const facto = v => { const n = inteiro(v); return n == null ? "—" : fmt(n); };
-    const pico = inteiro(r.pico_mes), rel = trLista(r.related);
+    const rel = trLista(r.related);
     const cols = [...new Map(trLista(r.colecoes).map(colNaProvenDrop).filter(Boolean).map(c => [c.id, c])).values()];
     const vol = trVolume(r.volume_mensal);   /* empty: left out (never "—") */
-    const factos = [`Searches <b>${pct(r.d30)}</b> in 30 days`, ...(vol ? [`<b>${vol}</b> searches/month`] : []), `<b>${facto(r.anuncios_meta)}</b> Meta ads mentioning it`, `<b>${facto(r.lojas_seguidas)}</b> stores we track`];
-    if(pico >= 1 && pico <= 12) factos.push(`peaks in <b>${MESES[pico - 1]}</b>`);
+    /* "stores we track" only when it was measured (2026-12-06: null → the part is left out, not "—") */
+    const factos = [`Searches <b>${pct(r.d30)}</b> in 30 days`, ...(vol ? [`<b>${vol}</b> searches/month`] : []), `<b>${facto(r.anuncios_meta)}</b> Meta ads mentioning it`, ...(inteiro(r.lojas_seguidas) == null ? [] : [`<b>${facto(r.lojas_seguidas)}</b> stores we track`])];
     const mais = [`<p>Searched as “${esc(String(r.keyword).trim())}” in ${esc(pais(cc))}.</p>`];
     if(rel.length) mais.push(`<p>Rising: ${rel.map(esc).join(", ")}.</p>`);
     if(cols.length) mais.push(`<p>In ProvenDrop: ${cols.map(c => `<a href="/app.html?c=${esc(c.id)}" data-tr-c="${esc(c.id)}">${esc(c.nome)}</a>`).join(", ")}</p>`);
     const pintar = serie => { if(trSel !== r.keyword || trPais !== cc) return;
-      det.innerHTML = `<h2>${esc(trNome(r))}</h2><p class="tr-facts">${factos.map(f => `<span class="tr-f">${f}</span>`).join(" · ")}</p>${serie == null ? '<p class="tr-nodata">Loading…</p>' : serie === false ? '<p class="tr-nodata">The chart could not be loaded right now.</p>' : trGrafico(serie)}<div class="tr-more">${mais.join("")}<div class="tr-onde">${trOnde(cc, r)}</div></div>`; };
+      const pico = trPico(serie, r.pico_mes), fs = pico ? [...factos, pico] : factos;
+      det.innerHTML = `<h2>${esc(trNome(r))}</h2><p class="tr-facts">${fs.map(f => `<span class="tr-f">${f}</span>`).join(" · ")}</p>${serie == null ? '<p class="tr-nodata">Loading…</p>' : serie === false ? '<p class="tr-nodata">The chart could not be loaded right now.</p>' : trGrafico(serie)}<div class="tr-more">${mais.join("")}<div class="tr-onde">${trOnde(cc, r)}</div></div>`; };
     if(trSerieCache.has(chaveS)) return pintar(trSerieCache.get(chaveS));
     pintar(null);
     let serie = null;   /* null after the read: it failed (shown as "could not be loaded", never as "No data"); not kept */
     try { const { data, error } = await sb.from("trending_series").select("semana,google,anuncios_meta").eq("pais", cc).eq("keyword", r.keyword).order("semana"); if(!error && Array.isArray(data)){ serie = data; trSerieCache.set(chaveS, data); } } catch { /* network: the notice below */ }
     pintar(serie || false);
   }
+  /* The Google weeks the chart draws: a value, and up to 52 weeks back from the newest row (exactly 52 weekly rows). */
+  const trLinha = serie => { const s = serie.map(x => ({ t: mesData(x.semana), g: inteiro(x.google), m: inteiro(x.anuncios_meta) })).filter(x => Number.isFinite(x.t)).sort((a, b) => a.t - b.t);
+    const fim = s.length ? s.at(-1).t : 0; return { s, fim, linha: s.filter(x => x.g != null && x.t > fim - 364 * 864e5) }; };
+  /* "peaks in <month>" read from the line the chart draws, so it never contradicts it (2026-12-06): the latest week with
+     the highest value; if that is the newest week drawn (the last complete week), "rising now". While the series loads
+     nothing is said; if it could not be read, the stored pico_mes is used. */
+  function trPico(serie, picoMes){
+    if(serie == null) return "";
+    if(serie === false){ const p = inteiro(picoMes); return p >= 1 && p <= 12 ? `peaks in <b>${MESES[p - 1]}</b>` : ""; }
+    const { linha } = trLinha(serie); if(linha.length < 2) return "";
+    const max = Math.max(...linha.map(x => x.g)), pk = linha.findLast(x => x.g === max);
+    return pk === linha.at(-1) ? "<b>rising now</b>" : `peaks in <b>${MESES[new Date(pk.t).getUTCMonth()]}</b>`;
+  }
   /* One chart, on one axis of dates: the Google line (weeks with a value, up to 52 weeks back from the newest row) and
      the Meta bars (weeks with a value in the last 84 days). A week without a value has no point and no bar; a measured
      0 gets a thin bar. No Google point at all: "no data" instead of the chart. */
   function trGrafico(serie){
-    const s = serie.map(x => ({ t: mesData(x.semana), g: inteiro(x.google), m: inteiro(x.anuncios_meta) })).filter(x => Number.isFinite(x.t)).sort((a, b) => a.t - b.t);
+    const { s, fim, linha } = trLinha(serie), DIA = 864e5;
     if(!s.length) return '<p class="tr-nodata">No data</p>';
-    const fim = s.at(-1).t, DIA = 864e5;
-    const linha = s.filter(x => x.g != null && x.t > fim - 364 * DIA), barras = s.filter(x => x.m != null && x.t > fim - 84 * DIA);   /* exactly 52 and 12 weekly rows */
+    const barras = s.filter(x => x.m != null && x.t > fim - 84 * DIA);   /* exactly 12 weekly rows */
     if(!linha.length) return '<p class="tr-nodata">No data</p>';
     const ini = Math.min(linha[0].t, barras.length ? barras[0].t : Infinity, fim - 7 * DIA), W = 600, H = 216, span = Math.max(DIA, fim - ini);
     const X = t => (t - ini) / span * W, Y = g => 6 + (1 - Math.max(0, Math.min(100, g)) / 100) * (H - 12);
