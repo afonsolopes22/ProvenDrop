@@ -1092,7 +1092,7 @@
       /* the badge already says "No longer advertising": the status is the short "Ended", not the same words twice */
       const st = parouSelo(r) ? ponto("off", "Ended", r.terminada_em ? `Stopped advertising on ${diaMes(r.terminada_em)}` : "") : chipEstado(r, false);
       return `<tr${attrC(r)}>
-        <td class="lib-c"><span class="lib-col"><span class="lthumb">${iconeNicho(r)}${imagem(r)}</span><span class="min-w-0"><b class="lib-n">${esc(titulo(r))}</b><span class="sub">${esc(nicho(r.nicho))}${enviado ? ` · sent ${esc(enviado)}` : ""}</span></span></span></td>
+        <td class="lib-c"><span class="lib-col"><span class="lthumb">${iconeNicho(r)}${imagem(r)}</span><span class="min-w-0"><b class="lib-n" title="${esc(titulo(r))}">${esc(titulo(r))}</b><span class="sub">${esc(nicho(r.nicho))}${enviado ? ` · sent ${esc(enviado)}` : ""}</span></span></span></td>
         <td class="lib-mk">${chipMercado(r)}</td>
         <td class="n lib-a r"${r.anuncios_ultima_verificacao != null ? ` title="At the last check, on ${esc(diaMes(r.ultima_verificacao) || "")}"` : ""}>${ads}${ads ? '<span class="lib-u"> ads</span>' : ""}</td>
         <td class="lib-t">${blocoSelo(r, "lib-selo")}</td>
@@ -1221,6 +1221,8 @@
   function renderConta(){
     $("#contaEmail").textContent = sub.email;
     const cancelada = !!sub.acesso_fim, ativo = sub.estado === "ativo" && !cancelada;
+    /* the dot: green while the plan is running (or in the free trial), amber when a payment is missing, grey once cancelled */
+    $("#contaEstado").className = "st " + (cancelada || sub.estado === "cancelado" ? "off" : sub.estado === "ativo" || sub.estado === "teste" ? "ok" : "obs");
     $("#contaEstado").innerHTML = "<i></i>" + esc({ teste: "Free trial", ativo: cancelada ? "Cancelled" : "Active", em_atraso: "Payment overdue", cancelado: "Cancelled", incompleto: "Payment not completed" }[sub.estado] || sub.estado);
     $("#contaCartao").classList.toggle("obs", !ativo && sub.estado !== "teste");
     $("#contaDesde").textContent = dia(sub.criado_em) || "";

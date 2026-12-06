@@ -180,7 +180,7 @@
   .cc-ph { position: absolute; inset: 0; display: grid; place-items: center; color: var(--tx-3); }
   .cc-ph svg { width: 44px; height: 44px; }
   .cc-photo img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; }
-  .cc-body { display: flex; flex: 1; flex-direction: column; gap: 10px; padding: 14px; }
+  .cc-body { display: flex; min-width: 0; flex: 1; flex-direction: column; gap: 10px; padding: 14px; }
   .cc-title { display: flex; flex-direction: column; gap: 2px; }
   .cc-title h3 { font-size: 15px; line-height: 1.35; font-weight: 600; color: var(--tx); text-wrap: wrap; overflow-wrap: anywhere; }
   .cc-title span { font-size: 13px; color: var(--tx-3); }
@@ -222,6 +222,8 @@
     .cc { flex-direction: row; }
     .cc-photo { flex: 0 0 112px; aspect-ratio: auto; min-height: 150px; }
     .cc-body { padding: 12px; gap: 8px; }
+    .cc-kpis div { padding: 6px 7px; }
+    .cc-acts { flex-wrap: wrap; }
     .cc-acts .cc-btn { min-height: 40px; padding: 0 10px; }
     .lrow { grid-template-columns: 44px minmax(0, 1fr) auto; gap: 12px; }
     .lrow .hide-m { display: none; }
@@ -245,12 +247,10 @@
   .lib tr > :last-child { padding-right: 12px; }
   .lib .r { text-align: right; }
   .lib-col { display: flex; min-width: 0; align-items: center; gap: 12px; }
-  .lib .lib-c { width: 34%; }
-  .lib .lib-k { width: 1%; }
   .lib-n { display: block; font-size: 14px; font-weight: 500; line-height: 1.35; color: var(--tx); }
   .lib .sub { display: block; font-size: 12px; line-height: 1.35; color: var(--tx-3); }
   .lib-n, .lib .lib-c .sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .lib .lib-c { max-width: 0; }
+  .lib-col > .min-w-0 { width: 0; flex: 1 1 0; }
   .lib .lib-mk, .lib .lib-st { white-space: nowrap; }
   .lib-u { display: none; }
   .lib-k { white-space: nowrap; text-align: right; }
@@ -263,11 +263,22 @@
   .th-ord .seta { font-size: 9px; opacity: 0.4; }
   .th-ord.on .seta { opacity: 1; }
   @media (max-width: 1099px) { .lib .lib-st, .lib .lib-hst { display: none; } }
+  /* Wide screens: fixed columns, so the name gets all the width the numbers do not need. */
+  @media (min-width: 1100px) {
+    .lib { table-layout: fixed; }
+    .lib th:nth-child(2) { width: 128px; }
+    .lib th:nth-child(3) { width: 58px; }
+    .lib th:nth-child(4) { width: 182px; }
+    .lib th:nth-child(5) { width: 62px; }
+    .lib th:nth-child(6) { width: 66px; }
+    .lib th:nth-child(7) { width: 116px; }
+    .lib th:nth-child(8) { width: 112px; }
+    .lib .lib-mk { overflow: hidden; text-overflow: ellipsis; }
+  }
   @media (max-width: 767px) {
     .lf .lf-q { flex-basis: 100%; max-width: none; }
     .lf .field { min-height: 36px; }
     .lf select.field { flex: 1 1 40%; max-width: none; }
-    .lib .lib-c, .lib .lib-k { width: auto; max-width: none; }
     .lib-n, .lib .lib-c .sub { white-space: normal; }
     .lf .lf-o { margin-left: 0; }
     /* phones: a compact list (photo, name, market, ads, badge); the row opens the collection */
