@@ -6,7 +6,7 @@ Para cada coleção de feed_dia:
   1. id_curto: as linhas sem código ganham o mesmo código que a rotina daria (publicar_feed.id_curto, a partir do
      link da coleção), para todas terem página (app.html?c=<id>).
   2. Da nota da coleção no vault (pasta "Coleções", ligada pelo link_colecao): nota por mercado (score_gb … score_dk),
-     procura por mercado (tabela "País | Score | Trends" do corpo: ✅/⚠️/❌ → procura_mercado, migração 0033), faixa de preços (preco_min, preco_max, moeda), meta_page_id, data (data_analise) e confirmada_em (data_confirmacao).
+     procura por mercado (tabela "País | Score | Trends" do corpo: ✅/⚠️/❌ → procura_mercado, migração 0034), faixa de preços (preco_min, preco_max, moeda), meta_page_id, data (data_analise) e confirmada_em (data_confirmacao).
      Sem meta_page_id na nota, usa o da loja no base.json da rotina (colecoes, lojas_genericas, meta_pages).
      Só escreve campos com valor; nunca apaga o que já lá está.
   3. Do kit (o mesmo zip do bucket privado "kits" que os membros descarregam): todas as fotos product_N reduzidas
@@ -42,7 +42,7 @@ TIMEOUT = 120
 ALFABETO = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"   # o mesmo de publicar_feed.py e _shared/codigo.ts (sem 0/O/1/I)
 ID_RE = re.compile(r"^[A-HJ-NP-Z2-9]{6}$")
 MERCADOS = ("GB", "US", "CA", "DE", "DK", "FR", "IT", "ES")
-PROCURA = {"✅": "ok", "⚠": "fraco", "❌": "sem"}   # estado da procura na nota → valor em feed_dia.procura_mercado (0033)
+PROCURA = {"✅": "ok", "⚠": "fraco", "❌": "sem"}   # estado da procura na nota → valor em feed_dia.procura_mercado (0034)
 PROCURA_RE = re.compile(r"^\|\s*(" + "|".join(MERCADOS) + r")\s*\|\s*[0-9.,]+\s*\|\s*([^|]*)\|", re.M)
 TOKEN_RE = re.compile(r"/fotos/kit/[A-Z2-9]{6}-([0-9a-f]{32})-\d+\.jpg$")
 
@@ -107,7 +107,7 @@ def procura_da_nota(texto):
 
 
 def campos_da_nota(fm):
-    """Colunas novas de feed_dia (0024 e 0033) a partir da nota; só as que têm valor."""
+    """Colunas novas de feed_dia (0024 e 0034) a partir da nota; só as que têm valor."""
     out = {}
     if isinstance(fm.get("__procura__"), dict) and fm["__procura__"]:   # posto por ler_notas (corpo da nota)
         out["procura_mercado"] = fm["__procura__"]
@@ -270,7 +270,7 @@ class Cliente:
 
 
 def gravar_nota(cli, idc, campos):
-    """Escreve os campos da nota em feed_dia. Se a coluna procura_mercado ainda não existir (migração 0033 por
+    """Escreve os campos da nota em feed_dia. Se a coluna procura_mercado ainda não existir (migração 0034 por
     aplicar), repete sem ela, para os outros campos não ficarem por escrever. Devolve os campos que seguiram."""
     try:
         cli.patch(f"id_curto=eq.{idc}", campos, f"nota {idc}")
@@ -279,7 +279,7 @@ def gravar_nota(cli, idc, campos):
         if "procura_mercado" not in campos or "procura_mercado" not in str(e):
             raise
     resto = {k: v for k, v in campos.items() if k != "procura_mercado"}
-    print(f"  aviso: {idc} sem procura_mercado (a coluna não existe: aplica a migração 0033 e corre outra vez)")
+    print(f"  aviso: {idc} sem procura_mercado (a coluna não existe: aplica a migração 0034 e corre outra vez)")
     if resto:
         cli.patch(f"id_curto=eq.{idc}", resto, f"nota {idc}")
     return resto

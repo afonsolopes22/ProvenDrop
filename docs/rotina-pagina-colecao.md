@@ -22,7 +22,7 @@ coleção diretamente, a partir do nome que o feed já traz (`it["nota"]`).
 | Dado | Onde | De onde vem |
 |---|---|---|
 | Nota por mercado (até 8) | `feed_dia.scores_mercado` (jsonb `{"GB": 7.45, …}`) | nota: `score_gb … score_dk` |
-| Procura por mercado (até 8) | `feed_dia.procura_mercado` (jsonb `{"GB": "ok", …}`, migração 0033) | corpo da nota: tabela dos mercados (ver mudança 5) |
+| Procura por mercado (até 8) | `feed_dia.procura_mercado` (jsonb `{"GB": "ok", …}`, migração 0034) | corpo da nota: tabela dos mercados (ver mudança 5) |
 | Faixa de preços da loja | `feed_dia.preco_min`, `preco_max`, `moeda` | nota: `preco_min`, `preco_max`, `moeda` |
 | Página da loja na Meta | `feed_dia.meta_page_id` | nota: `meta_page_id`; sem ele, `base.json` (`colecoes`, `lojas_genericas`, `meta_pages`) |
 | Dia da aprovação | `feed_dia.data_analise` | nota: `data` |
@@ -300,7 +300,7 @@ A área de membros constrói o link assim:
 ## Mudança 5 (2026-12-06): procura por mercado, para a coluna "Demand"
 
 A tabela "Markets" da página da coleção ganhou a coluna "Demand" (Confirmed / Weak / Not found por país). O dado
-vem de `feed_dia.procura_mercado` (migração `supabase/migrations/0033_procura_mercado.sql`), um objeto
+vem de `feed_dia.procura_mercado` (migração `supabase/migrations/0034_procura_mercado.sql`), um objeto
 `{"GB": "ok", "DK": "fraco", "FR": "sem"}`:
 
 | Na nota | Na coluna | Na página |
@@ -315,7 +315,7 @@ que o `score.py` lê em `tabela_mercados_da_nota` e que tem os estados do `merca
 o primeiro símbolo da coluna "Trends". O `mercados_<ID>.json` não serve de origem: tem o código de trabalho do
 analista, não o `id_curto`, e não fica numa pasta fixa.
 
-**Ordem: primeiro aplicar a migração 0033, só depois mudar a rotina.** Se a coluna ainda não existir, o upsert do
+**Ordem: primeiro aplicar a migração 0034, só depois mudar a rotina.** Se a coluna ainda não existir, o upsert do
 dia cai no plano B (mudança 3d) e a publicação segue sem nenhuma das colunas novas desse dia.
 
 Enquanto esta mudança não estiver aplicada, as coleções novas chegam sem `procura_mercado` e a página mostra a
@@ -328,7 +328,7 @@ Em `_dados/publicar_plataforma.py`, logo a seguir à função `ler_nota(...)`. A
 está no corpo, por isso esta função lê a nota inteira.
 
 ```python
-# 2026-12-06: procura por mercado (migração 0033), para a coluna "Demand" da página da coleção.
+# 2026-12-06: procura por mercado (migração 0034), para a coluna "Demand" da página da coleção.
 PROCURA = {"✅": "ok", "⚠": "fraco", "❌": "sem"}
 PROCURA_RE = re.compile(r"^\|\s*(" + "|".join(MERCADOS_PAGINA) + r")\s*\|\s*[0-9.,]+\s*\|\s*([^|]*)\|", re.M)
 
@@ -385,7 +385,7 @@ A tabela dos mercados já é escrita em todas as notas desde a v7. Para o dado n
 ### Coleções já publicadas
 
 `python scripts\preencher_pagina_colecao.py --url <...> --key-file "<...>" --vault "<Product Research>" --sem-kits`
-mostra o que faria; com `--aplicar` escreve. Corre-o depois de aplicar a 0033: sem a coluna, o script avisa e
+mostra o que faria; com `--aplicar` escreve. Corre-o depois de aplicar a 0034: sem a coluna, o script avisa e
 escreve só os outros campos. Em 2026-12-06, 133 das 161 notas com link tinham a tabela (as 28 sem
 ela são de outubro, metodologias v5 e v6): essas coleções ficam sem a coluna "Demand".
 
