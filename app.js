@@ -1253,7 +1253,8 @@
   let trPais = (() => { try { const v = localStorage.getItem(TR_PAIS_KEY); return MARKETS.includes(v) ? v : MARKETS[0]; } catch { return MARKETS[0]; } })();
   const trCache = new Map();      /* country → rows of trending_keywords (kept for this visit) */
   const trSerieCache = new Map(); /* "CC|keyword" → rows of trending_series */
-  let trSel = null, trNicho = "";
+  let trSel = null, trNicho = "", trFalhou = null;
+  const TR_ERRO = "The keywords could not be loaded right now.";   /* same wording as Today and the Library */
   const TR_NICHOS = [["", "All"], ["Roupa Feminina", "Women"], ["Roupa Masculina", "Men"], ["House Decor", "Home"]];
   const MESES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   /* Search key: lower case, no accents, the letters NFD does not split folded by hand (ø, æ, œ, ß, ł, đ), single spaces.
@@ -1275,8 +1276,10 @@
     const cc = trPais, box = $("#trBox"); $("#trPais").value = cc;
     if(!trCache.has(cc)){
       box.innerHTML = '<div class="empty">Loading…</div>'; $("#trRodape").hidden = true; $("#trNichos").hidden = true;
-      let rows = null;
-      try { const { data, error } = await sb.from("trending_keywords").select("pais,keyword,keyword_en,nicho,d30,pico_mes,related,anuncios_meta,lojas_seguidas,colecoes,atualizado_em").eq("pais", cc).order("d30", { ascending: false, nullsFirst: false }).order("keyword"); if(!error && Array.isArray(data)) rows = data; } catch { /* network: same as nothing measured */ }
+      let rows = null; trFalhou = null;
+      try { const { data, error } = await sb.from("trending_keywords").select("pais,keyword,keyword_en,nicho,d30,pico_mes,related,anuncios_meta,lojas_seguidas,colecoes,atualizado_em").eq("pais", cc).order("d30", { ascending: false, nullsFirst: false }).order("keyword"); if(!error && Array.isArray(data)) rows = data; } catch { /* network: the "could not be loaded" notice below */ }
+      /* a failed read (network, RLS, table missing) is not an empty country: say so, and do not keep it (next visit retries) */
+      if(!rows) trFalhou = cc;
       if(rows) trCache.set(cc, rows.filter(r => String(r.keyword || "").trim()).sort((a, b) => { const x = numero(a.d30), y = numero(b.d30); return (x == null) - (y == null) || (y ?? 0) - (x ?? 0) || trNome(a).localeCompare(trNome(b)); }));
       if(trPais !== cc) return;   // another country was chosen meanwhile
     }
@@ -1286,6 +1289,7 @@
      country (keyword and keyword_en), whatever the niche: "We don't track this keyword yet." is then true. */
   function pintarTrending(){
     const cc = trPais, box = $("#trBox"), rod = $("#trRodape"), rows = trCache.get(cc) || [];
+    if(!trCache.has(cc) && trFalhou === cc){ box.innerHTML = `<div class="empty">${TR_ERRO}</div>`; rod.hidden = true; $("#trNichos").hidden = true; return; }
     if(!rows.length){ box.innerHTML = `<div class="empty">No keywords measured in ${esc(pais(cc))} yet.</div>`; rod.hidden = true; $("#trNichos").hidden = true; return; }
     $("#trNichos").hidden = false;
     const termo = dobrar($("#trBusca").value);
@@ -1321,12 +1325,12 @@
     if(rel.length) mais.push(`<p>Rising: ${rel.map(esc).join(", ")}.</p>`);
     if(cols.length) mais.push(`<p>In ProvenDrop: ${cols.map(c => `<a href="/app.html?c=${esc(c.id)}" data-tr-c="${esc(c.id)}">${esc(c.nome)}</a>`).join(", ")}</p>`);
     const pintar = serie => { if(trSel !== r.keyword || trPais !== cc) return;
-      det.innerHTML = `<h2>${esc(trNome(r))}</h2><p class="tr-facts">${factos.map(f => `<span class="tr-f">${f}</span>`).join(" · ")}</p>${serie == null ? '<p class="tr-nodata">Loading…</p>' : trGrafico(serie)}<div class="tr-more">${mais.join("")}</div>`; };
+      det.innerHTML = `<h2>${esc(trNome(r))}</h2><p class="tr-facts">${factos.map(f => `<span class="tr-f">${f}</span>`).join(" · ")}</p>${serie == null ? '<p class="tr-nodata">Loading…</p>' : serie === false ? '<p class="tr-nodata">The chart could not be loaded right now.</p>' : trGrafico(serie)}<div class="tr-more">${mais.join("")}</div>`; };
     if(trSerieCache.has(chaveS)) return pintar(trSerieCache.get(chaveS));
     pintar(null);
-    let serie = [];
-    try { const { data, error } = await sb.from("trending_series").select("semana,google,anuncios_meta").eq("pais", cc).eq("keyword", r.keyword).order("semana"); if(!error && Array.isArray(data)){ serie = data; trSerieCache.set(chaveS, data); } } catch { /* network: no chart */ }
-    pintar(serie);
+    let serie = null;   /* null after the read: it failed (shown as "could not be loaded", never as "No data"); not kept */
+    try { const { data, error } = await sb.from("trending_series").select("semana,google,anuncios_meta").eq("pais", cc).eq("keyword", r.keyword).order("semana"); if(!error && Array.isArray(data)){ serie = data; trSerieCache.set(chaveS, data); } } catch { /* network: the notice below */ }
+    pintar(serie || false);
   }
   /* One chart, on one axis of dates: the Google line (weeks with a value, up to 52 weeks back from the newest row) and
      the Meta bars (weeks with a value in the last 84 days). A week without a value has no point and no bar; a measured
@@ -1335,7 +1339,7 @@
     const s = serie.map(x => ({ t: mesData(x.semana), g: inteiro(x.google), m: inteiro(x.anuncios_meta) })).filter(x => Number.isFinite(x.t)).sort((a, b) => a.t - b.t);
     if(!s.length) return '<p class="tr-nodata">No data</p>';
     const fim = s.at(-1).t, DIA = 864e5;
-    const linha = s.filter(x => x.g != null && x.t >= fim - 364 * DIA), barras = s.filter(x => x.m != null && x.t >= fim - 84 * DIA);
+    const linha = s.filter(x => x.g != null && x.t > fim - 364 * DIA), barras = s.filter(x => x.m != null && x.t > fim - 84 * DIA);   /* exactly 52 and 12 weekly rows */
     if(!linha.length) return '<p class="tr-nodata">No data</p>';
     const ini = Math.min(linha[0].t, barras.length ? barras[0].t : Infinity, fim - 7 * DIA), W = 600, H = 216, span = Math.max(DIA, fim - ini);
     const X = t => (t - ini) / span * W, Y = g => 6 + (1 - Math.max(0, Math.min(100, g)) / 100) * (H - 12);
