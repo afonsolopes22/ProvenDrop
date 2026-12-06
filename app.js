@@ -1274,7 +1274,7 @@
     if(r < 1e4){ const k = Math.round(r / 100) / 10; if(k < 10) return `~${k.toFixed(1)}k`; }   // 9 960 rounds to 10k: next line
     if(r < 1e6){ const k = Math.round(r / 1000); if(k < 1000) return `~${k}k`; }                   // 999 600 rounds to 1000k: millions
     const m = r / 1e6; return m < 9.95 ? `~${m.toFixed(1)}M` : `~${Math.round(m)}M`; };
-  const hojeISO = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+  const hojeISO = (dias = 0) => { const d = new Date(); d.setDate(d.getDate() + dias); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
   const TR_COLS = "pais,keyword,keyword_en,nicho,d30,pico_mes,related,anuncios_meta,lojas_seguidas,colecoes,atualizado_em";
   const TR_COLS_0037 = ",volume_mensal,proximo_pico,subida_esperada";
   { const sel = $("#trPais"); sel.innerHTML = MARKETS.map(c => `<option value="${c}">${esc(pais(c))}</option>`).join(""); sel.value = trPais;
@@ -1284,7 +1284,6 @@
     $("#trBusca").addEventListener("input", () => pintarTrending()); }
   async function carregarTrending(){
     const cc = trPais, box = $("#trBox"); $("#trPais").value = cc;
-    carregarTrTodos();   // "Where else it's hot": once per visit, never waited for
     if(!trCache.has(cc)){
       box.innerHTML = '<div class="empty">Loading…</div>'; $("#trRodape").hidden = true; $("#trNichos").hidden = true; $("#trProx").hidden = true;
       let rows = null; trFalhou = null;
@@ -1319,16 +1318,18 @@
     if(!vis.length && termo){ $("#trDet").innerHTML = `<h2>${esc($("#trBusca").value.trim())}</h2><p class="tr-facts">We don't track this keyword yet.</p>`; return; }
     pintarTrDetalhe();
   }
-  /* "Coming up" (migration 0037): up to 5 keywords of the country whose usual peak (proximo_pico) is today or later,
-     the nearest first (same week: the bigger expected rise first). Every keyword of the country, whatever the niche or
-     the search. None → the section is not shown. */
+  /* "Coming up" (migration 0037): up to 5 keywords of the country whose usual peak week (proximo_pico, the Monday of
+     that week) has not ended yet: proximo_pico >= today - 6 days, so the peak week in course counts. The nearest first
+     (same week: the bigger expected rise first). The month shown is that of the later of proximo_pico and today (a
+     peak week that began on 30 November says "December" on 2 December). Every keyword of the country, whatever the
+     niche or the search. None → the section is not shown. */
   function pintarTrProx(rows){
-    const box = $("#trProx"), hoje = hojeISO();
+    const box = $("#trProx"), hoje = hojeISO(), desde = hojeISO(-6);
     const prox = rows.map(r => ({ r, d: String(r.proximo_pico ?? "").slice(0, 10), s: numero(r.subida_esperada) }))
-      .filter(x => /^\d{4}-\d{2}-\d{2}$/.test(x.d) && x.d >= hoje && Number.isFinite(mesData(x.d)))
+      .filter(x => /^\d{4}-\d{2}-\d{2}$/.test(x.d) && x.d >= desde && Number.isFinite(mesData(x.d)))
       .sort((a, b) => (a.d < b.d ? -1 : a.d > b.d ? 1 : 0) || (a.s == null) - (b.s == null) || (b.s ?? 0) - (a.s ?? 0) || trNome(a.r).localeCompare(trNome(b.r))).slice(0, 5);
     if(!prox.length){ box.hidden = true; box.innerHTML = ""; return; }
-    box.innerHTML = `<h2 class="tr-prox-h">Coming up</h2>` + prox.map(({ r, d, s }) => `<button type="button" class="tr-up" data-tr-up="${esc(r.keyword)}"><span class="tr-up-k">${esc(trNome(r))}</span> · Usually peaks in ${MESES_LONGOS[new Date(mesData(d)).getUTCMonth()]}${s == null ? "" : ` · ${pct(s)} vs now (last year)`}</button>`).join("");
+    box.innerHTML = `<h2 class="tr-prox-h">Coming up</h2>` + prox.map(({ r, d, s }) => `<button type="button" class="tr-up" data-tr-up="${esc(r.keyword)}"><span class="tr-up-k">${esc(trNome(r))}</span> · Usually peaks in ${MESES_LONGOS[new Date(mesData(d > hoje ? d : hoje)).getUTCMonth()]}${s == null ? "" : ` · ${pct(s)} vs now (last year)`}</button>`).join("");
     box.hidden = false;
   }
   /* Opens a keyword (of this country or another): clears the search and the niche, so the list shows it, and selects it.
@@ -1342,18 +1343,23 @@
   }
   $("#trProx").addEventListener("click", e => { const b = e.target.closest("[data-tr-up]"); if(b) trAbrir(trPais, b.dataset.trUp); });
   /* "Where else it's hot": the same keyword_en (folded as in the search) in the other countries. One read of every
-     country's keywords (pais, keyword, keyword_en, d30) per visit; if it fails, the line is simply not shown. */
-  let trTodos = null, trTodosP = null;
+     country's keywords (pais, keyword, keyword_en, d30), kept for the visit only when it worked and brought rows: an
+     error or an empty answer (no session or no access yet) is not kept and is tried again when the next keyword is
+     opened (at most once per opening). Until then the line is simply not shown. */
+  let trTodos = null, trTodosP = null, trTodosTentou = "";
   function carregarTrTodos(){
-    if(!trTodosP) trTodosP = (async () => { let rows = [];
-      try { const { data, error } = await sb.from("trending_keywords").select("pais,keyword,keyword_en,d30"); if(!error && Array.isArray(data)) rows = data; } catch { /* network: no line */ }
-      trTodos = rows; pintarTrOnde(); })();
+    if(trTodos || trTodosP) return trTodosP;
+    trTodosP = (async () => { let rows = null;
+      try { const { data, error } = await sb.from("trending_keywords").select("pais,keyword,keyword_en,d30").order("pais").order("keyword").range(0, 999); if(!error && Array.isArray(data) && data.length) rows = data; } catch { /* network: no line */ }
+      trTodos = rows; trTodosP = null; if(rows) pintarTrOnde(); })();
     return trTodosP;
   }
   function trOnde(cc, r){
     const k = dobrar(r.keyword_en); if(!k || !trTodos) return "";
     const por = new Map();
-    for(const x of trTodos){ const p = String(x.pais ?? "").trim().toUpperCase(); if(p === cc || !MARKETS.includes(p) || por.has(p) || !String(x.keyword ?? "").trim() || dobrar(x.keyword_en) !== k) continue; por.set(p, x); }
+    /* two keywords of one country with the same keyword_en: the one with the highest d30 (null last; tie: the first by keyword) */
+    for(const x of trTodos){ const p = String(x.pais ?? "").trim().toUpperCase(); if(p === cc || !MARKETS.includes(p) || !String(x.keyword ?? "").trim() || dobrar(x.keyword_en) !== k) continue;
+      const a = por.get(p), dx = numero(x.d30), da = a ? numero(a.d30) : null; if(!a || (dx != null && (da == null || dx > da))) por.set(p, x); }
     const ps = MARKETS.filter(p => por.has(p)); if(!ps.length) return "";
     return `<p>Where else it's hot: ${ps.map(p => `<a href="/trending" data-tr-onde="${esc(p)}" data-tr-okw="${esc(por.get(p).keyword)}">${esc(pais(p))}</a> ${pct(por.get(p).d30)}`).join(" · ")}</p>`;
   }
@@ -1376,6 +1382,7 @@
     const det = $("#trDet"); if(!det || $("#tTrending").hidden) return;
     const cc = trPais, r = (trCache.get(cc) || []).find(x => x.keyword === trSel); if(!r) return;
     const chaveS = cc + "|" + r.keyword;
+    if(!trTodos && trTodosTentou !== chaveS){ trTodosTentou = chaveS; carregarTrTodos(); }   // "Where else": never waited for
     const facto = v => { const n = inteiro(v); return n == null ? "—" : fmt(n); };
     const pico = inteiro(r.pico_mes), rel = trLista(r.related);
     const cols = [...new Map(trLista(r.colecoes).map(colNaProvenDrop).filter(Boolean).map(c => [c.id, c])).values()];
