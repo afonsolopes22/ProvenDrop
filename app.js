@@ -85,11 +85,14 @@
     return d.length ? d : ["meta"];
   };
   const platTexto = r => plats(r).map(p => p === "meta" ? "Meta" : "Google").join(" + ");
-  /* A kit comes from the private bucket (zip_path, signed URL) or, for rows that only carry an external link
-     (zip_url, e.g. the lists of 1 November 2026), from that link in a new tab (asked 2026-11-08; S7 accepted
-     the trade-off). "Kit being prepared" only when there is neither. */
-  const kitExterno = r => url(r.zip_url);
-  const temKit = r => !!r.zip_path || !!kitExterno(r);
+  /* A kit comes only from the private bucket (zip_path, signed URL valid for two minutes). Since 2026-12-06 the member
+     area no longer asks for zip_url (the external link, which never expires and kept working after a subscription
+     ended): feed_dia and verdes are read with the explicit column lists below, never "*". A row without zip_path
+     shows "Kit being prepared" (cards) or no kit button (lists). A new column of feed_dia or verdes that the page
+     needs has to be added here. */
+  const temKit = r => !!r.zip_path;
+  const COLS_FEED = "dia,ordem,nicho,colecao,loja,link_colecao,score,veredito,mercado_destaque,mercados_verdes,paises_ads,estado,alcance_eu,anuncios_ativos,dias_ativo,trends_validados,keyword_en,keyword_it,zip_path,nota,atualizado_em,data_inicio,anuncios_meta,anuncios_google,plataformas,anunciante_google,kit_pronto,retirada,retirada_motivo,id_curto,trends_total,imagem_url,porque_funciona,scores_mercado,preco_min,preco_max,moeda,meta_page_id,data_analise,data_confirmacao,procura_mercado";
+  const COLS_VERDES = "loja,colecao,nicho,link_colecao,score,veredito,mercado_destaque,mercados_verdes,paises_ads,trends_validados,alcance_eu,anuncios_ativos,dias_ativo,data_aprovacao,ainda_a_anunciar,anuncios_ultima_verificacao,ultima_verificacao,zip_path,nota,atualizado_em,data_inicio,anuncios_google,plataformas,trends_total";
   /* Days advertising: counted up to today when data_inicio exists; otherwise the value measured at analysis. */
   /* Whole calendar days between two days (YYYY-MM-DD). */
   const diasEntre = (a, b) => Math.round((Date.parse(b + "T12:00:00Z") - Date.parse(a + "T12:00:00Z")) / 864e5);
@@ -363,7 +366,7 @@
     feed.innerHTML = '<div class="empty">Loading…</div>';
     /* One query serves the latest list, "Earlier this week" and the Library: every sending, newest first
        (PostgREST returns at most 1000 rows, i.e. the most recent ones; enough for many months of lists). */
-    const [{ data, error }] = await Promise.all([sb.from("feed_dia").select("*").order("dia", { ascending: false }).order("ordem"), lerUltimoEnvio()]);
+    const [{ data, error }] = await Promise.all([sb.from("feed_dia").select(COLS_FEED).order("dia", { ascending: false }).order("ordem"), lerUltimoEnvio()]);
     if(error){ feed.innerHTML = '<div class="empty">The collections could not be loaded right now.</div>'; return false; }
     feedTodos = data || [];
     if(lojaAtual && lojaDados) pintarLoja();   // "View in ProvenDrop" needs the feed
@@ -569,8 +572,7 @@
   function renderVerTodos(){ const a = $("#semanaTodos"); if(a) a.textContent = verdes ? `See all ${biblioteca().length} →` : "See all →"; }
   function linhaBib(r){
     const ok = aprovada(r), mk = String(r.mercado_destaque||"").toUpperCase(), st = rotulo(r, "Observing");
-    const kit = r.zip_path ? `<button class="lkit" type="button" data-zip="${esc(r.zip_path)}" aria-label="Download the kit of ${esc(titulo(r))}">Kit</button>`
-      : kitExterno(r) ? `<a class="lkit" href="${esc(kitExterno(r))}" target="_blank" rel="noopener noreferrer" aria-label="Download the kit of ${esc(titulo(r))}">Kit</a>` : `<span></span>`;
+    const kit = r.zip_path ? `<button class="lkit" type="button" data-zip="${esc(r.zip_path)}" aria-label="Download the kit of ${esc(titulo(r))}">Kit</button>` : `<span></span>`;
     return `<div class="lrow"${attrC(r)}><span class="lthumb">${iconeNicho(r)}${imagem(r)}</span><span class="min-w-0"><b class="block truncate">${esc(titulo(r))}</b><span class="lsub">${st}${mk ? " · " + esc(mk) : ""} · ${score(r.score)}</span></span><span class="mut hide-m">${esc(nicho(r.nicho))}</span><span class="hide-m"${mk ? ` title="${esc(pais(mk))}"` : ""}>${esc(mk || "—")}</span><b class="hide-m">${score(r.score)}</b><span class="lst hide-m ${ok ? "ok" : "obs"}">${st}</span>${kit}</div>`;
   }
 
@@ -605,7 +607,6 @@
   function cartao(r){
     const ok = aprovada(r), lk = ligacao(r), mk = String(r.mercado_destaque||"").toUpperCase(), [adsL, adsV, adsT] = kpiAds(r);
     const kit = r.zip_path ? `<button class="cc-btn bd" type="button" data-zip="${esc(r.zip_path)}">Download kit</button>`
-      : kitExterno(r) ? `<a class="cc-btn bd" href="${esc(kitExterno(r))}" target="_blank" rel="noopener noreferrer" title="Opens the kit link in a new tab">Download kit</a>`
       : `<span class="cc-btn off">Kit being prepared</span>`;
     return `<article class="cc"${attrC(r)}>
       <div class="cc-photo"><span class="cc-ph">${iconeNicho(r)}</span>${imagem(r)}</div>
@@ -904,7 +905,6 @@
     const lk = ligacao(r), t = titulo(r), porqueT = porque(r);
     const pagina = /^\d{5,20}$/.test(String(r.meta_page_id || "")) ? String(r.meta_page_id) : "";
     const kit = cls => r.zip_path ? `<button class="${cls}" type="button" data-zip="${esc(r.zip_path)}">Download kit</button>`
-      : kitExterno(r) ? `<a class="${cls}" href="${esc(kitExterno(r))}" target="_blank" rel="noopener noreferrer">Download kit</a>`
       : `<span class="${cls} off">Kit being prepared</span>`;
     document.title = `${t} · ProvenDrop`;
     box.innerHTML = `<div class="cp-page" data-c="${esc(id)}">${voltar}
@@ -1467,7 +1467,7 @@
     if(arquivoACarregar) return arquivoACarregar;
     arquivoACarregar = (async () => {
       const box = $("#arqBox"); box.innerHTML = '<div class="empty">Loading…</div>';
-      const { data, error } = await sb.from("verdes").select("*").order("data_aprovacao", { ascending: false });
+      const { data, error } = await sb.from("verdes").select(COLS_VERDES).order("data_aprovacao", { ascending: false });
       if(error){ box.innerHTML = '<div class="empty">The library could not be loaded right now.</div>'; return; }
       verdes = data || [];
       if(feedRows.length) renderFeed();   // the cards can now say "Still active"
@@ -1493,7 +1493,7 @@
     for(const r of feedTodos){ if(!visivel(r)) continue; const k = chave(r); if(!porChave.has(k)) porChave.set(k, Object.assign({}, r, { enviado_em: r.dia })); }
     for(const v of verdes||[]){
       const k = chave(v), f = porChave.get(k); if(retiradas.has(k)) continue;
-      if(f) Object.assign(f, { estado: "aprovada", data_aprovacao: v.data_aprovacao, ainda_a_anunciar: v.ainda_a_anunciar, anuncios_ultima_verificacao: v.anuncios_ultima_verificacao, ultima_verificacao: v.ultima_verificacao, scores_mercado: v.scores_mercado ?? f.scores_mercado, zip_path: f.zip_path || v.zip_path || null, zip_url: f.zip_url || v.zip_url || null });
+      if(f) Object.assign(f, { estado: "aprovada", data_aprovacao: v.data_aprovacao, ainda_a_anunciar: v.ainda_a_anunciar, anuncios_ultima_verificacao: v.anuncios_ultima_verificacao, ultima_verificacao: v.ultima_verificacao, scores_mercado: v.scores_mercado ?? f.scores_mercado, zip_path: f.zip_path || v.zip_path || null });
       else porChave.set(k, Object.assign({}, v, { estado: v.estado || "aprovada", enviado_em: v.data_aprovacao }));
     }
     /* 2026-12-03: a collection the routine recorded as stopped (colecao_terminada) is "No longer advertising", with that day. */
@@ -1567,8 +1567,7 @@
     $("#arqBox").innerHTML = `<table class="lib"><thead><tr>${cab("collection", "Collection")}<th>Market</th>${cab("ads", "Ads", "r", "Active ads at the last check (or when sent)")}<th>Trend</th>${cab("days", "Days", "r", "Days advertising")}${cab("score", "Score", "r")}${cab("status", "Status", "lib-hst")}<th><span class="sr-only">Kit and collection page</span></th></tr></thead><tbody>${rows.map(r => {
       const n = r.ainda_a_anunciar === false ? r.dias_ativo : (diasAgora(r) ?? r.dias_ativo), id = C_RE.test(String(r.id_curto || "")) ? String(r.id_curto) : "";
       const ads = r.anuncios_ultima_verificacao != null ? fmt(r.anuncios_ultima_verificacao) : r.anuncios_ativos != null ? fmt(r.anuncios_ativos) : "", enviado = diaMes(r.enviado_em);
-      const kit = r.zip_path ? `<button class="lkit" type="button" data-zip="${esc(r.zip_path)}" aria-label="Download the kit of ${esc(titulo(r))}">Kit</button>`
-        : kitExterno(r) ? `<a class="lkit" href="${esc(kitExterno(r))}" target="_blank" rel="noopener noreferrer" aria-label="Download the kit of ${esc(titulo(r))}">Kit</a>` : "";
+      const kit = r.zip_path ? `<button class="lkit" type="button" data-zip="${esc(r.zip_path)}" aria-label="Download the kit of ${esc(titulo(r))}">Kit</button>` : "";
       /* the badge already says "No longer advertising": the status is the short "Ended", not the same words twice */
       const st = parouSelo(r) ? ponto("off", "Ended", r.terminada_em ? `Stopped advertising on ${diaMes(r.terminada_em)}` : "") : chipEstado(r, false);
       return `<tr${attrC(r)}>
