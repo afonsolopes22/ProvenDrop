@@ -38,14 +38,20 @@ export async function enviarEmail(m: Mensagem): Promise<void> {
   await verificar(r, "e-mail"); // B5: sem o endereço do destinatário na mensagem de erro
 }
 
-/** Envia várias mensagens, em lotes de 100 (limite do endpoint /emails/batch). Devolve quantas foram aceites. */
+/** Envia várias mensagens, em lotes de 100 (limite do endpoint /emails/batch). Devolve quantas foram aceites.
+ *  Se um lote falhar, o erro leva `enviados`: quantas mensagens dos lotes anteriores já tinham sido aceites. */
 export async function enviarEmails(ms: Mensagem[]): Promise<number> {
   let enviados = 0;
-  for (let i = 0; i < ms.length; i += 100) {
-    const lote = ms.slice(i, i + 100);
-    const r = await fetch(`${API}/batch`, { method: "POST", headers: cabecalhos(), body: JSON.stringify(lote.map(corpo)) });
-    await verificar(r, `lote ${i / 100 + 1}`);
-    enviados += lote.length;
+  try {
+    for (let i = 0; i < ms.length; i += 100) {
+      const lote = ms.slice(i, i + 100);
+      const r = await fetch(`${API}/batch`, { method: "POST", headers: cabecalhos(), body: JSON.stringify(lote.map(corpo)) });
+      await verificar(r, `lote ${i / 100 + 1}`);
+      enviados += lote.length;
+    }
+  } catch (e) {
+    (e as Error & { enviados?: number }).enviados = enviados;
+    throw e;
   }
   return enviados;
 }

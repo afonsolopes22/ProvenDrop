@@ -99,7 +99,7 @@ Deno.serve(async (req) => {
   if (!ult.data) return json({ ok: true, saltado: "sem feed", dia });
   const feedDia = ult.data.dia as string;
 
-  const repetido = await admin.from("envios_diarios").select("dia").eq("feed_dia", feedDia).gte("enviados", 0).limit(1); // só envios concluídos
+  const repetido = await admin.from("envios_diarios").select("dia").eq("feed_dia", feedDia).limit(1); // enviada, ou presa a meio noutro dia (não se reenvia sozinha)
   if (repetido.error) return json({ erro: semSegredos(repetido.error.message) }, 500);
   if ((repetido.data?.length ?? 0) > 0 && !forcar) return json({ ok: true, saltado: "lista já enviada", feed_dia: feedDia });
 
@@ -151,6 +151,18 @@ Deno.serve(async (req) => {
     // resposta JSON legível, sem a chave, e sem registar o dia como enviado.
     const erro = semSegredos((e as Error).message);
     console.error(`email-diario ${feedDia}: ${erro}`);
+    const parciais = (e as Error & { enviados?: number }).enviados ?? 0;
+    if (!teste && parciais > 0) {
+      // Um lote já tinha saído: repetir mandava a lista duas vezes a essas pessoas. O dia fica fechado; o resto decide-se à mão.
+      const reg = await admin.from("envios_diarios").update({ enviados: parciais }).eq("dia", dia);
+      if (reg.error) console.error(`email-diario: envio parcial de ${dia} por registar: ${semSegredos(reg.error.message)}`);
+      await alertar("E-mail diário saiu só para parte", [
+        `A lista de ${feedDia} saiu para ${parciais} de ${mensagens.length} destinatário(s); o lote seguinte falhou.`,
+        `Erro do Resend: ${erro.slice(0, 300)}`,
+        "Não volta a tentar sozinho (repetiria o e-mail a quem já o recebeu). Ver quem falta em Resend → Emails.",
+      ]);
+      return json({ erro, feed_dia: feedDia, destinatarios: mensagens.length, enviados: parciais }, 502);
+    }
     if (!teste) {
       // Nada saiu: liberta o dia para a hora seguinte voltar a tentar.
       const livre = await admin.from("envios_diarios").delete().eq("dia", dia).eq("enviados", EM_CURSO);
