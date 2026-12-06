@@ -91,7 +91,11 @@
   const kitExterno = r => url(r.zip_url);
   const temKit = r => !!r.zip_path || !!kitExterno(r);
   /* Days advertising: counted up to today when data_inicio exists; otherwise the value measured at analysis. */
-  const diasAgora = r => { const d = parse(r.data_inicio); if(!d) return null; const n = Math.floor((Date.now() - d.getTime()) / 864e5); return n >= 0 ? n : null; };
+  /* Whole calendar days between two days (YYYY-MM-DD). */
+  const diasEntre = (a, b) => Math.round((Date.parse(b + "T12:00:00Z") - Date.parse(a + "T12:00:00Z")) / 864e5);
+  /* Days since the oldest active ad started, in calendar days of Lisbon: the same count as "running N days" of the
+     winning ads, at any hour (before, it was one day lower until midday). */
+  const diasAgora = r => { const d = String(r.data_inicio || "").slice(0, 10); if(!/^\d{4}-\d{2}-\d{2}$/.test(d) || !parse(d)) return null; const n = diasEntre(d, hojeLisboa()); return n >= 0 ? n : null; };
   const dias = r => { const n = diasAgora(r); return n != null ? fmt(n) : `${fmt(r.dias_ativo)}<small class="at">at analysis</small>`; };
 
   /* Mirror of public.tem_acesso() (0029): not blocked, active or in trial, and either a direct subscription or a Click
@@ -914,7 +918,6 @@
      table is empty, or does not exist yet, the page is exactly as before. */
   const WA_FORMATO = { video: "Video", image: "Image", carousel: "Carousel" }, WA_DIA = /^\d{4}-\d{2}-\d{2}$/;
   const AD_UM = id => `https://www.facebook.com/ads/library/?id=${encodeURIComponent(id)}`;
-  const diasEntre = (a, b) => Math.round((Date.parse(b + "T12:00:00Z") - Date.parse(a + "T12:00:00Z")) / 864e5);
   const nDias = n => `${fmt(n)} ${n === 1 ? "day" : "days"}`;
   /* The newest row of the collection → { ads (oldest first, at most 3), visto (latest day seen) }, or null without
      a valid ad. An ad without a numeric id, a known format, a start day or a hook is left out. */
