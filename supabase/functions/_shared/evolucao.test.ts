@@ -47,8 +47,8 @@ Deno.test("serie: history first, feed_dia.anuncios_meta only for days the routin
   ];
   const s = ev.serie(hist, feed);
   assertEquals(s.map((x: { dia: string }) => x.dia), ["2026-11-28", "2026-12-01", "2026-12-02"]);
-  assertEquals(s[0], { dia: "2026-11-28", meta: 64, google: null, alcance: null, doFeed: true });
-  assertEquals(s[1], { dia: "2026-12-01", meta: 40, google: 3, alcance: 210000 });
+  assertEquals(s[0], { dia: "2026-11-28", meta: 64, google: null, alcance: null, metodo: null, doFeed: true });
+  assertEquals(s[1], { dia: "2026-12-01", meta: 40, google: 3, alcance: 210000, metodo: null });
   assertEquals(s[2].alcance, null, "a reach of 0 is not a measurement");
   assertEquals(ev.alcance(s), [{ dia: "2026-12-01", valor: 210000 }]);
   assertEquals(ev.serie([], feed).length, 2, "without history: the two feed days that have a value");
@@ -88,4 +88,32 @@ Deno.test("razaoSemAlcance and labels", () => {
   assertEquals(ev.etiqueta({ estado: "not_enough", pct: null }).texto, "Not enough data yet");
   assertEquals([ev.pctTexto(25), ev.pctTexto(-72), ev.pctTexto(0)], ["+25%", "−72%", "0%"]);
   assert(ev.etiqueta({ estado: "not_enough", pct: null }).cls === "none");
+});
+
+// ── 2026-12-07: the chart marks the measurements made with an older method ───────────────────────────────────────
+Deno.test("method: the points of the Meta series say whether they were measured the current way", () => {
+  const s = ev.serie([
+    { dia: "2026-11-28", anuncios_meta: 21, metodo: "url" },
+    { dia: "2026-12-02", anuncios_meta: 30, metodo: null },
+    { dia: "2026-12-05", anuncios_meta: 33, metodo: "curto" },
+    { dia: "2026-12-06", anuncios_meta: 64, anuncios_google: 3, metodo: "dominio" },
+    { dia: "2026-12-07", anuncios_meta: 66, metodo: "dominio" },
+  ], [{ dia: "2026-12-01", anuncios_meta: 25 }]);
+  assertEquals(s.map((x: { dia: string; metodo: string | null }) => [x.dia, x.metodo]), [["2026-11-28", "url"], ["2026-12-01", null], ["2026-12-02", null], ["2026-12-05", "curto"], ["2026-12-06", "dominio"], ["2026-12-07", "dominio"]]);
+  const a = ev.anuncios(s);
+  // every point is still there (nothing is hidden), the older ones are flagged
+  assertEquals(a.pontos.map((p: { dia: string; valor: number; antigo: boolean }) => [p.dia, p.valor, p.antigo]),
+    [["2026-11-28", 21, true], ["2026-12-01", 25, true], ["2026-12-02", 30, true], ["2026-12-05", 33, true], ["2026-12-06", 64, false], ["2026-12-07", 66, false]]);
+  assertEquals(ev.NOTA_ANTIGO, "Older measurement method — not comparable");
+  // the Google line and the reach are not about the method: no flag
+  assertEquals(a.segunda, [{ dia: "2026-12-06", valor: 3 }]);
+  assertEquals(ev.alcance(ev.serie([{ dia: "2026-12-01", alcance_eu: 1000, metodo: "url" }], [])), [{ dia: "2026-12-01", valor: 1000 }]);
+  // a collection shown by its Google series: no flags either
+  const g = ev.anuncios(ev.serie([{ dia: "2026-12-01", anuncios_google: 4, metodo: "url" }], []));
+  assertEquals(g.pontos, [{ dia: "2026-12-01", valor: 4 }]);
+});
+
+Deno.test("method: the trend of evolucao.js (mirror of the routine) is not changed by the flag", () => {
+  const s = ev.serie([{ dia: "2026-11-26", anuncios_meta: 20, metodo: "url" }, { dia: "2026-11-30", anuncios_meta: 25 }, { dia: "2026-12-03", anuncios_meta: 30, metodo: "dominio" }], []);
+  assertEquals(ev.tendenciaDaSerie(s), { estado: "growing", pct: 50 });
 });

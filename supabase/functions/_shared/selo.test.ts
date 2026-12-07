@@ -5,10 +5,13 @@ import "../../../selo.js";
 
 // deno-lint-ignore no-explicit-any
 const selo = (globalThis as any).pdSelo;
-const m = (l: [string, number | null][]) => l.map(([dia, anuncios_meta]) => ({ dia, anuncios_meta }));
+// a measurement is [day, Meta ads] or [day, Meta ads, method]; without a method it is the routine's current one
+// ("dominio"), the only one the badge compares (2026-12-07)
+type Med = [string, number | null] | [string, number | null, string | null];
+const m = (l: Med[]) => l.map(([dia, anuncios_meta, metodo = "dominio"]) => ({ dia, anuncios_meta, metodo }));
 // "today" of the tests: the day of the last measurement they use, unless a test says otherwise
 const HOJE = "2026-12-03";
-const t = (l: [string, number | null][], fim?: string | null, hoje: string | null = HOJE) => selo.tendencia(m(l), fim, hoje);
+const t = (l: Med[], fim?: string | null, hoje: string | null = HOJE) => selo.tendencia(m(l), fim, hoje);
 
 Deno.test("constants live in one place", () => {
   assertEquals(selo.CONST, { LIMIAR: 0.30, JANELA: 7, MIN: 5, MAX: 9, MIN_MEDICOES: 3, MAX_IDADE: 3 });
@@ -128,15 +131,15 @@ Deno.test("missing days are never invented: the base is the real measurement clo
 
 Deno.test("only anuncios_meta counts, the order of the rows does not matter, dates may carry a time", () => {
   const linhas = [
-    { dia: "2026-12-03T00:00:00", anuncios_meta: 30, anuncios_google: 1, alcance_eu: 5 },
-    { dia: "2026-11-26", anuncios_meta: "20", anuncios_google: 900, alcance_eu: 9e6 },
-    { dia: "2026-11-30", anuncios_meta: 25, anuncios_google: null, alcance_eu: null },
-    { dia: "not a day", anuncios_meta: 500 },
-    { dia: "2026-11-27", anuncios_meta: "" },
+    { dia: "2026-12-03T00:00:00", anuncios_meta: 30, anuncios_google: 1, alcance_eu: 5, metodo: "dominio" },
+    { dia: "2026-11-26", anuncios_meta: "20", anuncios_google: 900, alcance_eu: 9e6, metodo: "dominio" },
+    { dia: "2026-11-30", anuncios_meta: 25, anuncios_google: null, alcance_eu: null, metodo: "dominio" },
+    { dia: "not a day", anuncios_meta: 500, metodo: "dominio" },
+    { dia: "2026-11-27", anuncios_meta: "", metodo: "dominio" },
   ];
   assertEquals(selo.tendencia(linhas, null, HOJE).texto, "20 → 30 ads in 7 days");
   // Google going up alone gives nothing
-  assertEquals(selo.tendencia([{ dia: "2026-11-26", anuncios_meta: 0, anuncios_google: 5 }, { dia: "2026-11-30", anuncios_meta: 0, anuncios_google: 9 }, { dia: "2026-12-03", anuncios_meta: 0, anuncios_google: 50 }], null, HOJE), null);
+  assertEquals(selo.tendencia([{ dia: "2026-11-26", anuncios_meta: 0, anuncios_google: 5, metodo: "dominio" }, { dia: "2026-11-30", anuncios_meta: 0, anuncios_google: 9, metodo: "dominio" }, { dia: "2026-12-03", anuncios_meta: 0, anuncios_google: 50, metodo: "dominio" }], null, HOJE), null);
 });
 
 Deno.test("numbers are written like the rest of the platform; no Portuguese in any text", () => {
@@ -144,4 +147,55 @@ Deno.test("numbers are written like the rest of the platform; no Portuguese in a
   const textos = [t([["2026-11-26", 69], ["2026-11-30", 50], ["2026-12-03", 38]]), t([["2026-11-26", 20], ["2026-11-30", 25], ["2026-12-03", 30]]), t([], "2026-12-01")]
     .map((s) => `${s.rotulo} ${s.texto}`).join(" ");
   assert(!/[áàâãéêíóôõúç]|\b(dias|anúncios|anuncios|crescer|parou|em)\b/i.test(textos), textos);
+});
+
+// ── 2026-12-07: only measurements made with the same method are compared ─────────────────────────────────────────
+// Until 2026-12-05 the routine counted the ads another way (search by the collection URL, or a short scroll) and saw
+// fewer of them; since 2026-12-06 it counts by domain. One against the other is not growth.
+Deno.test("method: 21 (url, 28 Nov) → 64 (dominio, 6 Dec) is not growth: no badge", () => {
+  const h = "2026-12-06";
+  assertEquals(t([["2026-11-28", 21, "url"], ["2026-12-06", 64]], null, h), null);
+  // with more measurements around it too, old method or unknown (null) alike
+  assertEquals(t([["2026-11-28", 21, "url"], ["2026-12-02", 30, "url"], ["2026-12-06", 64]], null, h), null);
+  assertEquals(t([["2026-11-28", 21, null], ["2026-12-02", 30, null], ["2026-12-06", 64]], null, h), null);
+  assertEquals(t([["2026-11-28", 21, "curto"], ["2026-12-02", 30, "curto"], ["2026-12-06", 64]], null, h), null);
+  // three measurements by domain, but the one 5 to 9 days before is of the old method: still no badge
+  assertEquals(t([["2026-11-29", 21, "url"], ["2026-12-04", 60], ["2026-12-05", 62], ["2026-12-06", 64]], null, h), null);
+  // rows without the column at all (before migration 0040): no Growing / Slowing down
+  assertEquals(selo.tendencia([{ dia: "2026-11-29", anuncios_meta: 20 }, { dia: "2026-12-03", anuncios_meta: 25 }, { dia: "2026-12-06", anuncios_meta: 30 }], null, h), null);
+});
+
+Deno.test("method: 40 (dominio) → 60 (dominio) in 7 days is Growing", () => {
+  const s = t([["2026-12-06", 40], ["2026-12-10", 50], ["2026-12-13", 60]], null, "2026-12-13");
+  assertEquals([s.tipo, s.rotulo, s.texto], ["growing", "Growing", "40 → 60 ads in 7 days"]);
+  assertEquals([s.base, s.ultima, s.dias], [40, 60, 7]);
+  // the old measurements around them change nothing: they are not there for the badge
+  const c = t([["2026-11-28", 5, "url"], ["2026-12-05", 900, "curto"], ["2026-12-06", 40], ["2026-12-07", 1, null], ["2026-12-10", 50], ["2026-12-13", 60]], null, "2026-12-13");
+  assertEquals(c.texto, "40 → 60 ads in 7 days");
+  // and the same down
+  assertEquals(t([["2026-12-06", 60], ["2026-12-10", 50], ["2026-12-13", 40]], null, "2026-12-13").texto, "60 → 40 ads in 7 days");
+});
+
+Deno.test("method: a base by domain only 4 days before: no badge", () => {
+  assertEquals(t([["2026-12-06", 40], ["2026-12-08", 50], ["2026-12-10", 60]], null, "2026-12-10"), null);
+  // the old-method row inside the window does not stand in for it
+  assertEquals(t([["2026-12-03", 40, "url"], ["2026-12-06", 40], ["2026-12-08", 50], ["2026-12-10", 60]], null, "2026-12-10"), null);
+});
+
+Deno.test("method: the last measurement is the last one by domain; an old-method row after it is not compared", () => {
+  // 13 Dec measured the old way (a partial count): the badge still reads the 12 Dec count by domain
+  const s = t([["2026-12-05", 40], ["2026-12-09", 50], ["2026-12-12", 60], ["2026-12-13", 9, "curto"]], null, "2026-12-13");
+  assertEquals(s.texto, "40 → 60 ads in 7 days");
+});
+
+Deno.test("method: No longer advertising does not depend on the method", () => {
+  assertEquals(t([["2026-11-28", 21, "url"], ["2026-12-06", 64]], "2026-12-06").tipo, "stopped");
+});
+
+Deno.test("serie(): the measurements the badge compares, oldest first (for the small chart next to it)", () => {
+  assertEquals(selo.comparaveis([{ dia: "2026-12-07", anuncios_meta: 50, metodo: "dominio" }, { dia: "2026-12-01", anuncios_meta: 21, metodo: "url" },
+    { dia: "2026-12-06", anuncios_meta: 40, metodo: "dominio" }, { dia: "2026-12-08", anuncios_meta: null, metodo: "dominio" }]),
+    [{ dia: "2026-12-06", valor: 40 }, { dia: "2026-12-07", valor: 50 }]);
+  assertEquals(selo.comparaveis(null), []);
+  assertEquals(selo.METODO, "dominio");
 });

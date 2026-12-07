@@ -13,6 +13,9 @@
   "use strict";
   var JANELA = [5, 9], ALVO = 7, LIMIAR = 15;
   var FORA_UE = ["GB", "US", "CA", "CH", "AU", "NO"];
+  /* 2026-12-07 (migration 0040): how the Meta ads of a day were counted. Only "dominio" (the routine's method since
+     2026-12-06) is comparable with today's counts; the chart still shows every point and marks the others. */
+  var METODO = "dominio", NOTA_ANTIGO = "Older measurement method — not comparable";
 
   /* A value that is really there: null, "" and anything that is not a finite number are "no measurement". */
   function num(v) { if (v == null || v === "") return null; var n = Number(v); return Number.isFinite(n) ? n : null; }
@@ -44,22 +47,23 @@
     return { estado: pct >= LIMIAR ? "growing" : pct <= -LIMIAR ? "falling" : "stable", pct: pct };
   }
 
-  /* serie(historico, feed) → [{ dia, meta, google, alcance }] by day, oldest first.
+  /* serie(historico, feed) → [{ dia, meta, google, alcance, metodo }] by day, oldest first.
      historico: the collection's rows of colecao_historico. feed: its rows of feed_dia. A day measured by the
      routine is used as it is; a day with no history row but with a feed_dia row gives a point with that row's
      anuncios_meta (nothing else is taken from the feed). Days never measured have no point: nothing is invented.
-     Reach of 0 is "not published", never a value. */
+     Reach of 0 is "not published", never a value. metodo: the row's method, or null (unknown; a feed day too). */
   function serie(historico, feed) {
     var porDia = {};
     (historico || []).forEach(function (h) {
       var d = diaDe(h && h.dia); if (!d) return;
       var a = num(h.alcance_eu);
-      porDia[d] = { dia: d, meta: num(h.anuncios_meta), google: num(h.anuncios_google), alcance: a != null && a > 0 ? a : null };
+      porDia[d] = { dia: d, meta: num(h.anuncios_meta), google: num(h.anuncios_google), alcance: a != null && a > 0 ? a : null,
+        metodo: typeof h.metodo === "string" && h.metodo ? h.metodo : null };
     });
     (feed || []).forEach(function (f) {
       var d = diaDe(f && f.dia); if (!d || porDia[d]) return;
       var m = num(f.anuncios_meta); if (m == null) return;
-      porDia[d] = { dia: d, meta: m, google: null, alcance: null, doFeed: true };
+      porDia[d] = { dia: d, meta: m, google: null, alcance: null, metodo: null, doFeed: true };
     });
     return Object.keys(porDia).sort().map(function (d) { return porDia[d]; })
       .filter(function (x) { return x.meta != null || x.google != null || x.alcance != null; });
@@ -67,11 +71,17 @@
 
   /* Which series the "Ads" tab shows. A collection that never had Meta ads and has Google measurements shows the
      Google series (weekly check); with both, Meta is the series and Google a second, lighter line that does not
-     count for the trend. → { fonte: "meta" | "google", pontos: [{dia, valor}], segunda: [{dia, valor}] } */
+     count for the trend. → { fonte: "meta" | "google", pontos: [{dia, valor}], segunda: [{dia, valor}] }
+     A Meta point of a series that knows its methods (serie() above) also says antigo: true when it was not counted
+     the current way. The Google line, the reach and the store charts (no method) carry no flag. */
   function anuncios(s) {
     var meta = [], google = [], teveMeta = false;
     (s || []).forEach(function (x) {
-      if (x.meta != null) { meta.push({ dia: x.dia, valor: x.meta }); if (x.meta > 0) teveMeta = true; }
+      if (x.meta != null) {
+        var pt = { dia: x.dia, valor: x.meta };
+        if ("metodo" in x) pt.antigo = x.metodo !== METODO;
+        meta.push(pt); if (x.meta > 0) teveMeta = true;
+      }
       if (x.google != null) google.push({ dia: x.dia, valor: x.google });
     });
     if (!teveMeta && google.length) return { fonte: "google", pontos: google, segunda: [] };
@@ -102,5 +112,5 @@
   }
 
   g.pdEvolucao = { tendencia: tendencia, serie: serie, anuncios: anuncios, alcance: alcance, tendenciaDaSerie: tendenciaDaSerie,
-    razaoSemAlcance: razaoSemAlcance, etiqueta: etiqueta, pctTexto: pctTexto, nDia: nDia };
+    razaoSemAlcance: razaoSemAlcance, etiqueta: etiqueta, pctTexto: pctTexto, nDia: nDia, METODO: METODO, NOTA_ANTIGO: NOTA_ANTIGO };
 })(typeof globalThis !== "undefined" ? globalThis : window);
