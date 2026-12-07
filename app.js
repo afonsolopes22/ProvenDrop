@@ -611,8 +611,8 @@
     return `<article class="cc"${attrC(r)}>
       <div class="cc-photo"><span class="cc-ph">${iconeNicho(r)}</span>${imagem(r)}</div>
       <div class="cc-body">
-        <div class="cc-title"><h3>${esc(titulo(r))}</h3><span>${esc(nicho(r.nicho))} · ${platTexto(r)}</span></div>
-        <div class="cc-meta">${ponto(ok ? "ok" : "obs", rotulo(r, "Observing"))}${chipMercado(r)}${adsEstado(r)}</div>${blocoSelo(r, "cc-selo")}
+        ${seloTopo(r, "cc-selo")}<div class="cc-title"><h3>${esc(titulo(r))}</h3><span>${esc(nicho(r.nicho))} · ${platTexto(r)}</span></div>
+        <div class="cc-meta">${ponto(ok ? "ok" : "obs", rotulo(r, "Observing"))}${chipMercado(r)}${adsEstado(r)}</div>${seloResto(r, "cc-selo")}
         <dl class="cc-kpis"><div${adsT ? ` title="${esc(adsT)}"` : ""}><dt>${adsL}</dt><dd>${adsV}</dd></div><div><dt>Days live</dt><dd>${kpiDias(r)}</dd></div>${Number(r.alcance_eu) > 0 ? `<div><dt>Reach</dt>${kpiAlcance(r)}</div>` : ""}${temScore(r) ? `<div title="Score ${score(r.score)} out of 10"><dt>Score</dt><dd>${score(r.score)}</dd></div>` : ""}</dl>
         ${ok ? "" : `<p class="cc-note">Test with a small budget, or wait for tomorrow’s re-check.</p>`}
         <div class="cc-acts">${kit}${lk ? `<a class="cc-btn bl" href="${esc(lk.href)}" target="_blank" rel="noopener" title="Opens the collection on the store, in a new tab">Store ${SETA}</a>` : ""}</div>
@@ -744,7 +744,10 @@
      trend badges (selo.js). While the tables are empty, or do not exist yet, nothing changes anywhere: the page keeps
      the chart above and there are no badges. */
   const EV = window.pdEvolucao || null;
-  let historico = null, terminadas = new Map(), historicoACarregar = null;
+  let historico = null, terminadas = new Map(), historicoACarregar = null, historicoComMetodo = true;
+  /* metodo (migration 0040): how the Meta ads of that day were counted. Before the migration the column is not there:
+     the history is read without it (charts as before, no marks) and there is no Growing / Slowing down badge. */
+  const H_COLS = "link_colecao,dia,anuncios_meta,anuncios_google,alcance_eu";
   const linkDe = r => String(r?.link_colecao ?? "");
   function carregarHistorico(){
     if(!EV || !sb) return Promise.resolve(false);
@@ -752,9 +755,13 @@
     if(historicoACarregar) return historicoACarregar;
     historicoACarregar = (async () => {
       const mapa = new Map(), fim = new Map(), PAG = 1000;
+      let comMetodo = true;
       try {
         for(let de = 0; de < 100 * PAG; de += PAG){
-          const { data, error } = await sb.from("colecao_historico").select("link_colecao,dia,anuncios_meta,anuncios_google,alcance_eu").order("link_colecao").order("dia").range(de, de + PAG - 1);
+          const ler = cols => sb.from("colecao_historico").select(cols).order("link_colecao").order("dia").range(de, de + PAG - 1);
+          let { data, error } = await ler(comMetodo ? H_COLS + ",metodo" : H_COLS);
+          /* 42703: the column does not exist yet (before migration 0040) */
+          if(error && comMetodo && de === 0 && (error.code === "42703" || /metodo/i.test(String(error.message || "")))){ comMetodo = false; ({ data, error } = await ler(H_COLS)); }
           if(error) throw error;
           for(const h of data || []){ const k = String(h.link_colecao); if(!mapa.has(k)) mapa.set(k, []); mapa.get(k).push(h); }
           if(!data || data.length < PAG) break;
@@ -762,7 +769,7 @@
         const t = await sb.from("colecao_terminada").select("link_colecao,terminada_em");
         if(!t.error) for(const x of t.data || []) if(x.terminada_em) fim.set(String(x.link_colecao), String(x.terminada_em));
       } catch { mapa.clear(); fim.clear(); /* tables not there yet (before 0027) or network: same as no history */ }
-      historico = mapa; terminadas = fim;
+      historico = mapa; terminadas = fim; historicoComMetodo = comMetodo;
       return true;
     })().finally(() => { historicoACarregar = null; });
     return historicoACarregar;
@@ -771,11 +778,29 @@
   const serieDe = lk => EV && historico && lk && historico.get(lk)?.length ? EV.serie(historico.get(lk), feedTodos.filter(x => linkDe(x) === lk && visivel(x))) : null;
   /* ── trend badge (2026-12-04; rule and texts in selo.js) ──────────── */
   /* Growing / Slowing down / No longer advertising, the same for every member, from the collection's real
-     measurements (colecao_historico.anuncios_meta) and colecao_terminada. Shown on the Library, on the collection page
-     and on the cards of the daily list, once the history has loaded. No badge: no element at all. */
+     measurements (colecao_historico.anuncios_meta, only the ones made with the current method) and colecao_terminada.
+     Shown on the Library, on the collection page and on the cards of the daily list, once the history has loaded.
+     No badge: no element at all.
+     Growing stands out (2026-12-07): on a card of the daily list and on a row of the Library it is the first thing,
+     before the title, with its "<base> → <last> ads in <N> days" in strong text (seloTopo); the other badges stay
+     where they were (seloResto). On the collection page every badge sits next to the title, with a small chart of
+     the measurements it compares (seloTitulo). */
   const SELO = window.pdSelo || null;
   const seloDe = r => { const lk = linkDe(r); return SELO && historico && lk ? SELO.tendencia(historico.get(lk) || [], terminadas.get(lk) || null, hojeLisboa()) : null; };
-  const blocoSelo = (r, cls) => { const s = seloDe(r); return s ? `<span class="selo ${s.tipo}${cls ? " " + cls : ""}" data-selo="${s.tipo}"><b><span aria-hidden="true">${s.icone}</span>${esc(s.rotulo)}</b>${s.texto ? `<small>${esc(s.texto)}</small>` : ""}</span>` : ""; };
+  const htmlSelo = (s, cls, extra = "") => `<span class="selo ${s.tipo}${cls ? " " + cls : ""}" data-selo="${s.tipo}"><b><span aria-hidden="true">${s.icone}</span>${esc(s.rotulo)}</b>${s.texto ? (s.tipo === "growing" ? `<strong>${esc(s.texto)}</strong>` : `<small>${esc(s.texto)}</small>`) : ""}${extra}</span>`;
+  const seloTopo = (r, cls) => { const s = seloDe(r); return s && s.tipo === "growing" ? htmlSelo(s, "selo-top" + (cls ? " " + cls : "")) : ""; };
+  const seloResto = (r, cls) => { const s = seloDe(r); return s && s.tipo !== "growing" ? htmlSelo(s, cls) : ""; };
+  /* The small chart next to the badge of the collection page: the measurements the badge compares (current method
+     only), one line, no axes. Decorative: the numbers are in the badge and in the chart below. */
+  function miniGrafico(r){
+    const p = SELO && historico ? SELO.comparaveis(historico.get(linkDe(r)) || []).slice(-14) : [];
+    if(p.length < 2) return "";
+    const W = 64, H = 20, n0 = EV.nDia(p[0].dia), n1 = EV.nDia(p.at(-1).dia), max = Math.max(1, ...p.map(x => x.valor));
+    const d = p.map((x, i) => `${i ? "L" : "M"}${(n1 === n0 ? W / 2 : 2 + (EV.nDia(x.dia) - n0) / (n1 - n0) * (W - 4)).toFixed(1)} ${(H - 3 - x.valor / max * (H - 6)).toFixed(1)}`).join(" ");
+    return `<svg class="selo-mini" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true" focusable="false"><path d="${d}"/></svg>`;
+  }
+  /* Always there on the collection page (empty until the history loads, or with no badge), so it can be repainted. */
+  const seloTitulo = r => { const s = seloDe(r); return `<span class="cp-trend">${s ? htmlSelo(s, "cp-selo" + (s.tipo === "growing" ? " selo-top" : ""), s.tipo === "stopped" ? "" : miniGrafico(r)) : ""}</span>`; };
   /* The badge already says "No longer advertising": the state chip next to it is left out, not to say it twice. */
   const parouSelo = r => seloDe(r)?.tipo === "stopped";
   /* One chart: a plain line through the real measurements (a dot each; days never measured have none) over a light
@@ -787,9 +812,11 @@
     const X = p => n1 === n0 ? W / 2 : ((EV.nDia(p.dia) - n0) / (n1 - n0)) * W, Y = p => H - 8 - (p.valor / max) * (H - 20);
     const cam = l => l.map((p, i) => `${i ? "L" : "M"}${X(p).toFixed(1)} ${Y(p).toFixed(1)}`).join(" ");
     const pc = (v, t) => (v / t * 100).toFixed(2);
-    const pontos = (l, cls, ativo) => l.map(p => `<i class="${cls}" style="left:${pc(X(p), W)}%;top:${pc(Y(p), H)}%"${ativo ? ` data-x="${pc(X(p), W)}" data-y="${pc(Y(p), H)}" data-t="${esc(dica(p.dia))}"` : ""}></i>`).join("");
+    /* a point measured with an older method (p.antigo, collection pages only): hollow dot, and its tooltip says so */
+    const dicaDe = p => dica(p.dia) + (p.antigo ? " · " + EV.NOTA_ANTIGO : "");
+    const pontos = (l, cls, ativo) => l.map(p => `<i class="${cls}${p.antigo ? " oco" : ""}" style="left:${pc(X(p), W)}%;top:${pc(Y(p), H)}%"${ativo ? ` data-x="${pc(X(p), W)}" data-y="${pc(Y(p), H)}" data-t="${esc(dicaDe(p))}"` : ""}${p.antigo ? " data-antigo" : ""}></i>`).join("");
     const linha = cam(pts);
-    return `<div class="cp-ch" data-grafico><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${esc(pts.slice(-40).map(p => dica(p.dia)).join("; "))}">${grelha(max, W, H)}
+    return `<div class="cp-ch" data-grafico><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${esc(pts.slice(-40).map(dicaDe).join("; "))}">${grelha(max, W, H)}
         ${segunda.length > 1 ? `<path class="cp-ln2" d="${cam(segunda)}" vector-effect="non-scaling-stroke"/>` : ""}
         ${pts.length > 1 ? `<path class="cp-ln" d="${linha}" vector-effect="non-scaling-stroke"/>` : ""}</svg>
       ${pontos(segunda, "cp-dot2", false)}${pontos(pts, "cp-dot", true)}<span class="cp-ch-l" hidden></span><span class="cp-ch-t" hidden></span></div>`;
@@ -798,6 +825,9 @@
   function graficoHistorico(r, s){
     const a = EV.anuncios(s), alc = EV.alcance(s), fim = terminadas.get(linkDe(r));
     if(!a.pontos.length) return "";
+    /* the method is only known with migration 0040, and only about Meta counts: otherwise no point is marked */
+    if(!historicoComMetodo || a.fonte !== "meta") a.pontos.forEach(p => { delete p.antigo; });
+    const antigos = a.pontos.some(p => p.antigo);
     const doDia = new Map(s.map(x => [x.dia, x])), g = a.fonte === "google", nome = g ? "Google ads" : "ads";
     const dica = d => { const x = doDia.get(d) || {}, v = g ? x.google : x.meta, p = [diaMes(d)];
       if(v != null) p.push(`${fmt(v)} ${nome}`); if(!g && x.google != null) p.push(`${fmt(x.google)} Google ads`); if(x.alcance != null) p.push(`reach ${compacto(x.alcance)}`);
@@ -807,7 +837,7 @@
     return `<section class="cp-sec cp-chart cp-o-chart" data-hist>
       <div class="cp-chart-top"><h2 class="cp-lbl">Active ads over time</h2><div class="cp-tabs" role="tablist" aria-label="What the chart shows">${tab("ads", "Ads", true)}${tab("reach", "Reach", false)}</div></div>
       <div data-gpainel="ads"><div class="cp-chart-h"><b>${fmt(u.valor)}<small>${nome} on ${esc(diaMes(u.dia))}</small></b></div>
-        ${painelGrafico(a.pontos, a.segunda, dica)}${g ? '<p class="cp-chart-n">Google ads (weekly check)</p>' : a.segunda.length ? '<p class="cp-chart-n"><i></i>Dashed line: Google ads (weekly check)</p>' : ""}</div>
+        ${painelGrafico(a.pontos, a.segunda, dica)}${g ? '<p class="cp-chart-n">Google ads (weekly check)</p>' : a.segunda.length ? '<p class="cp-chart-n"><i></i>Dashed line: Google ads (weekly check)</p>' : ""}${antigos ? `<p class="cp-chart-n cp-chart-old"><i class="cp-dot oco"></i>Hollow dots: ${esc(EV.NOTA_ANTIGO.charAt(0).toLowerCase() + EV.NOTA_ANTIGO.slice(1))}</p>` : ""}</div>
       <div data-gpainel="reach" hidden>${alc.length >= 2 ? `<div class="cp-chart-h"><b>${compacto(ua.valor)}<small>reach on ${esc(diaMes(ua.dia))}</small></b></div>${painelGrafico(alc, [], dica)}` : `<p class="cp-chart-vazio">${esc(EV.razaoSemAlcance(r))}</p>`}</div>
       <div class="cp-chart-x"><span>First seen ${esc(diaMes(s[0].dia))} · ${s.length} ${s.length === 1 ? "check" : "checks"} · last check ${esc(diaMes(s.at(-1).dia))}</span>${fim ? `<span class="cp-chart-fim">Stopped advertising on ${esc(diaMes(fim))}</span>` : ""}</div></section>`;
   }
@@ -851,12 +881,12 @@
     if(!p) for(const x of linhasDa(String(r.id_curto || "").toUpperCase())) if(x.anuncios_ativos != null && Number.isFinite(Number(x.anuncios_ativos))) dias.push(x.dia);
     return dias.map(d => String(d || "").slice(0, 10)).filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d)).sort().at(-1) || "";
   };
-  /* The line under the title: status · ads still running (when the approved archive checked it) · trend badge ·
-     niche · best market. */
+  /* The line under the title: status · ads still running (when the approved archive checked it) · niche · best
+     market. The trend badge is next to the title (seloTitulo). */
   function metaLinha(r){
     const sm = scoreMercado(r), parou = r.ainda_a_anunciar === false;
     const anuncia = parouSelo(r) ? "" : parou ? ponto("off", "No longer advertising", r.terminada_em ? `Stopped advertising on ${diaMes(r.terminada_em)}` : "") : r.ainda_a_anunciar === true ? ponto("ok", "Still active") : "";
-    return `<p class="cp-meta">${[ponto(aprovada(r) ? "ok" : "obs", rotulo(r, "Observing")), anuncia, blocoSelo(r, "cp-selo"), `<span>${esc(nicho(r.nicho))}</span>`, sm.mk ? `<span>Best market ${esc(pais(sm.mk))}</span>` : ""].filter(Boolean).join("")}</p>`;
+    return `<p class="cp-meta">${[ponto(aprovada(r) ? "ok" : "obs", rotulo(r, "Observing")), anuncia, `<span>${esc(nicho(r.nicho))}</span>`, sm.mk ? `<span>Best market ${esc(pais(sm.mk))}</span>` : ""].filter(Boolean).join("")}</p>`;
   }
   /* One row of numbers: Score · ads · Days running · EU reach · Store prices · Demand. A number without data has no cell. */
   function faixa(r){
@@ -882,7 +912,7 @@
   const analise = r => { const u = ultimaMedicao(r); return [r.entrou_em ? `Analysis ${esc(dia(r.entrou_em))}` : "", u ? `last check ${esc(diaMes(u))}` : ""].filter(Boolean).join(" · "); };
   function atualizarTopo(r){
     const troca = (sel, html) => { const el = document.querySelector("#colBox " + sel); if(el) el.outerHTML = html; };
-    troca(".cp-meta", metaLinha(r)); troca(".cp-nums", faixa(r)); troca(".cp-o-dates", datas(r));
+    troca(".cp-meta", metaLinha(r)); troca(".cp-trend", seloTitulo(r)); troca(".cp-nums", faixa(r)); troca(".cp-o-dates", datas(r));
     const d = document.querySelector("#colBox .cp-why-d"); if(d) d.innerHTML = analise(r);
   }
   /* Tabs of the page. A tab stays out of the page until its data exists, and the row of tabs only shows when there
@@ -909,7 +939,7 @@
     document.title = `${t} · ProvenDrop`;
     box.innerHTML = `<div class="cp-page" data-c="${esc(id)}">${voltar}
       <header class="cp-head">
-        <div class="cp-id"><h1>${esc(t)}</h1>${metaLinha(r)}</div>
+        <div class="cp-id"><div class="cp-tit"><h1>${esc(t)}</h1>${seloTitulo(r)}</div>${metaLinha(r)}</div>
         <div class="cp-acts">${lk ? `<a class="cc-btn bl" href="${esc(lk.href)}" target="_blank" rel="noopener" data-ev="colecao_aberta">Open store collection ${SETA}</a>` : ""}${pagina ? `<a class="cc-btn bl" href="${esc(ADLIB(pagina))}" target="_blank" rel="noopener noreferrer" data-ev="anuncios_abertos">See their ads ${SETA}</a>` : ""}${kit("cc-btn bd cp-kit-top")}</div>
       </header>
       ${faixa(r)}
@@ -1563,7 +1593,8 @@
     $("#fOrdem").value = ordemLib ? `${ordemLib.col}:${ordemLib.dir}` : "";
     if(!rows.length){ $("#arqBox").innerHTML = `<div class="empty">${temPref && !todos ? "No collections in your niches match these filters. Tick “Show all” to see the other niches." : "No collections match these filters."}</div>`; return; }
     /* A dense table (2026-12-05): photo, name and "niche · sent <day>" | market | ads | trend badge | days | score |
-       status (a dot and a text) | Kit and Open. On a phone it is a compact list: photo, name, market, ads and badge. */
+       status (a dot and a text) | Kit and Open. On a phone it is a compact list: photo, name, market, ads and badge.
+       A Growing badge is not in its column: it is the first thing of the row, above the name (2026-12-07). */
     $("#arqBox").innerHTML = `<table class="lib"><thead><tr>${cab("collection", "Collection")}<th>Market</th>${cab("ads", "Ads", "r", "Active ads at the last check (or when sent)")}<th>Trend</th>${cab("days", "Days", "r", "Days advertising")}${cab("score", "Score", "r")}${cab("status", "Status", "lib-hst")}<th><span class="sr-only">Kit and collection page</span></th></tr></thead><tbody>${rows.map(r => {
       const n = r.ainda_a_anunciar === false ? r.dias_ativo : (diasAgora(r) ?? r.dias_ativo), id = C_RE.test(String(r.id_curto || "")) ? String(r.id_curto) : "";
       const ads = r.anuncios_ultima_verificacao != null ? fmt(r.anuncios_ultima_verificacao) : r.anuncios_ativos != null ? fmt(r.anuncios_ativos) : "", enviado = diaMes(r.enviado_em);
@@ -1571,10 +1602,10 @@
       /* the badge already says "No longer advertising": the status is the short "Ended", not the same words twice */
       const st = parouSelo(r) ? ponto("off", "Ended", r.terminada_em ? `Stopped advertising on ${diaMes(r.terminada_em)}` : "") : chipEstado(r, false);
       return `<tr${attrC(r)}>
-        <td class="lib-c"><span class="lib-col"><span class="lthumb">${iconeNicho(r)}${imagem(r)}</span><span class="min-w-0"><b class="lib-n" title="${esc(titulo(r))}">${esc(titulo(r))}</b><span class="sub">${esc(nicho(r.nicho))}${enviado ? ` · sent ${esc(enviado)}` : ""}</span></span></span></td>
+        <td class="lib-c"><span class="lib-col"><span class="lthumb">${iconeNicho(r)}${imagem(r)}</span><span class="min-w-0">${seloTopo(r, "lib-selo")}<b class="lib-n" title="${esc(titulo(r))}">${esc(titulo(r))}</b><span class="sub">${esc(nicho(r.nicho))}${enviado ? ` · sent ${esc(enviado)}` : ""}</span></span></span></td>
         <td class="lib-mk">${chipMercado(r)}</td>
         <td class="n lib-a r"${r.anuncios_ultima_verificacao != null ? ` title="At the last check, on ${esc(diaMes(r.ultima_verificacao) || "")}"` : ""}>${ads}${ads ? '<span class="lib-u"> ads</span>' : ""}</td>
-        <td class="lib-t">${blocoSelo(r, "lib-selo")}</td>
+        <td class="lib-t">${seloResto(r, "lib-selo")}</td>
         <td class="n lib-d r">${n != null && n !== "" ? fmt(n) : ""}</td>
         <td class="n lib-sc r"><b>${score(r.score)}</b></td>
         <td class="lib-st">${st}</td>

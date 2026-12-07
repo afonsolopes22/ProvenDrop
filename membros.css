@@ -147,6 +147,17 @@
   .selo.growing b { color: var(--ok); }
   .selo.slowing b { color: var(--bad); }
   .selo small { font-size: 12px; font-weight: 400; color: var(--tx-3); }
+  /* Growing stands out (2026-12-07): first thing of a card or of a Library row, the measurement in strong text */
+  .selo strong { font-size: 13px; font-weight: 600; color: var(--tx); }
+  .selo.selo-top b { font-weight: 600; }
+  .cc-body > .selo-top { margin-bottom: -4px; }
+  .lib-col .selo-top { display: flex; margin-bottom: 1px; font-size: 12.5px; }
+  .lib-col .selo-top strong { font-size: 12.5px; }
+  /* small chart next to the badge of the collection page: the measurements the badge compares */
+  .selo-mini { align-self: center; flex: none; overflow: visible; }
+  .selo-mini path { fill: none; stroke: var(--tx-3); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+  .selo.growing .selo-mini path { stroke: var(--ok); }
+  .selo.slowing .selo-mini path { stroke: var(--bad); }
   .cp-flag { display: block; flex-shrink: 0; width: 20px; height: 14px; overflow: hidden; border-radius: 2px; background: var(--s2); outline: 1px solid var(--line-2); outline-offset: -1px; }
   .cp-flag svg { display: block; width: 100%; height: 100%; }
 
@@ -308,8 +319,12 @@
   .cp-head h1 { font-size: 24px; line-height: 1.25; font-weight: 600; letter-spacing: -0.015em; overflow-wrap: anywhere; text-wrap: wrap; }
   .cp-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 0; margin-top: 6px; font-size: 13px; color: var(--tx-2); }
   .cp-meta > *:not(:last-child)::after { content: "·"; margin: 0 8px; color: var(--tx-3); }
-  .cp-meta > .selo { display: inline; }
-  .cp-meta > .selo small { margin-left: 6px; }
+  /* title and, next to it, the trend badge with its small chart (wraps under the title when there is no room) */
+  .cp-tit { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; }
+  .cp-tit h1 { min-width: 0; }
+  .cp-trend:empty { display: none; }
+  .cp-trend .selo { font-size: 14px; align-items: center; }
+  .cp-trend .selo strong { font-size: 14px; }
   .cp-acts { display: flex; flex-shrink: 0; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
   .cp-whyline { max-width: 110ch; font-size: 14px; line-height: 1.55; color: var(--tx-2); }
   .cp-whyline b { margin-right: 8px; font-weight: 600; color: var(--tx); }
@@ -346,6 +361,9 @@
   .cp-dot, .cp-dot2 { position: absolute; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; background: var(--accent); outline: 2px solid var(--bg); pointer-events: none; }
   .cp-dot2 { width: 4px; height: 4px; margin: -2px 0 0 -2px; background: var(--tx-3); }
   .cp-dot.on { width: 10px; height: 10px; margin: -5px 0 0 -5px; }
+  /* measured with an older method (not comparable with today's counts): hollow dot */
+  .cp-dot.oco { box-sizing: border-box; border: 1.5px solid var(--accent); background: var(--bg); }
+  .cp-chart-n .cp-dot.oco { position: static; flex: none; width: 7px; height: 7px; margin: 0; outline: 0; border-top: 1.5px solid var(--accent); }
   .cp-ch-l { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--line-2); pointer-events: none; }
   .cp-ch-t { position: absolute; bottom: calc(100% + 4px); z-index: 2; transform: translateX(-50%); border-radius: 6px; background: var(--tx); padding: 4px 8px; font-size: 12.5px; font-weight: 500; white-space: nowrap; color: var(--bg); pointer-events: none; }
   .cp-ch-t[data-lado="e"] { transform: translateX(-12px); }

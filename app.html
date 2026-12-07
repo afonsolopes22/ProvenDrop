@@ -240,13 +240,14 @@
           <!-- Niches bar (same as Today): your niches come first; "Show all" also lists the other niches. -->
           <div class="mt-3" id="barLib" data-barra></div>
           <div class="mt-3" id="libCorpo">
-            <!-- Filters on one line (the same filters and orders as before; the search is by collection name and niche). -->
+            <!-- Filters on one line (the same filters and orders as before; the search is by collection name and niche).
+                 "Growing only" comes first (2026-12-07). -->
             <div class="lf" role="group" aria-label="Filter the library">
+              <label class="check lf-g" title="Only the collections with the Growing badge"><input type="checkbox" id="fGrowing"> Growing only</label>
               <input class="field lf-q" type="search" id="fBusca" placeholder="Search collections" aria-label="Search collections" autocomplete="off">
               <select class="field" id="fNicho" aria-label="Niche"><option value="">All niches</option></select>
               <select class="field" id="fPais" aria-label="Market"><option value="">All markets</option></select>
               <select class="field" id="fPlat" aria-label="Platform"><option value="">All platforms</option><option value="meta">Meta</option><option value="google">Google</option><option value="both">Meta and Google</option></select>
-              <label class="check" title="Only the collections with the Growing badge"><input type="checkbox" id="fGrowing"> Growing only</label>
               <label class="check"><input type="checkbox" id="fAtivas"> Still advertising</label>
               <label class="check" id="fTodosWrap" title="Also show the collections outside your niches"><input type="checkbox" id="fTodos"> Show all</label>
               <select class="field lf-o" id="fOrdem" aria-label="Sort"><option value="">Sort: default</option><option value="sent:desc">Sent · newest first</option><option value="sent:asc">Sent · oldest first</option><option value="status:desc">Status · approved first</option><option value="status:asc">Status · approved last</option><option value="collection:asc">Collection · A to Z</option><option value="collection:desc">Collection · Z to A</option><option value="niche:asc">Niche · A to Z</option><option value="niche:desc">Niche · Z to A</option><option value="score:desc">Score · highest first</option><option value="score:asc">Score · lowest first</option><option value="ads:desc">Ads · most first</option><option value="ads:asc">Ads · fewest first</option><option value="reach:desc">Reach · highest first</option><option value="reach:asc">Reach · lowest first</option><option value="days:desc">Days · most first</option><option value="days:asc">Days · fewest first</option></select>

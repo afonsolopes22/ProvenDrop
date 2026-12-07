@@ -9,7 +9,11 @@
 
    Rule:
      - in colecao_terminada                         → "No longer advertising" (stopped), whatever the measurements say;
-     - otherwise, with anuncios_meta of the REAL measurements only (no day is interpolated or filled in):
+     - otherwise, with anuncios_meta of the REAL measurements only (no day is interpolated or filled in) and, since
+       2026-12-07, only of the ones made with the routine's current method (metodo = "dominio", migration 0040).
+       Until 2026-12-05 the ads were counted another way (search by the collection URL, or a short scroll) and came
+       out lower; a count by domain against one of those is not growth ("21 → 64 ads"). A row of another method, or
+       of an unknown one (empty), is not there for the badge: it is never the last measurement and never the base.
          last = the most recent measurement;
          base = the measurement closest to 7 days before it, among those 5 to 9 days before it
                 (a tie, 6 and 8 days, goes to the older one, like the trend of the chart);
@@ -23,6 +27,8 @@
   "use strict";
   /* The thresholds and the window, in one place. */
   var LIMIAR = 0.30, JANELA = 7, MIN = 5, MAX = 9, MIN_MEDICOES = 3, MAX_IDADE = 3;
+  /* The one method whose measurements are compared with each other. */
+  var METODO = "dominio";
   var MESES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   var TIPOS = {
     growing: { icone: "📈", rotulo: "Growing" },
@@ -44,9 +50,17 @@
     return s;
   }
 
+  /* The measurements the badge compares: a real Meta count, made with the current method. → [{ dia, valor }], oldest first. */
+  function comparaveis(medicoes) {
+    return (Array.isArray(medicoes) ? medicoes : []).filter(function (x) { return x && x.metodo === METODO; })
+      .map(function (x) { return { dia: diaDe(x.dia), valor: num(x.anuncios_meta) }; })
+      .filter(function (x) { return x.dia && x.valor != null; })
+      .sort(function (a, b) { return a.dia < b.dia ? -1 : a.dia > b.dia ? 1 : 0; });
+  }
+
   /* tendencia(medicoes, terminada_em, hoje) → null (no badge) or
        { tipo: "growing" | "slowing" | "stopped", icone, rotulo, texto [, base, ultima, dias] }
-     medicoes: rows with { dia, anuncios_meta } (other fields are ignored). terminada_em: "AAAA-MM-DD" or empty.
+     medicoes: rows with { dia, anuncios_meta, metodo } (other fields are ignored). terminada_em: "AAAA-MM-DD" or empty.
      hoje: today as "AAAA-MM-DD" (the member area gives the day in Lisbon). Without a valid day there is no way to
      know how old the data is, so only "stopped" can be shown. */
   function tendencia(medicoes, terminada_em, hoje) {
@@ -54,9 +68,7 @@
       var fim = diaDe(terminada_em);
       return selo("stopped", fim ? "Stopped advertising on " + diaMes(fim) : "");
     }
-    var p = (Array.isArray(medicoes) ? medicoes : []).map(function (x) { return { dia: diaDe(x && x.dia), v: num(x && x.anuncios_meta) }; })
-      .filter(function (x) { return x.dia && x.v != null; })
-      .sort(function (a, b) { return a.dia < b.dia ? -1 : a.dia > b.dia ? 1 : 0; });
+    var p = comparaveis(medicoes).map(function (x) { return { dia: x.dia, v: x.valor }; });
     if (p.length < MIN_MEDICOES) return null;
     var ult = p[p.length - 1], nu = nDia(ult.dia), base = null, dias = 0, h = diaDe(hoje);
     if (!h || nDia(h) - nu > MAX_IDADE) return null;
@@ -75,5 +87,5 @@
     return selo(tipo, texto, { base: base.v, ultima: ult.v, dias: dias });
   }
 
-  g.pdSelo = { tendencia: tendencia, CONST: { LIMIAR: LIMIAR, JANELA: JANELA, MIN: MIN, MAX: MAX, MIN_MEDICOES: MIN_MEDICOES, MAX_IDADE: MAX_IDADE } };
+  g.pdSelo = { tendencia: tendencia, comparaveis: comparaveis, METODO: METODO, CONST: { LIMIAR: LIMIAR, JANELA: JANELA, MIN: MIN, MAX: MAX, MIN_MEDICOES: MIN_MEDICOES, MAX_IDADE: MAX_IDADE } };
 })(typeof globalThis !== "undefined" ? globalThis : window);
