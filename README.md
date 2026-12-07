@@ -141,3 +141,19 @@ CTR: { valor: "14", tipo_campanha: "Search", periodo: "Jun–Oct 2026", impresso
 ## Publicar
 
 Settings → Pages → Deploy from branch → `main` / root. O ramo `plataforma-direto` só se funde em `main` depois do teste de `docs/TESTE.md` e da aprovação. Stripe fica em modo de teste até aprovação explícita.
+
+## Colunas novas em `feed_dia` / `verdes`
+
+Desde a migração `0039_zip_url_fechado.sql` os membros leem estas duas tabelas por permissões coluna a coluna (todas menos `zip_url`, o link externo do Drive, que fica só para a rotina, o e-mail diário e o bot da Click). Por isso, **colunas novas em `feed_dia`/`verdes` precisam de GRANT na migração e de entrar em `COLS_FEED`/`COLS_VERDES`** (`app.js`):
+
+```sql
+alter table public.feed_dia add column if not exists coluna_nova text;
+grant select (coluna_nova) on public.feed_dia to authenticated;
+```
+
+Sem o `GRANT`, a área de membros dá erro (42501, permission denied) ao pedir a coluna; sem a entrada em `COLS_FEED`/`COLS_VERDES`, a página nunca a recebe. `select("*")` com sessão de membro deixa de funcionar nestas tabelas.
+
+| Migração | O que faz |
+|---|---|
+| `supabase/migrations/0038_reparar_hora_a_hora.sql` | Job `provendrop-reparar` (pg_cron, minuto 40 de cada hora): chama `reconciliar?so_reparar=1`, que regista sozinho uma subscrição viva no Stripe que falte na base. |
+| `supabase/migrations/0039_zip_url_fechado.sql` | `authenticated` perde o `SELECT` à tabela inteira em `feed_dia` e `verdes` e recebe `SELECT` em todas as colunas menos `zip_url`. A RLS fica igual. |
