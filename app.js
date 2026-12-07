@@ -837,7 +837,7 @@
     return `<section class="cp-sec cp-chart cp-o-chart" data-hist>
       <div class="cp-chart-top"><h2 class="cp-lbl">Active ads over time</h2><div class="cp-tabs" role="tablist" aria-label="What the chart shows">${tab("ads", "Ads", true)}${tab("reach", "Reach", false)}</div></div>
       <div data-gpainel="ads"><div class="cp-chart-h"><b>${fmt(u.valor)}<small>${nome} on ${esc(diaMes(u.dia))}</small></b></div>
-        ${painelGrafico(a.pontos, a.segunda, dica)}${g ? '<p class="cp-chart-n">Google ads (weekly check)</p>' : a.segunda.length ? '<p class="cp-chart-n"><i></i>Dashed line: Google ads (weekly check)</p>' : ""}${antigos ? `<p class="cp-chart-n cp-chart-old"><i class="cp-dot oco"></i>Hollow dots: ${esc(EV.NOTA_ANTIGO.charAt(0).toLowerCase() + EV.NOTA_ANTIGO.slice(1))}</p>` : ""}</div>
+        ${painelGrafico(a.pontos, a.segunda, dica)}${g ? '<p class="cp-chart-n">Google ads (weekly check)</p>' : a.segunda.length ? '<p class="cp-chart-n"><i></i>Dashed line: Google ads (weekly check)</p>' : ""}${antigos ? `<p class="cp-chart-n cp-chart-old"><i class="cp-oco"></i>Hollow dots: ${esc(EV.NOTA_ANTIGO.charAt(0).toLowerCase() + EV.NOTA_ANTIGO.slice(1))}</p>` : ""}</div>
       <div data-gpainel="reach" hidden>${alc.length >= 2 ? `<div class="cp-chart-h"><b>${compacto(ua.valor)}<small>reach on ${esc(diaMes(ua.dia))}</small></b></div>${painelGrafico(alc, [], dica)}` : `<p class="cp-chart-vazio">${esc(EV.razaoSemAlcance(r))}</p>`}</div>
       <div class="cp-chart-x"><span>First seen ${esc(diaMes(s[0].dia))} · ${s.length} ${s.length === 1 ? "check" : "checks"} · last check ${esc(diaMes(s.at(-1).dia))}</span>${fim ? `<span class="cp-chart-fim">Stopped advertising on ${esc(diaMes(fim))}</span>` : ""}</div></section>`;
   }
