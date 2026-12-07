@@ -1114,7 +1114,19 @@
      top 20 of the last measured day, the change against the real measurement of about 7 days before, the weekly
      Google count and the store's top collection), and one page per store (app.html?store=<domain>) with its
      description, its ads over time and its top collections. Read-only; RLS decides who reads (as for the lists).
-     Before the migration, or on any error, the tab just says there is nothing measured yet. */
+     Before the migration, or on any error, the tab just says there is nothing measured yet.
+     2026-12-07 (migration 0042): the ranking goes by the ads running for 14 days or more ("Proven ads"), not by the
+     active ads: a store can keep hundreds of new ads on tiny budgets without selling. Each store has a quality,
+     "proven" / "testing" / "unknown": the one the routine saved (lojas.qualidade) or, when it is missing, the same
+     rule in qualidade.js (window.pdQualidade), for the country on screen. The testing stores are hidden unless the
+     member unticks "Hide testing stores" (remembered on this device). A value that was not measured shows "—",
+     never 0; the reach of the top ads only exists in the EU. */
+  const QL = window.pdQualidade || null;
+  const LJ_TESTING_KEY = "pd_lojas_testing";   /* "1": the member chose to see the testing stores too */
+  let ljEsconder = (() => { try { return localStorage.getItem(LJ_TESTING_KEY) !== "1"; } catch { return true; } })();
+  const TESTING_DICA = "Many new ads with low reach — likely testing, not scaling";
+  const TAG_TESTING = `<span class="lj-tag" title="${TESTING_DICA}">Mostly testing</span>`;
+  const TAG_PROVEN = '<span class="lj-tag ok" title="Has ads that have been running for 14 days or more">Proven</span>';
   const LJ_PAIS_KEY = "pd_lojas_pais";
   let ljPais = (() => { try { const v = localStorage.getItem(LJ_PAIS_KEY); return MARKETS.includes(v) ? v : MARKETS[0]; } catch { return MARKETS[0]; } })();
   const ljCache = new Map();   /* country → rows of ranking_lojas (kept for this visit) */
@@ -1122,6 +1134,12 @@
   const paginaMeta = v => /^\d{5,20}$/.test(String(v || "")) ? String(v) : "";
   const botaoAds = (id, cc, cls) => paginaMeta(id) ? `<a class="${cls}" href="${esc(ADS_LOJA(paginaMeta(id), cc))}" target="_blank" rel="noopener noreferrer" data-lj-ads>See their ads ${SETA}</a>` : "";
   const inteiro = v => { if(v == null || v === "") return null; const n = Number(v); return Number.isFinite(n) ? n : null; };
+  /* What the routine measured about the age and the reach of a store's ads. Empty stays empty (shown as "—"). */
+  const pctNovos = v => { const n = inteiro(v); return n != null && n >= 0 && n <= 100 ? n : null; };
+  const alcanceTop = v => { const n = inteiro(v); return n != null && n > 0 ? n : null; };   /* a reach of 0 is not a measurement */
+  const qualidadeLoja = (gravada, d) => QL ? QL.de(gravada, d) : "unknown";
+  /* ("3 de 3", "DE") → "3 of 3 ads, Germany": how many of the main ads were measured, and where. */
+  const alcanceOnde = (nDeM, cc) => { const p = QL ? QL.partes(nDeM) : null; return [p ? `${p.n} of ${p.m} ${p.m === 1 ? "ad" : "ads"}` : "", pais(cc)].filter(Boolean).join(", "); };
   /* "https://store.com/collections/winter-coats" → "Winter Coats" (the handle, readable). */
   const nomeColecao = link => {
     let h = "";
@@ -1137,9 +1155,14 @@
      photos: an address anywhere else is ignored). Without one, or when the file fails to load (the image is removed,
      data-foto), the first letter of the domain shows. g: the large one of the store page. */
   const logoLoja = (d, u, g) => { const f = fotoOk(u); return `<span class="lj-logo${g ? " g" : ""}" aria-hidden="true"><i>${esc(String(d).charAt(0).toUpperCase())}</i>${f ? `<img src="${esc(f)}" alt="" loading="lazy" decoding="async" data-foto>` : ""}</span>`; };
-  const variacao = v => { const n = inteiro(v); return n == null ? '<span class="lj-var" title="No measurement about 7 days before">—</span>' : n > 0 ? `<span class="lj-var up">▲ +${fmt(n)}</span>` : n < 0 ? `<span class="lj-var down">▼ −${fmt(-n)}</span>` : '<span class="lj-var">0</span>'; };
+  /* Change of the active ads in about 7 days, shown under the number (since 2026-12-07; it had its own column). No
+     measurement about 7 days before: nothing is shown. */
+  const variacao = v => { const n = inteiro(v), t = ' title="Change against the check of about 7 days before"'; return n == null ? "" : n > 0 ? `<span class="lj-var up"${t}>▲ +${fmt(n)}</span>` : n < 0 ? `<span class="lj-var down"${t}>▼ −${fmt(-n)}</span>` : `<span class="lj-var"${t}>±0</span>`; };
   { const sel = $("#ljPais"); sel.innerHTML = MARKETS.map(c => `<option value="${c}">${esc(pais(c))}</option>`).join(""); sel.value = ljPais;
     sel.addEventListener("change", () => { if(!MARKETS.includes(sel.value)) return; ljPais = sel.value; try { localStorage.setItem(LJ_PAIS_KEY, ljPais); } catch { /* private mode */ } carregarRanking(); }); }
+  /* "Hide testing stores": on unless the member turned it off. It only repaints what is already loaded. */
+  { const f = $("#ljTesting"); f.checked = ljEsconder;
+    f.addEventListener("change", () => { ljEsconder = f.checked; try { localStorage.setItem(LJ_TESTING_KEY, ljEsconder ? "0" : "1"); } catch { /* private mode */ } if(ljCache.has(ljPais)) pintarRanking(ljPais, ljCache.get(ljPais)); }); }
   async function carregarRanking(){
     const cc = ljPais, box = $("#ljBox"); $("#ljPais").value = cc;
     if(!ljCache.has(cc)){
@@ -1153,23 +1176,35 @@
     pintarRanking(cc, ljCache.get(cc));
   }
   function pintarRanking(cc, rows){
-    const box = $("#ljBox"), rod = $("#ljRodape");
+    const box = $("#ljBox"), rod = $("#ljRodape"), nota = $("#ljEscondidas"), ue = !!QL && QL.eUE(cc);
+    $("#ljTesting").checked = ljEsconder;
     rows = rows.filter(r => DOM_RE.test(String(r.dominio || "")));
-    if(!rows.length){ box.innerHTML = `<div class="empty">No stores measured in ${esc(pais(cc))} yet.</div>`; rod.hidden = true; return; }
+    if(!rows.length){ box.innerHTML = `<div class="empty">No stores measured in ${esc(pais(cc))} yet.</div>`; rod.hidden = true; nota.hidden = true; return; }
+    const dia0 = rows.map(r => String(r.dia || "").slice(0, 10)).filter(Boolean).sort().at(-1);
+    rod.textContent = dia0 ? "updated " + diaMes(dia0) : ""; rod.hidden = !dia0;
+    const qual = new Map(rows.map(r => [r, qualidadeLoja(r.qualidade, { pais: cc, anuncios_meta: r.anuncios_meta, anuncios_maduros: r.anuncios_maduros, pct_novos_7d: r.pct_novos_7d, alcance_top: r.alcance_top })]));
+    const nTesting = rows.filter(r => qual.get(r) === "testing").length;
+    nota.textContent = ljEsconder && nTesting ? `${nTesting} testing ${nTesting === 1 ? "store" : "stores"} hidden` : ""; nota.hidden = !nota.textContent;
+    if(ljEsconder) rows = rows.filter(r => qual.get(r) !== "testing");
+    if(!rows.length){ box.innerHTML = `<div class="empty">Every store measured in ${esc(pais(cc))} is mostly testing new ads. Untick “Hide testing stores” to see ${nTesting === 1 ? "it" : "them"}.</div>`; return; }
     const comGoogle = rows.some(r => inteiro(r.anuncios_google) != null);
-    box.innerHTML = `<table class="ljt"><thead><tr><th class="n">#</th><th>Store</th><th class="n">Active ads</th><th class="n">7 days</th><th>Niche</th><th>Top collection</th>${comGoogle ? '<th class="n">Google ads</th>' : ""}<th><span class="sr-only">Ads library</span></th></tr></thead><tbody>${rows.map((r, i) => {
+    box.innerHTML = `<table class="ljt"><thead><tr><th class="n">#</th><th>Store</th><th class="n q lj-ord" aria-sort="descending" title="Active Meta ads that started 14 or more days ago. The ranking goes by this number.">Proven ads (14d+)</th><th class="n" title="Active Meta ads on the last check and, below, the change against the check of about 7 days before">Active ads</th><th class="n q" title="Share of the active ads that started in the last 7 days">New this week %</th><th class="n q" title="People reached in the EU by the store’s main ads. Reach is only public in the EU.">Top ads reach</th><th>Niche</th><th>Top collection</th>${comGoogle ? '<th class="n">Google ads</th>' : ""}<th><span class="sr-only">Ads library</span></th></tr></thead><tbody>${rows.map((r, i) => {
       const d = String(r.dominio), m = inteiro(r.anuncios_meta), g = inteiro(r.anuncios_google), nt = nichosTexto(r.nichos), ta = inteiro(r.top_colecao_anuncios);
+      const ma = inteiro(r.anuncios_maduros), pn = pctNovos(r.pct_novos_7d), at = alcanceTop(r.alcance_top), onde = alcanceOnde(r.alcance_top_n, r.alcance_top_pais);
+      const alcance = !ue ? '<td data-l="Top ads reach" class="n" title="Reach is only public in the EU">—</td>'
+        : at == null ? '<td data-l="Top ads reach" class="n" title="Not measured yet">—</td>'
+        : `<td data-l="Top ads reach" class="n" title="${esc(`${fmt(at)} people reached in the EU by its top ads${onde ? ` (${onde})` : ""}`)}">${compacto(at)}</td>`;
       return `<tr data-loja="${esc(d)}" tabindex="0">
         <td class="n lj-pos">${i + 1}</td>
-        <td class="lj-nome"><span class="lj-st">${logoLoja(d, r.logo_url)}<a href="/app.html?store=${encodeURIComponent(d)}" data-abrir-loja="${esc(d)}">${esc(d)}</a></span></td>
-        <td data-l="Active ads" class="n"><b>${m == null ? "—" : fmt(m)}</b></td>
-        <td data-l="7 days" class="n">${variacao(r.variacao_7d)}</td>
+        <td class="lj-nome"><span class="lj-st">${logoLoja(d, r.logo_url)}<span class="lj-nm"><a href="/app.html?store=${encodeURIComponent(d)}" data-abrir-loja="${esc(d)}">${esc(d)}</a>${qual.get(r) === "testing" ? TAG_TESTING : ""}</span></span></td>
+        <td data-l="Proven ads (14d+)" class="n"><b>${ma == null || ma < 0 ? "—" : fmt(ma)}</b></td>
+        <td data-l="Active ads" class="n">${m == null ? "—" : fmt(m)}${inteiro(r.variacao_7d) == null ? "" : ` <span class="sub">${variacao(r.variacao_7d)}</span>`}</td>
+        <td data-l="New this week %" class="n">${pn == null ? "—" : Math.round(pn) + "%"}</td>
+        ${alcance}
         <td data-l="Niche">${nt ? esc(nt) : "—"}</td>
         <td data-l="Top collection">${r.top_colecao ? `<span>${esc(nomeColecao(r.top_colecao))}</span>${ta != null ? `<span class="sub">${fmt(ta)} ${ta === 1 ? "ad" : "ads"}</span>` : ""}` : "—"}</td>
         ${comGoogle ? `<td data-l="Google ads" class="n">${g == null ? "—" : fmt(g)}</td>` : ""}
         <td class="lj-a">${botaoAds(r.meta_page_id, cc, "btn btn-sm")}</td></tr>`; }).join("")}</tbody></table>`;
-    const dia0 = rows.map(r => String(r.dia || "").slice(0, 10)).filter(Boolean).sort().at(-1);
-    rod.textContent = dia0 ? "updated " + diaMes(dia0) : ""; rod.hidden = !dia0;
   }
   /* Opening a store: the name, or anywhere on its row except the buttons (as for a collection). */
   document.addEventListener("click", e => {
@@ -1209,11 +1244,11 @@
     try {
       const PAG = 1000;
       const [l, t] = await Promise.all([
-        sb.from("lojas").select("dominio,nichos,meta_page_id,so_google,descricao,logo_url").eq("dominio", d).maybeSingle(),
+        sb.from("lojas").select("dominio,nichos,meta_page_id,so_google,descricao,logo_url,alcance_top,alcance_top_n,alcance_top_pais,alcance_em,qualidade").eq("dominio", d).maybeSingle(),
         sb.from("loja_top_colecoes").select("ordem,link_colecao,anuncios,desde,visto_em").eq("dominio", d).order("ordem")]);
       if(!l.error) loja = l.data; if(!t.error) tops = t.data || [];
       for(let de = 0; loja && de < 20 * PAG; de += PAG){
-        const { data, error } = await sb.from("loja_historico").select("dia,pais,anuncios_meta,anuncios_google").eq("dominio", d).order("dia").order("pais").range(de, de + PAG - 1);
+        const { data, error } = await sb.from("loja_historico").select("dia,pais,anuncios_meta,anuncios_google,anuncios_maduros,pct_novos_7d").eq("dominio", d).order("dia").order("pais").range(de, de + PAG - 1);
         if(error) break; hist.push(...(data || [])); if(!data || data.length < PAG) break;
       }
     } catch { loja = null; /* network, or the tables are not there yet: the "not available" notice below */ }
@@ -1257,6 +1292,33 @@
       ${painelGrafico(a.pontos, a.segunda, dica)}${g ? '<p class="cp-chart-n">Google ads (weekly check)</p>' : a.segunda.length ? '<p class="cp-chart-n"><i></i>Lighter line: Google ads (weekly check)</p>' : ""}
       <div class="cp-chart-x"><span>First check ${esc(diaMes(a.pontos[0].dia))} · ${a.pontos.length} ${a.pontos.length === 1 ? "check" : "checks"} · last check ${esc(diaMes(u.dia))}</span></div></section>`;
   }
+  /* "Is it really scaling?" (2026-12-07): for one market, the ads running for 14 days or more against the active ones,
+     the share of new ads, the reach of the store's main ads (one EU country, "N of M ads, <country>") and the label.
+     It follows the market of the chart; on "All markets" it shows the store's largest market (a percentage cannot be
+     added up across countries). The numbers come from the latest day the age of the ads was measured there. */
+  function mercadoPrincipal(hist){
+    let dia = "", melhor = null;
+    for(const h of hist){ const m = inteiro(h.anuncios_meta), k = String(h.dia).slice(0, 10); if(m == null) continue; if(k > dia){ dia = k; melhor = null; } if(k === dia && (!melhor || m > melhor.m)) melhor = { cc: h.pais, m }; }
+    return melhor && MARKETS.includes(melhor.cc) ? melhor.cc : "";
+  }
+  function escalaLoja(){
+    const { loja, hist } = lojaDados, cc = lojaMercado || mercadoPrincipal(hist), linhas = cc ? hist.filter(h => h.pais === cc) : [];
+    const idade = linhas.filter(h => inteiro(h.anuncios_maduros) != null || pctNovos(h.pct_novos_7d) != null).at(-1) || null;
+    const ult = idade || linhas.filter(h => inteiro(h.anuncios_meta) != null).at(-1) || null;
+    const ma = idade ? inteiro(idade.anuncios_maduros) : null, pn = idade ? pctNovos(idade.pct_novos_7d) : null, ativos = ult ? inteiro(ult.anuncios_meta) : null;
+    const at = alcanceTop(loja.alcance_top), onde = alcanceOnde(loja.alcance_top_n, loja.alcance_top_pais);
+    const q = qualidadeLoja(loja.qualidade, { pais: cc, anuncios_meta: ativos, anuncios_maduros: ma, pct_novos_7d: pn, alcance_top: at });
+    const sub = [cc ? esc(pais(cc)) + (lojaMercado ? "" : ", its largest market") : "", idade ? "checked " + esc(diaMes(idade.dia)) : ""].filter(Boolean).join(" · ");
+    const cel = (nome, v, extra, dica) => `<div${dica ? ` title="${esc(dica)}"` : ""}><dt>${nome}</dt><dd>${v}${extra ? `<small>${esc(extra)}</small>` : ""}</dd></div>`;
+    return `<section class="cp-card cp-sec lj-esc" id="ljEscala">
+      <div class="lj-esc-top"><h2 class="cp-lbl">Is it really scaling?</h2>${q === "testing" ? TAG_TESTING : q === "proven" ? TAG_PROVEN : ""}</div>
+      ${sub ? `<p class="lj-esc-onde">${sub}</p>` : ""}
+      <dl class="nums lj-esc-n">
+        ${cel("Proven ads (14d+)", ma == null || ma < 0 ? "—" : fmt(ma), ma == null || ativos == null ? "" : `of ${fmt(ativos)} active ${ativos === 1 ? "ad" : "ads"}`, "Active Meta ads that started 14 or more days ago")}
+        ${cel("New this week", pn == null ? "—" : Math.round(pn) + "%", pn == null ? "" : "of the active ads", "Share of the active ads that started in the last 7 days")}
+        ${cel("Top ads reach", at == null ? "—" : compacto(at), at == null ? "" : onde, at == null ? "Reach is only public in the EU" : `${fmt(at)} people reached in the EU by its top ads${loja.alcance_em ? " · checked " + diaMes(loja.alcance_em) : ""}`)}
+      </dl>${ma == null && pn == null && at == null ? '<p class="lj-esc-vazio">Not measured yet.</p>' : ""}</section>`;
+  }
   function pintarLoja(){
     if(!lojaAtual || !lojaDados) return;
     const { loja, tops } = lojaDados, d = lojaAtual, nt = nichosTexto(loja.nichos), desc = String(loja.descricao || "").trim();
@@ -1269,16 +1331,18 @@
         <div class="cp-id lj-id">${logoLoja(d, loja.logo_url, true)}<div class="min-w-0"><h1>${esc(d)}</h1>${nt ? `<p class="cp-meta"><span>${esc(nt)}</span></p>` : ""}${desc ? `<p class="lj-desc">${esc(desc)}</p>` : ""}</div></div>
         <div class="cp-acts" id="ljAds">${botaoAds(loja.meta_page_id, lojaMercado, "btn")}</div>
       </header>
+      ${escalaLoja()}
       <div class="lj-cols">${graficoLoja()}
         <section class="cp-card cp-sec" id="ljTops"><h2 class="cp-lbl">Top collections</h2>${lista ? `<ol class="lj-tops">${lista}</ol>` : '<p class="text-[13.5px] text-ink-2">No collections measured for this store yet.</p>'}</section>
       </div></div>`;
     ligarGrafico($("#ljGraf"));
   }
-  /* Another market: only the chart and the "See their ads" link change. */
+  /* Another market: only the chart, "Is it really scaling?" and the "See their ads" link change. */
   document.addEventListener("change", e => {
     if(e.target.id !== "ljMercado" || !lojaDados) return;
     lojaMercado = MARKETS.includes(e.target.value) ? e.target.value : "";
     $("#ljGraf").outerHTML = graficoLoja(); ligarGrafico($("#ljGraf"));
+    $("#ljEscala").outerHTML = escalaLoja();
     $("#ljAds").innerHTML = botaoAds(lojaDados.loja.meta_page_id, lojaMercado, "btn");
     $("#ljMercado").focus();
   });
