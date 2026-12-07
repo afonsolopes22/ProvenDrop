@@ -7,6 +7,10 @@ project_id = "provendrop"
 [functions.stripe-webhook]
 verify_jwt = false
 
+# Ensaio em modo de teste do Stripe (segredos TESTE_STRIPE_…): só se publica para um ensaio e apaga-se a seguir.
+[functions.stripe-webhook-teste]
+verify_jwt = false
+
 [functions.email-diario]
 verify_jwt = false
 
@@ -28,4 +32,19 @@ verify_jwt = false
 # Chamada pelo browser (bem-vindo-click.html) sem sessão: devolve só a loja indicada no checkout Click
 # (para a mensagem de WhatsApp), a partir do ?session_id=, validado no Stripe; nunca e-mail, nome ou telefone.
 [functions.loja-click]
+verify_jwt = false
+
+[functions.colecao-foto]
+verify_jwt = false
+
+# Chamada pelo browser (index.html) sem sessão: grava o e-mail (guardar_lead) e envia a amostra grátis, uma vez por e-mail.
+[functions.pedir-amostra]
+verify_jwt = false
+
+# Chamada pelo pg_cron (0023) com x-cron-secret: os e-mails dos dias 2, 4 e 7 para quem pediu a amostra.
+[functions.sequencia-leads]
+verify_jwt = false
+
+# Chamada pela rotina (publicar_plataforma.py --lojas) com a service role key, verificada dentro da função.
+[functions.loja-logo]
 verify_jwt = false

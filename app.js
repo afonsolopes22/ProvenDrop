@@ -24,15 +24,20 @@
   const LINK_RETURN = url(C.STRIPE_LINK_RETURN);
   /* Optional public contact in the footer (CONTACT_EMAIL in config.js; empty = not shown). */
   { const mail = String(C.CONTACT_EMAIL||"").trim(), fc = $("#footContact");
-    if(fc && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)){ fc.innerHTML = `<a class="font-semibold hover:text-ink" href="mailto:${esc(mail)}">${esc(mail)}</a>`; fc.hidden = false; } }
+    if(fc && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)){ fc.innerHTML = `<a class="font-medium hover:text-ink" href="mailto:${esc(mail)}">${esc(mail)}</a>`; fc.hidden = false; } }
   const SIGNED_URL_SECONDS = 120;   /* S7: kit download links are valid for 2 minutes */
-  const TOLERANCIA_DIAS = 7;        /* M1: days of access after the first failed payment */
   const fmt = n => n == null || n === "" ? "—" : Math.round(Number(n)).toLocaleString("en-GB");
   const score = n => n == null || n === "" ? "—" : (Math.round(Number(n)*10)/10).toFixed(1);
   const parse = v => { if(!v) return null; const d = new Date(String(v).length === 10 ? v+"T12:00:00" : v); return isNaN(d) ? null : d; };
   const dia = v => { const d = parse(v); return d ? d.toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"}) : ""; };
   const diaCurto = v => { const d = parse(v); return d ? d.toLocaleDateString("en-GB",{day:"2-digit",month:"2-digit",year:"numeric"}) : ""; };
-  const aprovada = r => /aprov/i.test(r.estado||"") || /🟢/.test(r.veredito||"");
+  /* Status of a collection (the same rule as the daily e-mail, email-diario/estado.ts). Since 2026-11-17 "nova"
+     (confirmation tomorrow) comes first, even with a 🟢 verdict: it is never "Approved"; it shows
+     "New · confirmation tomorrow" in amber, like the WhatsApp message. */
+  const situacao = r => /^\s*nova\s*$/i.test(r.estado||"") ? "nova" : (/aprov/i.test(r.estado||"") || /🟢/.test(r.veredito||"")) ? "aprovada" : "observar";
+  const aprovada = r => situacao(r) === "aprovada";
+  const NOVA = "New · confirmation tomorrow";
+  const rotulo = (r, observar) => situacao(r) === "aprovada" ? "Approved" : situacao(r) === "nova" ? NOVA : observar;
   /* Ads per platform (0005). Meta ads = anuncios_meta, or anuncios_ativos − anuncios_google when only the total is known
      (rows published before 2026-11-02 only have anuncios_ativos, which were Meta). Google ads = anuncios_google. */
   const googleAds = r => r.anuncios_google != null ? r.anuncios_google : 0;
@@ -79,37 +84,42 @@
     const d = []; if(Number(metaAds(r)) > 0) d.push("meta"); if(Number(googleAds(r)) > 0) d.push("google");
     return d.length ? d : ["meta"];
   };
-  const ICON = {
-    meta: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 12c-1.8-3.6-3.3-5.5-5.5-5.5S3 9.5 3 12s1.3 5.5 3.5 5.5S10.2 15.6 12 12s3.3-5.5 5.5-5.5S21 9.5 21 12s-1.3 5.5-3.5 5.5S13.8 15.6 12 12z"/></svg>',
-    google: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M20.5 12H12"/><path d="M20.5 12a8.5 8.5 0 1 1-2.6-6.1"/></svg>',
-  };
-  const chips = (r, cls) => `<ul class="plats flex flex-wrap gap-1${cls ? " " + cls : ""}" aria-label="Advertising platforms">${plats(r).map(p => `<li class="plat ${p}">${ICON[p]}${p === "meta" ? "Meta" : "Google"}</li>`).join("")}</ul>`;
-  /* A kit comes from the private bucket (zip_path, signed URL) or, for rows that only carry an external link
-     (zip_url, e.g. the lists of 1 November 2026), from that link in a new tab (asked 2026-11-08; S7 accepted
-     the trade-off). "Kit being prepared" only when there is neither. */
-  const kitExterno = r => url(r.zip_url);
-  const temKit = r => !!r.zip_path || !!kitExterno(r);
-  /* The external link is a real <a> styled as the button (.dt a would recolour and underline it: overridden). */
-  const botaoKit = (r, texto) => r.zip_path
-    ? `<button class="btn btn-go btn-sm whitespace-normal text-left" type="button" data-zip="${esc(r.zip_path)}">${texto}</button>`
-    : kitExterno(r) ? `<a class="btn btn-go btn-sm whitespace-normal text-left !text-white !no-underline" href="${esc(kitExterno(r))}" target="_blank" rel="noopener noreferrer" title="Opens the kit link in a new tab">${texto}</a>` : "";
+  const platTexto = r => plats(r).map(p => p === "meta" ? "Meta" : "Google").join(" + ");
+  /* A kit comes only from the private bucket (zip_path, signed URL valid for two minutes). Since 2026-12-06 the member
+     area no longer asks for zip_url (the external link, which never expires and kept working after a subscription
+     ended): feed_dia and verdes are read with the explicit column lists below, never "*". A row without zip_path
+     shows "Kit being prepared" (cards) or no kit button (lists). A new column of feed_dia or verdes that the page
+     needs has to be added here. */
+  const temKit = r => !!r.zip_path;
+  const COLS_FEED = "dia,ordem,nicho,colecao,loja,link_colecao,score,veredito,mercado_destaque,mercados_verdes,paises_ads,estado,alcance_eu,anuncios_ativos,dias_ativo,trends_validados,keyword_en,keyword_it,zip_path,nota,atualizado_em,data_inicio,anuncios_meta,anuncios_google,plataformas,anunciante_google,kit_pronto,retirada,retirada_motivo,id_curto,trends_total,imagem_url,porque_funciona,scores_mercado,preco_min,preco_max,moeda,meta_page_id,data_analise,data_confirmacao,procura_mercado";
+  const COLS_VERDES = "loja,colecao,nicho,link_colecao,score,veredito,mercado_destaque,mercados_verdes,paises_ads,trends_validados,alcance_eu,anuncios_ativos,dias_ativo,data_aprovacao,ainda_a_anunciar,anuncios_ultima_verificacao,ultima_verificacao,zip_path,nota,atualizado_em,data_inicio,anuncios_google,plataformas,trends_total";
   /* Days advertising: counted up to today when data_inicio exists; otherwise the value measured at analysis. */
-  const diasAgora = r => { const d = parse(r.data_inicio); if(!d) return null; const n = Math.floor((Date.now() - d.getTime()) / 864e5); return n >= 0 ? n : null; };
+  /* Whole calendar days between two days (YYYY-MM-DD). */
+  const diasEntre = (a, b) => Math.round((Date.parse(b + "T12:00:00Z") - Date.parse(a + "T12:00:00Z")) / 864e5);
+  /* Days since the oldest active ad started, in calendar days of Lisbon: the same count as "running N days" of the
+     winning ads, at any hour (before, it was one day lower until midday). */
+  const diasAgora = r => { const d = String(r.data_inicio || "").slice(0, 10); if(!/^\d{4}-\d{2}-\d{2}$/.test(d) || !parse(d)) return null; const n = diasEntre(d, hojeLisboa()); return n >= 0 ? n : null; };
   const dias = r => { const n = diasAgora(r); return n != null ? fmt(n) : `${fmt(r.dias_ativo)}<small class="at">at analysis</small>`; };
 
-  /* Mirror of public.tem_acesso() (0009): not blocked, active or overdue for less than 7 days, and either a direct
-     subscription or a Click one that Click has confirmed (estado_click = 'validado'; 'pendente'/'recusado' wait outside). */
-  const diasAtraso = s => s?.em_atraso_desde ? Math.floor((Date.now() - new Date(s.em_atraso_desde).getTime()) / 864e5) : null;
+  /* Mirror of public.tem_acesso() (0029): not blocked, active or in trial, and either a direct subscription or a Click
+     one that Click has confirmed (estado_click = 'validado'; 'pendente'/'recusado' wait outside). Since 2026-12-04 an
+     overdue payment ("em_atraso") has no access: the member sees only the payment screen for 3 days, then it ends. */
   const ehClick = s => s?.origem === "click";
-  const temAcesso = s => !!s && !s.bloqueado_em && (s.origem === "direto" || (ehClick(s) && s.estado_click === "validado")) && (s.estado === "ativo" || s.estado === "teste" || (s.estado === "em_atraso" && diasAtraso(s) != null && diasAtraso(s) < TOLERANCIA_DIAS));
+  const temAcesso = s => !!s && !s.bloqueado_em && (s.origem === "direto" || (ehClick(s) && s.estado_click === "validado")) && (s.estado === "ativo" || s.estado === "teste");
 
-  const views = ["vConfig","vLogin","vSemAcesso","vApp"];
+  const views = ["vConfig","vLogin","vPreview","vSemAcesso","vApp"];
   function show(id){ views.forEach(v => { $("#"+v).hidden = v !== id; }); const app = id === "vApp"; $("#tabs").hidden = !app; }
   function msg(el, texto, tipo){ el.textContent = texto; el.className = "msg" + (tipo ? " "+tipo : ""); el.hidden = !texto; }
 
   const SB_URL = String(C.SUPABASE_URL||"").trim(), SB_KEY = String(C.SUPABASE_ANON_KEY||"").trim();
   if(!/^https:\/\//.test(SB_URL) || !SB_KEY || !window.supabase){ show("vConfig"); return; }
   /* S12: PKCE instead of implicit (no tokens in the URL fragment). */
+  /* The sign-in e-mail link is "{{ .RedirectTo }}?token_hash=…&type=magiclink" (EMAIL.md §5). When the redirect already
+     carries a query (app.html?tab=trending, ?c=<id>, ?store=<domain>) the link arrives with a second "?":
+     app.html?tab=trending?token_hash=…&type=magiclink. Read every "?" after the first as "&" before anything else
+     reads the address, so both the tab and the token survive (2026-12-06: /trending and /stores fell on Today). */
+  { const s = location.search, i = s.indexOf("?", 1);
+    if(i > 0) history.replaceState(history.state, "", location.pathname + s.slice(0, i) + "&" + s.slice(i + 1).replace(/\?/g, "&") + location.hash); }
   const sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { flowType: "pkce", detectSessionInUrl: true } });
 
   let user = null, sub = null, feedRows = [], feedTodos = [], verdes = null, retiradas = new Set();
@@ -129,12 +139,35 @@
     else { try { const s = sessionStorage.getItem(C_KEY); if(C_RE.test(s || "")) cPedido = s; } catch { /* private mode */ } }
     if(q.has("c")){ q.delete("c"); const qs = q.toString(); history.replaceState(null, "", location.pathname + (qs ? "?" + qs : "") + location.hash); } }
   const esquecerC = () => { cPedido = null; try { sessionStorage.removeItem(C_KEY); } catch { /* private mode */ } };
+  /* A shared store page, app.html?store=<domain> (Stores, 2026-12-05): same handling as ?c=<id>. */
+  const DOM_RE = /^[a-z0-9.-]+\.[a-z0-9-]+$/, LOJA_KEY = "pd_store";
+  let lojaPedida = null;
+  { const q = new URLSearchParams(location.search), d = String(q.get("store") || "").trim().toLowerCase();
+    if(DOM_RE.test(d)){ lojaPedida = d; try { sessionStorage.setItem(LOJA_KEY, d); } catch { /* private mode */ } }
+    else { try { const v = sessionStorage.getItem(LOJA_KEY); if(DOM_RE.test(v || "")) lojaPedida = v; } catch { /* private mode */ } }
+    if(q.has("store")){ q.delete("store"); const qs = q.toString(); history.replaceState(null, "", location.pathname + (qs ? "?" + qs : "") + location.hash); } }
+  const esquecerLoja = () => { lojaPedida = null; try { sessionStorage.removeItem(LOJA_KEY); } catch { /* private mode */ } };
+
+  /* ── addresses per tab (2026-11-28) ─────────────────────────────── */
+  /* Each tab has its own address, named like the menu: provendrop.com/today, /library, /stores, /trending, /preferences, /subscription.
+     GitHub Pages has no rewrites, so opening one of these directly lands on 404.html, which sends it here as
+     app.html?tab=<name>; the tab is read once, kept for after sign-in, and the address is set back with
+     history.pushState/replaceState in go(). The page itself is still app.html (sign-in links keep using it). */
+  const ROTAS = { hoje: "/today", arquivo: "/library", lojas: "/stores", trending: "/trending", prefs: "/preferences", conta: "/subscription" };
+  const TAB_DA_ROTA = Object.fromEntries(Object.entries(ROTAS).map(([t, r]) => [r.slice(1), t]));
+  const tabDoCaminho = p => TAB_DA_ROTA[String(p || "").replace(/^\/+|\/+$/g, "").toLowerCase()] || null;
+  let tabPedida = tabDoCaminho(location.pathname), tabAtual = null;
+  { const q = new URLSearchParams(location.search), t = tabDoCaminho(q.get("tab"));
+    if(t) tabPedida = t;
+    if(q.has("tab")){ q.delete("tab"); const qs = q.toString(); history.replaceState(null, "", location.pathname + (qs ? "?" + qs : "") + location.hash); } }
+  /* Reload without going through 404.html: back to app.html on the same tab. */
+  const recarregar = () => location.replace("/app.html" + (tabAtual && tabAtual !== "hoje" ? "?tab=" + ROTAS[tabAtual].slice(1) : ""));
 
   /* ── session ────────────────────────────────────────────────────── */
   /* Sign-in links from our e-mails carry ?token_hash=…&type=magiclink: they are only
      consumed here, by verifyOtp, so an e-mail scanner that opens the URL does not burn them. */
   const LINK_GASTO = "This sign-in link has expired or was already used. Enter your e-mail to get a new one.";
-  function linkGasto(){ show("vLogin"); msg($("#msgLogin"), LINK_GASTO, "erro"); $("#email").focus(); }
+  function linkGasto(){ show("vLogin"); $("#formLogin").hidden = false; $("#loginEnviado").hidden = true; msg($("#msgLogin"), LINK_GASTO, "erro"); $("#email").focus(); }
   async function entrarPorTokenHash(){
     const q = new URLSearchParams(location.search), h = new URLSearchParams(location.hash.replace(/^#/, ""));
     /* A link already used or expired (Supabase redirects with ?error=access_denied&error_code=otp_expired, in the
@@ -148,19 +181,61 @@
     return !error;
   }
 
+  /* Sign-in (interface of 2026-12-01; the magic link itself is asked for exactly as before). pedirLink() answers
+     "ok" (neutral: the same whether or not the e-mail has an account, S11), "limite" (too many requests) or "erro". */
+  async function pedirLink(email){
+    /* A pending /c/<id> rides along in the redirect so the magic link comes back to that collection. */
+    const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + "/app.html" + (cPedido ? "?c=" + cPedido : lojaPedida ? "?store=" + encodeURIComponent(lojaPedida) : (tabPedida && tabPedida !== "hoje" ? "?tab=" + ROTAS[tabPedida].slice(1) : "")), shouldCreateUser: false } });
+    if(!error || /signup|not allowed|not found|user/i.test(error.message)) return "ok";
+    return error.status === 429 || /rate limit|too many|security purposes/i.test(error.message) ? "limite" : "erro";
+  }
+  const ERRO_LINK = { limite: "Too many requests. Wait a minute and try again.", erro: "The link could not be sent right now. Please try again in a minute." };
+  const erroLogin = t => { msg($("#msgLogin"), t, "erro"); if(t) $("#email").setAttribute("aria-invalid", "true"); else $("#email").removeAttribute("aria-invalid"); };
+  $("#email").addEventListener("input", () => { if(!$("#msgLogin").hidden) erroLogin(""); });
+  /* "Resend link" is available again 30 seconds after each request. */
+  const ESPERA_REENVIO = 30;
+  let emailPedido = "", reenvioTimer = null;
+  function esperarReenvio(){
+    const b = $("#btnReenviar"); let s = ESPERA_REENVIO;
+    clearInterval(reenvioTimer); b.disabled = true; b.textContent = `Resend link in ${s} s`;
+    reenvioTimer = setInterval(() => { s -= 1; if(s <= 0){ clearInterval(reenvioTimer); b.disabled = false; b.textContent = "Resend link"; } else b.textContent = `Resend link in ${s} s`; }, 1000);
+  }
+  function loginEnviado(on){
+    $("#formLogin").hidden = on; $("#loginEnviado").hidden = !on;
+    if(on){ $("#loginEmail").textContent = emailPedido; msg($("#msgReenviar"), ""); esperarReenvio(); $("#loginEnviadoT").focus(); }
+    else { clearInterval(reenvioTimer); $("#email").focus(); }
+  }
   $("#formLogin").addEventListener("submit", async e => {
     e.preventDefault();
-    const email = $("#email").value.trim().toLowerCase(), m = $("#msgLogin"), b = $("#btnLogin");
-    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return msg(m, "Enter a valid e-mail address.", "erro");
-    b.disabled = true; msg(m, "Sending…");
-    /* A pending /c/<id> rides along in the redirect so the magic link comes back to that collection. */
-    const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname + (cPedido ? "?c=" + cPedido : ""), shouldCreateUser: false } });
-    b.disabled = false;
-    /* S11: neutral answer, whether or not the e-mail has an account. */
-    if(error && !/signup|not allowed|not found|user/i.test(error.message)) return msg(m, "The link could not be sent right now. Please try again in a minute.", "erro");
-    msg(m, "If this e-mail has a ProvenDrop subscription, a sign-in link is on its way. Open it on this device. Check the spam folder too.");
+    const email = $("#email").value.trim().toLowerCase(), b = $("#btnLogin");
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ erroLogin("Enter a valid e-mail address."); $("#email").focus(); return; }
+    erroLogin(""); b.disabled = true; b.textContent = "Sending…";
+    const r = await pedirLink(email);
+    b.disabled = false; b.textContent = "Send sign-in link";
+    if(r !== "ok") return erroLogin(ERRO_LINK[r]);
+    emailPedido = email; loginEnviado(true);
   });
-  $("#btnSair").addEventListener("click", async () => { await sb.auth.signOut(); location.hash = ""; location.reload(); });
+  $("#btnReenviar").addEventListener("click", async () => {
+    const b = $("#btnReenviar"); if(!emailPedido) return;
+    b.disabled = true; b.textContent = "Sending…"; msg($("#msgReenviar"), "");
+    const r = await pedirLink(emailPedido);
+    if(r !== "ok"){ msg($("#msgReenviar"), ERRO_LINK[r], "erro"); }
+    esperarReenvio();
+  });
+  $("#loginOutro").addEventListener("click", () => loginEnviado(false));
+  $("#btnSair").addEventListener("click", async () => { await sb.auth.signOut(); location.replace("/app.html"); });
+
+  /* Theme (tema.js; subscritores.tema, migration 0031). The buttons in the header and the first paint are tema.js; here
+     the choice follows the member: after sign-in the account's value wins over this browser's, and a new choice is
+     saved in the account. Read on its own, never with the member's row: without the column (before the migration)
+     or on a network error the member area opens as always and the choice just stays in this browser. */
+  const TEMA = window.pdTema;
+  let temaEscolhido = false;
+  async function lerTema(){
+    if(!TEMA || !user) return;
+    try { const { data, error } = await sb.from("subscritores").select("tema").eq("user_id", user.id).maybeSingle(); if(!error && data?.tema && !temaEscolhido) TEMA.set(data.tema); } catch { /* keeps this browser's choice */ }
+  }
+  if(TEMA) TEMA.onPick(v => { temaEscolhido = true; if(user) sb.from("subscritores").update({ tema: v }).eq("user_id", user.id).then(() => {}, () => {}); });
 
   /* Both paths may fire for the same session (INITIAL_SESSION and getSession); the area is entered once per user
      (2026-11-09: a second entrar() re-rendered the tables and lost the /c/<id> highlight). */
@@ -168,15 +243,25 @@
   sb.auth.onAuthStateChange((_ev, session) => { if(session?.user?.id !== user?.id) entrar(session); });
   entrarPorTokenHash().then(ok => { if(!ok) sb.auth.getSession().then(({ data }) => { if(!mesmoUser(data.session)) entrar(data.session); }); });
 
-  const CAMPOS = "email,origem,estado,estado_click,nichos,paises,guia_visto,criado_em,em_atraso_desde,acesso_fim,bloqueado_em,boas_vindas_em,teste_fim,cartao_ultimos4";
+  const CAMPOS_BASE = "email,origem,estado,estado_click,nichos,paises,guia_visto,criado_em,em_atraso_desde,acesso_fim,bloqueado_em,boas_vindas_em,teste_fim";
+  /* periodo_fim (migration 0025): end of the paid period = day of the next payment. Without the column the page works as before.
+     cartao_ultimos4: trial without a card (the strip asks for one). */
+  const CAMPOS = CAMPOS_BASE + ",periodo_fim,cartao_ultimos4";
+  /* prazo_pagamento (migration 0029): the deadline to fix an overdue payment. Without the column the page works as before. */
+  const CAMPOS_PRAZO = CAMPOS + ",prazo_pagamento";
   async function entrar(session){
     user = session?.user || null;
-    if(!user){ sub = null; $("#who").hidden = true; show("vLogin"); return; }
+    if(!user){ sub = null; $("#who").hidden = true; if(cPedido && !previewFechada) return mostrarPreview(cPedido); show("vLogin"); return; }
     $("#whoEmail").textContent = user.email || ""; $("#who").hidden = false;
-    const { data, error } = await sb.from("subscritores").select(CAMPOS).eq("user_id", user.id).maybeSingle();
+    lerTema();
+    let { data, error } = await sb.from("subscritores").select(CAMPOS_PRAZO).eq("user_id", user.id).maybeSingle();
+    if(error && /prazo_pagamento/.test(String(error.message || ""))) ({ data, error } = await sb.from("subscritores").select(CAMPOS).eq("user_id", user.id).maybeSingle());
+    if(error && /periodo_fim/.test(String(error.message || ""))) ({ data, error } = await sb.from("subscritores").select(CAMPOS_BASE).eq("user_id", user.id).maybeSingle());
     sub = error ? null : data;
     if(!temAcesso(sub)) return semAcesso();
     show("vApp");
+    go(tabPedida || "hoje", "replace"); tabPedida = null;
+    if(lojaPedida && !cPedido){ const d = lojaPedida; esquecerLoja(); abrirLoja(d, "replace"); } else esquecerLoja();
     window.pdIdentify(user.id, { origem: sub?.origem || "" }); window.pdTrack("area_membros_entrada", { via_link_c: !!cPedido });
     renderPlano(); renderConta(); renderPrefsForm(); renderBarras(); renderAvisos(); renderCaixaClick(); renderTeste(); iniciarContagem(); voltaDoStripe();
     /* Someone arriving from a /c/<id> link came for that collection: the guide waits for a normal visit. */
@@ -187,7 +272,9 @@
 
   function semAcesso(){
     const t = $("#semTitulo"), p = $("#semTexto"), g = $("#semPortal"), r = $("#semRegresso"), s = $("#semSubscrever"), pl = $("#semPlataforma");
-    r.hidden = true; s.hidden = false; pl.hidden = true; $("#semPlanoClick").hidden = true; $("#semMsg").hidden = true;
+    const pg = $("#semPagar"), pz = $("#semPrazo"), ck = $("#semClick"), aj = $("#semAjuda");
+    r.hidden = true; s.hidden = false; pl.hidden = true; pl.textContent = "See the ProvenDrop Platform plan"; pl.href = "./#join";
+    pg.hidden = true; pg.disabled = false; pz.hidden = true; ck.hidden = true; aj.hidden = true; msg($("#semMsg"), ""); $("#semPlanoClick").hidden = true;
     let portal = !!PORTAL && !!sub;
     if(!sub){ t.textContent = "No active subscription"; p.textContent = "This e-mail has an account but is not linked to an active ProvenDrop subscription. If you have just paid, wait a minute and reload the page."; }
     else if(sub.bloqueado_em){ t.textContent = "Access suspended"; p.textContent = "Your access was suspended because of a payment dispute. Reply to any ProvenDrop e-mail and we sort it out with you."; s.hidden = true; }
@@ -195,23 +282,43 @@
     else if(ehClick(sub) && sub.estado_click === "recusado"){ t.textContent = "Your Click plan was not confirmed"; p.textContent = "Click could not confirm you as a client, so your payment was refunded in full and the subscription cancelled. You can still join ProvenDrop directly."; s.hidden = true; pl.hidden = false; portal = false; }
     else if(ehClick(sub) && sub.estado_click === "pendente" && (sub.estado === "ativo" || sub.estado === "em_atraso")){ t.textContent = "Your Click access is being confirmed"; p.textContent = "Usually the same day. You'll get an e-mail as soon as Click confirms you're a client."; s.hidden = true; }
     else if(sub.estado === "incompleto"){ t.textContent = "Payment not completed"; p.textContent = "Your payment was started but not completed (for example, the bank confirmation was not finished). Nothing was charged yet. Subscribe again to complete it."; }
-    else if(sub.estado === "em_atraso"){ t.textContent = "Payment overdue"; p.textContent = "The last payment failed and the " + TOLERANCIA_DIAS + "-day grace period is over. Update your card in “Manage subscription” and your access comes back as soon as the payment goes through."; }
+    /* Payment overdue (0029): only this screen for 3 days. Days left are rounded up; on the last day it says "within 1 day". */
+    else if(sub.estado === "em_atraso"){
+      const fim = parse(sub.prazo_pagamento), n = fim ? Math.max(1, Math.ceil((fim.getTime() - Date.now()) / 864e5)) : null;
+      t.textContent = "Your payment didn't go through";
+      p.textContent = n ? "Update your payment method within " + n + (n === 1 ? " day" : " days") + " to keep your access to ProvenDrop." : "Update your payment method to keep your access to ProvenDrop.";
+      if(fim){ pz.textContent = "Access ends on " + fim.toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "Europe/Lisbon" }) + "."; pz.hidden = false; }
+      ck.hidden = !ehClick(sub); pg.hidden = false; aj.hidden = false; s.hidden = true; portal = false;
+    }
+    /* Ended for lack of payment (the deadline stays on the row): back through the plan the member had. */
+    else if(sub.estado === "cancelado" && sub.prazo_pagamento){
+      t.textContent = "Your subscription has ended"; p.textContent = "Your payment couldn't be completed, so your access has ended. You can come back any time.";
+      s.hidden = true; portal = false; pl.hidden = false;
+      pl.textContent = ehClick(sub) ? "See the ProvenDrop × Click plan" : "See the ProvenDrop Platform plan"; pl.href = ehClick(sub) ? "./#planClick" : "./#planPlatform";
+    }
     /* Click client (validated) with no plan running: the free trial ended without a card, or the trial was already used.
        "Start my plan" opens a Stripe Checkout WITHOUT a trial (the public Click link has the trial and asks for no card). */
     else if(ehClick(sub) && sub.estado_click === "validado" && sub.estado === "cancelado"){ t.textContent = "Start your plan"; p.textContent = `Your free trial or subscription has ended. Start your ProvenDrop × Click plan (€${PRECO_MES}/month, cancel anytime) to get the daily collections and launch kits back.`; s.hidden = true; $("#semPlanoClick").hidden = false; portal = false; }
-    else if(sub.estado === "cancelado"){ t.textContent = "Subscription cancelled"; const volta = !!(LINK_RETURN && sub.boas_vindas_em); p.textContent = volta ? "Your subscription was cancelled. You can come back whenever you want: as a former member you only pay the monthly fee, not the joining fee again." : "Your subscription was cancelled. You can subscribe again whenever you want."; if(volta){ r.href = LINK_RETURN; r.hidden = false; s.hidden = true; } }
+    else if(sub.estado === "cancelado"){ t.textContent = "Subscription ended"; const volta = !!(LINK_RETURN && sub.boas_vindas_em); p.textContent = volta ? "Your subscription has ended. Start your ProvenDrop plan again whenever you want: as a former member you only pay the monthly fee, not the joining fee again." : "Your subscription has ended. Start your ProvenDrop plan again whenever you want."; if(volta){ r.href = LINK_RETURN; r.hidden = false; s.hidden = true; } }
     else { t.textContent = "No access to the member area"; p.textContent = "This account is not linked to an active ProvenDrop subscription right now. If you have just paid, wait a minute and reload the page."; }
     g.hidden = !portal; if(PORTAL) g.href = PORTAL;
     show("vSemAcesso");
   }
+  /* "Update payment": a Stripe Customer Portal session for this member (conta-membro); if that fails, the fixed portal link. */
+  $("#semPagar").addEventListener("click", async e => {
+    const b = e.currentTarget; b.disabled = true; msg($("#semMsg"), "");
+    const r = await contaMembro({ acao: "portal" }), destino = (r.status === 200 && url(r.body.url)) || PORTAL;
+    if(destino){ location.href = destino; return; }
+    b.disabled = false;
+    msg($("#semMsg"), "We couldn't open the payment page. Reply to any ProvenDrop e-mail and we sort it out with you.", "erro");
+  });
 
   $("#semPlanoClick").addEventListener("click", async () => {
-    const b = $("#semPlanoClick"), m = $("#semMsg"); b.disabled = true; b.textContent = "Opening Stripe…"; m.hidden = true;
+    const b = $("#semPlanoClick"), m = $("#semMsg"); b.disabled = true; b.textContent = "Opening Stripe…"; msg(m, "");
     const r = await contaMembro({ acao: "assinar_click" });
     if(r.status === 200 && r.body.url){ location.href = r.body.url; return; }
     b.disabled = false; b.textContent = "Start my plan";
-    m.textContent = r.status === 409 ? "Your plan is already running. Reload the page." : "Stripe could not be opened right now. Please try again in a minute.";
-    m.hidden = false;
+    msg(m, r.status === 409 ? "Your plan is already running. Reload the page." : "Stripe could not be opened right now. Please try again in a minute.", "erro");
   });
   /* Back from that Checkout (?plano=ok): access arrives through the webhook a few seconds later. */
   (async () => {
@@ -220,14 +327,14 @@
     for(let i = 0; i < 20; i++){
       await new Promise(res => setTimeout(res, 2000));
       if(!user) continue;
-      if(!$("#vSemAcesso").hidden){ const m = $("#semMsg"); m.textContent = "Payment received. Opening your member area…"; m.hidden = false; }
+      if(!$("#vSemAcesso").hidden) msg($("#semMsg"), "Payment received. Opening your member area…");
       const { data } = await sb.from("subscritores").select(CAMPOS).eq("user_id", user.id).maybeSingle();
       if(temAcesso(data)){ if(!$("#vSemAcesso").hidden) location.reload(); return; }
     }
   })();
 
   /* Which plan this member is on (design §5): in the top of Today and in Subscription. */
-  const PLANO = { click: "Plan: ProvenDrop × Click — member area + daily list in the Click WhatsApp group", direto: "Plan: ProvenDrop Platform — member area + daily e-mail" };
+  const PLANO = { click: "Plan: ProvenDrop × Click — member area + daily e-mail + daily list in the Click WhatsApp group", direto: "Plan: ProvenDrop Platform — member area + daily e-mail" };
   const planoTexto = () => ehClick(sub) ? PLANO.click : PLANO.direto;
   function renderPlano(){ $("#plano").textContent = planoTexto(); }
 
@@ -238,22 +345,42 @@
   function renderCaixaClick(){ $("#caixaClick").hidden = !ehClick(sub) || caixaClickFechada(); }
   $("#caixaClickFechar").addEventListener("click", () => { try { localStorage.setItem(CAIXA_CLICK_KEY, "1"); } catch { /* private mode */ } $("#caixaClick").hidden = true; });
 
-  /* Banners inside the area: overdue payment (days left) and scheduled end (B4). */
+  /* Banner inside the area: scheduled end (B4). An overdue payment never gets here (0029: it has no access). */
   function renderAvisos(){
     const a = $("#aviso"); a.hidden = true; a.textContent = "";
-    if(sub.estado === "em_atraso"){ const left = Math.max(0, TOLERANCIA_DIAS - (diasAtraso(sub) ?? 0)); a.textContent = "Your last payment failed. You keep access for " + left + " more " + (left === 1 ? "day" : "days") + ". Update your card in Subscription → Manage subscription."; a.hidden = false; }
-    else if(sub.acesso_fim){ a.textContent = "Your subscription is cancelled and ends on " + dia(sub.acesso_fim) + ". You keep access until then."; a.hidden = false; }
+    if(sub.acesso_fim){ a.textContent = "Your subscription is cancelled and ends on " + dia(sub.acesso_fim) + ". You keep access until then."; a.hidden = false; }
   }
 
   /* ── tabs ───────────────────────────────────────────────────────── */
-  const paineis = { hoje:"#tHoje", arquivo:"#tArquivo", prefs:"#tPrefs", conta:"#tConta" };
-  function go(tab){
+  const paineis = { hoje:"#tHoje", arquivo:"#tArquivo", lojas:"#tLojas", trending:"#tTrending", prefs:"#tPrefs", conta:"#tConta" };
+  function go(tab, historico = "push"){
+    if(!paineis[tab]) tab = "hoje";
+    const rota = ROTAS[tab];
+    /* ?c=<id> and ?store=<domain> belong to the collection and store pages only: a tab address never keeps them. */
+    if(historico){ const q = new URLSearchParams(location.search); q.delete("c"); q.delete("store"); const destino = rota + (q.toString() ? "?" + q : "") + location.hash;
+      if(location.pathname + location.search + location.hash !== destino) history[historico === "replace" || !tabAtual ? "replaceState" : "pushState"](null, "", destino); }
+    if(colAtual) fecharPagina();
+    if(lojaAtual) fecharLoja();
+    tabAtual = tab;
     Object.entries(paineis).forEach(([k, s]) => { $(s).hidden = k !== tab; });
     document.querySelectorAll("#tabs [data-tab]").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === tab));
-    if(tab === "arquivo"){ const t = emTeste(); $("#libTeste").hidden = !t; $("#arqBox").closest(".card").hidden = t; $("#barLib").hidden = t; if(!t && !verdes) carregarArquivo(); }
+    if(tab === "lojas") carregarRanking();
+    if(tab === "trending") carregarTrending();
+    if(tab === "arquivo"){ const t = emTeste(); $("#libTeste").hidden = !t; $("#libCorpo").hidden = t; $("#barLib").hidden = t; if(!t && !verdes) carregarArquivo(); }
     scrollTo({ top: 0 });
   }
   $("#tabs").addEventListener("click", e => { const b = e.target.closest("[data-tab]"); if(b) go(b.dataset.tab); });
+  /* Back/forward between tabs: the address already changed, only the panel follows. */
+  /* Back/forward also moves between a list and a collection page (app.html?c=<id>, 2026-12-01). */
+  addEventListener("popstate", () => {
+    if($("#vApp").hidden) return;
+    if(!$("#colZoom").hidden) fecharZoom();
+    const c = String(new URLSearchParams(location.search).get("c") || "").toUpperCase();
+    if(C_RE.test(c)) return abrirPagina(c, false);
+    const lj = String(new URLSearchParams(location.search).get("store") || "").toLowerCase();
+    if(DOM_RE.test(lj)) return abrirLoja(lj, false);
+    const t = tabDoCaminho(location.pathname); if(t) go(t, false);
+  });
   document.addEventListener("click", e => { const a = e.target.closest("[data-go]"); if(a){ e.preventDefault(); go(a.dataset.go); } });
 
   /* ── today ──────────────────────────────────────────────────────── */
@@ -263,42 +390,89 @@
     feed.innerHTML = '<div class="empty">Loading…</div>';
     /* One query serves the latest list, "Earlier this week" and the Library: every sending, newest first
        (PostgREST returns at most 1000 rows, i.e. the most recent ones; enough for many months of lists). */
-    const { data, error } = await sb.from("feed_dia").select("*").order("dia", { ascending: false }).order("ordem");
+    const [{ data, error }] = await Promise.all([sb.from("feed_dia").select(COLS_FEED).order("dia", { ascending: false }).order("ordem"), lerUltimoEnvio()]);
     if(error){ feed.innerHTML = '<div class="empty">The collections could not be loaded right now.</div>'; return false; }
     feedTodos = data || [];
+    if(lojaAtual && lojaDados) pintarLoja();   // "View in ProvenDrop" needs the feed
+    renderRecebidas(); renderPrefsForm();
     retiradas = new Set(); { const vistas = new Set(); for(const r of feedTodos){ const k = chave(r); if(vistas.has(k)) continue; vistas.add(k); if(r.retirada === true) retiradas.add(k); } }
+    if(tabAtual === "trending") pintarTrDetalhe();   // "In ProvenDrop" (Trending) needs the feed and the withdrawn ones
     if(!feedTodos.length){ diaLista = ""; renderTopo([]); feed.innerHTML = '<div class="empty">No collections published yet. ' + (HORA ? "They arrive every day at " + esc(HORA) + "." : "") + '</div>'; return true; }
     const d = feedTodos[0].dia;
     feedRows = feedTodos.filter(r => r.dia === d && visivel(r));
     diaLista = d;
     renderFeed(); renderSemana(d);
     if(verdes) renderArquivo();
+    /* the trend badges arrive on their own: the cards never wait for the history */
+    carregarHistorico().then(ok => { if(ok && (historico.size || terminadas.size) && feedRows.length) renderFeed(); });
     return true;
   }
 
+  /* ── public preview of a /c/<id> collection (2026-11-28) ───────────── */
+  /* Someone who opens a /c/<id> link from the Click group without a session sees a preview of that collection
+     instead of the sign-in (PostHog: they landed on the sign-in, had no account and left). The data comes from
+     colecao_publica() (migration 0019): only safe fields, never the store, its domain, the collection link or the kit;
+     the title and the "Why it's working" sentence come back null when they name the store. feed_dia itself stays
+     closed to anonymous visitors (RLS). Without 0019 (or on any error) the page falls back to the sign-in, as before.
+     "Already a member? Sign in" keeps the id (sessionStorage + magic-link redirect), so the collection opens after it. */
+  let previewFechada = false, previewEmCurso = null;
+  function mostrarPreview(c){
+    if(previewEmCurso) return previewEmCurso;
+    previewEmCurso = (async () => {
+      let r = null;
+      try {
+        const { data, error } = await sb.rpc("colecao_publica", { p_id: c });
+        if(error) throw error;
+        r = data;
+      } catch { previewEmCurso = null; show("vLogin"); return; }
+      if(user) return;                                   // signed in meanwhile: the area takes over
+      const disponivel = !!(r && r.id_curto);
+      $("#prevTitulo").textContent = disponivel ? "A collection that is selling right now" : "This collection is no longer available";
+      $("#prevTexto").textContent = disponivel
+        ? "Members see the store, the collection link and a ready-to-launch kit for every collection in the daily list."
+        : "Collections leave the list when they stop working. Members get new ones every morning, each with the store and a ready-to-launch kit.";
+      $("#prevCartao").innerHTML = disponivel ? cartaoPublico(r) : "";
+      show("vPreview");
+      window.pdTrack("colecao_preview_vista", { id_curto: c, disponivel });
+    })();
+    return previewEmCurso;
+  }
+  /* The member card without the kit and the store button. The heading is the product type (from the "Why it's working"
+     sentence) or the niche: the exact collection title is for members only. The photo is a 32×24 thumbnail from the
+     colecao-foto Edge Function, blown up with a strong blur; the original's address never reaches the page. */
+  const FN_FOTO = SB_URL.replace(/\/+$/, "") + "/functions/v1/colecao-foto?c=";
+  function cartaoPublico(r){
+    const ok = aprovada(r), mk = String(r.mercado_destaque||"").toUpperCase(), [adsL, adsV, adsT] = kpiAds(r);
+    const t = String(r.tipo || "").trim() || nicho(r.nicho);
+    const foto = r.tem_foto && C_RE.test(String(r.id_curto || "")) ? `<span class="prev-recorte"><img class="prev-blur" src="${FN_FOTO + esc(r.id_curto)}" alt="" decoding="async" data-foto></span><span class="prev-selo">Members see the full photo</span>` : "";
+    return `<article class="cc">
+      <div class="cc-photo"><span class="cc-ph">${iconeNicho(r)}</span>${foto}</div>
+      <div class="cc-body">
+        <div class="cc-title"><h3>${esc(t)}</h3><span>${esc(nicho(r.nicho))}${mk ? ` · best in ${esc(emPais(mk))}` : ""} · ${platTexto(r)}</span></div>
+        <div class="cc-meta">${ponto(ok ? "ok" : "obs", rotulo(r, "Under observation"))}</div>
+        ${blocoPorque(r)}
+        <dl class="cc-kpis"><div${adsT ? ` title="${esc(adsT)}"` : ""}><dt>${adsL}</dt><dd>${adsV}</dd></div><div><dt>Days live</dt><dd>${kpiDias(r)}</dd></div><div><dt>Reach</dt>${kpiAlcance(r)}</div></dl>
+        <p class="cc-sub">Score <b>${score(r.score)}</b> out of 10${mk ? ` · strongest market: ${esc(pais(mk))}` : ""}</p>
+      </div>
+    </article>`;
+  }
+  $("#prevEntrar").addEventListener("click", () => { previewFechada = true; window.pdTrack("preview_sign_in_click", { id_curto: cPedido || "" }); show("vLogin"); $("#email").focus(); });
+  $("#prevAcesso").addEventListener("click", () => { window.pdTrack("preview_get_access_click", { id_curto: cPedido || "" }); });
+
   /* Attribute for /c/<id>: lets abrirColecao() find a collection in Today (card or "From your library" row) or in the Library table. */
-  const attrC = r => C_RE.test(String(r.id_curto || "")) ? ` data-c="${esc(r.id_curto)}"` : "";
+  /* data-c: the card/row opens the collection page (click or Enter); tabindex makes it reachable by keyboard. */
+  const attrC = r => C_RE.test(String(r.id_curto || "")) ? ` data-c="${esc(r.id_curto)}" tabindex="0"` : "";
   /* Opens the collection a /c/<id> link asked for (R7), once the feed is in: the newest sending with that id_curto
      that is still visible (not withdrawn). Today when it sits in the day's list or in "Earlier this week", else the
      Library ("Show all" is ticked if the niche filter would hide it). Unknown id or withdrawn only → Library with a
      notice. The id is forgotten either way. */
+  /* A /c/<id> link or a shared app.html?c=<id> address opens that collection's page (2026-12-01; before, the card was
+     only highlighted in the list). Unknown or withdrawn ids get the page's own "no longer available" notice. */
   async function abrirColecao(){
     const c = cPedido; if(!c) return; esquecerC();
     window.pdTrack("link_colecao_aberto", { id_curto: c });
-    const linha = feedTodos.find(r => String(r.id_curto || "").toUpperCase() === c && visivel(r));
-    const sel = `[data-c="${c}"]`;
-    if(!linha){ go("arquivo"); msg($("#msgArquivo"), "This collection is no longer available."); return; }
-    let tr = $("#tHoje " + sel);
-    if(tr) go("hoje");
-    else {
-      go("arquivo");
-      if(!verdes) await carregarArquivo();
-      tr = $("#arqBox " + sel);
-      if(!tr && !$("#fTodosWrap").hidden && !$("#fTodos").checked){ $("#fTodos").checked = true; renderArquivo(); tr = $("#arqBox " + sel); }
-      if(!tr) return;
-    }
-    tr.classList.add("hit");
-    requestAnimationFrame(() => tr.scrollIntoView({ block: "center", behavior: "instant" }));
+    if(!verdes && !emTeste()) await carregarArquivo();   // approval date and tracking from the Library, when there is one
+    abrirPagina(c, "replace");
   }
 
   /* Preferred niches first (the stored countries are no longer used to order or filter anything, 2026-11-08). */
@@ -332,15 +506,23 @@
 
   /* Greeting and summary of the list shown (diaLista: its day, "" while there is none). */
   let diaLista = "", filtroHoje = "todas";
+  /* "Today's list" (2026-11-17): the list sent this morning is the PREVIOUS day's list, so "today's" is the list of
+     today's sending (envios_diarios, read through ultimo_envio(), migration 0018), not the one dated today. Before
+     today's sending (or without 0018) it falls back to the old rule: the list dated today. */
+  let ultimoEnvio = null;
+  async function lerUltimoEnvio(){
+    try { const { data, error } = await sb.rpc("ultimo_envio"); ultimoEnvio = !error && data && data.dia ? data : null; } catch { ultimoEnvio = null; }
+  }
+  const listaDeHoje = () => !!diaLista && (ultimoEnvio ? ultimoEnvio.dia === hojeLisboa() && ultimoEnvio.feed_dia === diaLista : diaLista === hojeLisboa());
   function renderTopo(rows){
-    const n = rows.length, ok = rows.filter(aprovada).length, obs = n - ok, kits = rows.filter(temKit).length, deHoje = diaLista === hojeLisboa();
+    const n = rows.length, ok = rows.filter(aprovada).length, nov = rows.filter(r => situacao(r) === "nova").length, obs = n - ok - nov, kits = rows.filter(temKit).length, deHoje = listaDeHoje();
     const col = k => k + (k === 1 ? " collection" : " collections"), e = k => (k === 1 ? "is" : "are");
     $("#hojeData").textContent = diaExtenso(new Date());
     $("#hojeLista").textContent = !diaLista || deHoje ? "Today’s collections" : "Collections for " + dia(diaLista);
     if(!diaLista){ $("#hojeTitulo").textContent = saudacao() + ". No collections yet."; $("#hojeSub").textContent = HORA ? "They arrive every day at " + HORA + "." : ""; return; }
     $("#hojeTitulo").textContent = !deHoje ? saudacao() + ". Today’s list is not in yet." : n ? `${saudacao()}. ${col(n)} ${e(n)} ready.` : saudacao() + ". No collections in today’s list.";
-    const partes = []; if(ok) partes.push(`${ok} ${e(ok)} approved`); if(obs) partes.push(`${obs} ${e(obs)} under observation`);
-    const frases = []; if(partes.length) frases.push(partes.join(" and ") + ".");
+    const partes = []; if(ok) partes.push(`${ok} ${e(ok)} approved`); if(nov) partes.push(`${nov} ${e(nov)} new (confirmation tomorrow)`); if(obs) partes.push(`${obs} ${e(obs)} under observation`);
+    const frases = []; if(partes.length) frases.push((partes.length > 1 ? partes.slice(0, -1).join(", ") + " and " + partes.at(-1) : partes[0]) + ".");
     if(n) frases.push(kits === n ? (n === 1 ? "Its kit is ready to download." : "Every kit is ready to download.") : `${kits} of ${n} kits ${e(kits)} ready to download.`);
     $("#hojeSub").textContent = (deHoje ? "" : `This is the most recent one, from ${dia(diaLista)}: ${col(n)}. `) + frases.join(" ");
   }
@@ -364,9 +546,9 @@
   const EM_PAIS = { GB: "the UK", US: "the US", NL: "the Netherlands" };
   const emPais = c => EM_PAIS[c] || pais(c);
   const compacto = n => n >= 1e6 ? String(Math.round(n / 1e5) / 10) + "M" : n >= 1e4 ? Math.round(n / 1e3) + "k" : n >= 1e3 ? String(Math.round(n / 100) / 10) + "k" : String(Math.round(n));
-  /* Score ring: the collection score out of 10; green when approved, amber under observation. */
-  const anel = (r, ok) => { const tem = r.score != null && r.score !== "" && Number.isFinite(Number(r.score)), c = 2 * Math.PI * 22, v = tem ? Math.max(0, Math.min(10, Number(r.score))) : 0;
-    return `<span class="cc-ring" title="Score ${score(r.score)} out of 10"><svg viewBox="0 0 50 50" aria-hidden="true"><circle cx="25" cy="25" r="22" fill="none" stroke="#EEF4EC" stroke-width="4"/><circle cx="25" cy="25" r="22" fill="none" stroke="${ok ? "#2E8B57" : "#C98A1B"}" stroke-width="4" stroke-linecap="round" stroke-dasharray="${(c * v / 10).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 25 25)"/></svg><span class="sr-only">Score </span><b>${score(r.score)}</b></span>`; };
+  /* A state is a dot and a text (2026-12-05): green = positive, amber = waiting / under observation, grey = ended. */
+  const ponto = (cls, t, dica) => `<span class="st ${cls}"${dica ? ` title="${esc(dica)}"` : ""}><i></i>${t}</span>`;
+  const temScore = r => r.score != null && r.score !== "" && Number.isFinite(Number(r.score));
   /* The eight markets: the strongest one dark, the other green markets (mercados_verdes) light green, the rest plain.
      A strongest market outside the eight (NL/AT/CH/HU) is added as a ninth so it is never lost. */
   const mercados = (mk, verdesMk) => { const g = new Set((verdesMk || []).map(s => String(s).toUpperCase())), cols = MARKETS.concat(mk && !MARKETS.includes(mk) ? [mk] : []);
@@ -380,8 +562,7 @@
   /* "Why it's working" (feed_dia.porque_funciona, migration 0015): one sentence from the research routine, up to 140
      characters. Shown under the title, two lines at most (the full sentence is in the tooltip). No sentence: nothing. */
   const porque = r => String(r.porque_funciona ?? "").replace(/\s+/g, " ").trim();
-  const LAMPADA = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1 2V16h5.2v-.2c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></svg>';
-  const blocoPorque = (r, cls) => { const t = porque(r); return t ? `<p class="why${cls ? " " + cls : ""}" title="${esc(t)}"><span class="why-l">${LAMPADA}Why it’s working</span><span class="why-t">${esc(t)}</span></p>` : ""; };
+  const blocoPorque = (r, cls) => { const t = porque(r); return t ? `<p class="why${cls ? " " + cls : ""}" title="${esc(t)}"><span class="why-l">Why it’s working</span><span class="why-t">${esc(t)}</span></p>` : ""; };
   const SETA = '<svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5 8.5 3.5M4.5 3.5h4v4"/></svg>';
 
   function renderFeed(){
@@ -414,10 +595,9 @@
   /* "See all N": N is known once the Library has loaded (it also counts approved collections from before the platform). */
   function renderVerTodos(){ const a = $("#semanaTodos"); if(a) a.textContent = verdes ? `See all ${biblioteca().length} →` : "See all →"; }
   function linhaBib(r){
-    const ok = aprovada(r), mk = String(r.mercado_destaque||"").toUpperCase(), st = ok ? "Approved" : "Observing";
-    const kit = r.zip_path ? `<button class="lkit" type="button" data-zip="${esc(r.zip_path)}" aria-label="Download the kit of ${esc(titulo(r))}">Kit</button>`
-      : kitExterno(r) ? `<a class="lkit" href="${esc(kitExterno(r))}" target="_blank" rel="noopener noreferrer" aria-label="Download the kit of ${esc(titulo(r))}">Kit</a>` : `<span></span>`;
-    return `<div class="lrow"${attrC(r)}><span class="lthumb">${iconeNicho(r)}${imagem(r)}</span><span class="min-w-0"><b class="block truncate font-semibold">${esc(titulo(r))}</b><span class="lsub">${st}${mk ? " · " + esc(mk) : ""} · ${score(r.score)}</span></span><span class="mut hide-m">${esc(nicho(r.nicho))}</span><span class="hide-m font-mono text-[12px]"${mk ? ` title="${esc(pais(mk))}"` : ""}>${esc(mk || "—")}</span><b class="hide-m tabular-nums">${score(r.score)}</b><span class="lst hide-m ${ok ? "ok" : "obs"}">${st}</span>${kit}</div>`;
+    const ok = aprovada(r), mk = String(r.mercado_destaque||"").toUpperCase(), st = rotulo(r, "Observing");
+    const kit = r.zip_path ? `<button class="lkit" type="button" data-zip="${esc(r.zip_path)}" aria-label="Download the kit of ${esc(titulo(r))}">Kit</button>` : `<span></span>`;
+    return `<div class="lrow"${attrC(r)}><span class="lthumb">${iconeNicho(r)}${imagem(r)}</span><span class="min-w-0"><b class="block truncate">${esc(titulo(r))}</b><span class="lsub">${st}${mk ? " · " + esc(mk) : ""} · ${score(r.score)}</span></span><span class="mut hide-m">${esc(nicho(r.nicho))}</span><span class="hide-m"${mk ? ` title="${esc(pais(mk))}"` : ""}>${esc(mk || "—")}</span><b class="hide-m">${score(r.score)}</b><span class="lst hide-m ${ok ? "ok" : "obs"}">${st}</span>${kit}</div>`;
   }
 
   /* Score of the strongest market, shown next to the global score so it is clear why a collection is approved
@@ -433,21 +613,31 @@
     const x = Number(r.trends_validados), n = Number(r.trends_total);
     return Number.isFinite(n) && n > 0 ? `Demand checked in ${esc(x)} of ${esc(n)} markets` : `Demand checked in ${esc(x)} ${x === 1 ? "market" : "markets"}`;
   };
+  /* Chips shared by the Today cards and the Library rows (2026-12-01, the visual system of the collection panel):
+     the best market with its flag and score, and "N days · state". "Still active" / "No longer advertising" only
+     when the approved archive checked it (verdes); otherwise the status of the collection. */
+  const nomeCurto = c => c === "GB" ? "UK" : c === "US" ? "USA" : pais(c);
+  const chipMercado = r => { const sm = scoreMercado(r); return sm.mk ? `<span class="pd-chip" title="Best market: ${esc(pais(sm.mk))}"><span class="cp-flag">${BANDEIRA[sm.mk] || ""}</span>${esc(nomeCurto(sm.mk))}${sm.proprio ? " " + esc(sm.valor) : ""}</span>` : ""; };
+  const estadoAnuncios = r => r.ainda_a_anunciar === true ? ["live", "Still active"] : r.ainda_a_anunciar === false ? ["off", "No longer advertising"] : situacao(r) === "aprovada" ? ["live", "Approved"] : situacao(r) === "nova" ? ["obs", "Confirmation tomorrow"] : ["obs", "Under observation"];
+  const chipEstado = (r, comDias) => { const [c, t] = estadoAnuncios(r), n = r.ainda_a_anunciar === false ? r.dias_ativo : (diasAgora(r) ?? r.dias_ativo), tem = comDias && n != null && n !== "" && Number(n) > 0;
+    return `<span class="pd-chip ${c}"${r.ainda_a_anunciar === false && r.terminada_em ? ` title="Stopped advertising on ${esc(diaMes(r.terminada_em))}"` : ""}><i></i>${tem ? fmt(n) + " days · " : ""}${t}</span>`; };
+  /* A list row with what the approved archive knows about it (once the Library has loaded). */
+  const doArquivo = r => { if(r.ainda_a_anunciar !== undefined || !verdes) return r; const v = verdes.find(x => chave(x) === chave(r)); return v ? Object.assign({}, r, { ainda_a_anunciar: v.ainda_a_anunciar, ultima_verificacao: v.ultima_verificacao }) : r; };
+  /* On a card the status dot comes first; "Still active" / "No longer advertising" follows only when the approved
+     archive checked it (and the badge does not already say it). The days are in the numbers below. */
+  const adsEstado = r => { const a = doArquivo(r); return a.ainda_a_anunciar == null || parouSelo(r) ? "" : chipEstado(a, false); };
   /* One card per collection. Every collection in the list comes with its kit (approved and under observation) since
      2026-11-02. The title never carries the store name (titulo.js); the store itself is one click away ("Store"). */
   function cartao(r){
     const ok = aprovada(r), lk = ligacao(r), mk = String(r.mercado_destaque||"").toUpperCase(), [adsL, adsV, adsT] = kpiAds(r);
     const kit = r.zip_path ? `<button class="cc-btn bd" type="button" data-zip="${esc(r.zip_path)}">Download kit</button>`
-      : kitExterno(r) ? `<a class="cc-btn bd" href="${esc(kitExterno(r))}" target="_blank" rel="noopener noreferrer" title="Opens the kit link in a new tab">Download kit</a>`
       : `<span class="cc-btn off">Kit being prepared</span>`;
     return `<article class="cc"${attrC(r)}>
-      <div class="cc-photo"><span class="cc-ph">${iconeNicho(r)}</span>${imagem(r)}<span class="cc-status ${ok ? "ok" : "obs"}"><i></i>${ok ? "Approved" : "Observing"}</span>${chips(r, "cc-plats")}${anel(r, ok)}</div>
+      <div class="cc-photo"><span class="cc-ph">${iconeNicho(r)}</span>${imagem(r)}</div>
       <div class="cc-body">
-        <div class="cc-title"><h3>${esc(titulo(r))}</h3><span>${esc(nicho(r.nicho))}${mk ? ` · best in ${esc(emPais(mk))}` : ""}</span></div>
-        ${blocoPorque(r)}
-        <dl class="cc-kpis"><div${adsT ? ` title="${esc(adsT)}"` : ""}><dt>${adsL}</dt><dd>${adsV}</dd></div><div><dt>Days live</dt><dd>${kpiDias(r)}</dd></div><div><dt>Reach</dt>${kpiAlcance(r)}</div></dl>
-        ${mercados(mk, r.mercados_verdes)}
-        <p class="cc-sub">${procura(r)}</p>
+        <div class="cc-title"><h3>${esc(titulo(r))}</h3><span>${esc(nicho(r.nicho))} · ${platTexto(r)}</span></div>
+        <div class="cc-meta">${ponto(ok ? "ok" : "obs", rotulo(r, "Observing"))}${chipMercado(r)}${adsEstado(r)}</div>${blocoSelo(r, "cc-selo")}
+        <dl class="cc-kpis"><div${adsT ? ` title="${esc(adsT)}"` : ""}><dt>${adsL}</dt><dd>${adsV}</dd></div><div><dt>Days live</dt><dd>${kpiDias(r)}</dd></div>${Number(r.alcance_eu) > 0 ? `<div><dt>Reach</dt>${kpiAlcance(r)}</div>` : ""}${temScore(r) ? `<div title="Score ${score(r.score)} out of 10"><dt>Score</dt><dd>${score(r.score)}</dd></div>` : ""}</dl>
         ${ok ? "" : `<p class="cc-note">Test with a small budget, or wait for tomorrow’s re-check.</p>`}
         <div class="cc-acts">${kit}${lk ? `<a class="cc-btn bl" href="${esc(lk.href)}" target="_blank" rel="noopener" title="Opens the collection on the store, in a new tab">Store ${SETA}</a>` : ""}</div>
       </div>
@@ -483,6 +673,817 @@
     window.pdTrack(a.classList.contains("bl") ? "colecao_aberta" : "kit_descarregado", { id_curto: c });
   });
 
+  /* ── collection page, app.html?c=<id> (2026-12-01) ────────────────── */
+  /* Clicking a card in Today, a row of "From your library" or a row of the Library (anywhere except its buttons and
+     links) opens that collection's own page, with its own address (app.html?c=<id>) so members can share it and the
+     phone's back button returns to the list. Data: the rows of feed_dia for that id (the newest sending wins; the
+     first one gives the day it entered the list) and, for members whose plan is running, colecao_kit (all reference
+     photos, reduced, and the two prompts; migration 0024). Members with a session only: without one, the address
+     goes to the sign-in (or the blurred public preview of 0019), never to this page. app.html is noindex.
+     The layout is an analysis panel since the second design of 2026-12-01 (see paginaColecao below). */
+  const ADLIB = id => `https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=ALL&view_all_page_id=${encodeURIComponent(id)}&search_type=page&media_type=all`;
+  const TITULO_PAGINA = document.title;
+  let colAtual = null, colAberta = false, colFotos = [];
+  const linhasDa = id => feedTodos.filter(r => String(r.id_curto || "").toUpperCase() === id && visivel(r));
+  const fotoOk = u => { const s = String(u || "").trim(); return s.startsWith(FOTOS_BASE) && s.length > FOTOS_BASE.length && !/[\s"'<>\\]/.test(s) && !s.includes("..") ? s : ""; };
+  const preco = (v, moeda) => { try { const n = Number(v); return new Intl.NumberFormat("en-GB", { style: "currency", currency: moeda, minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 }).format(n); } catch { return `${fmt(v)} ${esc(moeda)}`; } };
+  const faixaPrecos = r => {
+    const a = Number(r.preco_min), b = Number(r.preco_max), m = String(r.moeda || "").toUpperCase();
+    if(!(a > 0) || !(b > 0) || !/^[A-Z]{3}$/.test(m)) return "";
+    return a === b ? preco(a, m) : `${preco(a, m)}–${preco(b, m)}`;
+  };
+  /* The page (style of 2026-12-05): title, one line of states (status · trend badge · niche · best market) and the
+     links that must always be in view (store collection, their ads, Download kit); one row of numbers with dividers;
+     "Why it's working" as a line of text; then the Overview in two columns: the gallery on the left (one large photo,
+     thumbnails and "+N"), and on the right "Active ads over time", the markets table and the key dates. A number, a
+     market or the chart without data is left out: nothing is shown as "Not available" and nothing is estimated. */
+  /* Small flags for the markets (simplified drawings; a market without one just shows its name). */
+  const tri = (a, b, c) => `<svg viewBox="0 0 3 2" aria-hidden="true"><rect width="1" height="2" fill="${a}"/><rect x="1" width="1" height="2" fill="${b}"/><rect x="2" width="1" height="2" fill="${c}"/></svg>`;
+  const lis = (a, b, c) => `<svg viewBox="0 0 3 3" preserveAspectRatio="none" aria-hidden="true"><rect width="3" height="1" fill="${a}"/><rect y="1" width="3" height="1" fill="${b}"/><rect y="2" width="3" height="1" fill="${c}"/></svg>`;
+  const BANDEIRA = {
+    IT: tri("#009246", "#fff", "#CE2B37"), FR: tri("#0055A4", "#fff", "#EF4135"), DE: lis("#000", "#D00", "#FFCE00"), NL: lis("#AE1C28", "#fff", "#21468B"),
+    AT: lis("#ED2939", "#fff", "#ED2939"), HU: lis("#CE2939", "#fff", "#477050"),
+    ES: '<svg viewBox="0 0 3 2" aria-hidden="true"><rect width="3" height="2" fill="#AA151B"/><rect y=".5" width="3" height="1" fill="#F1BF00"/></svg>',
+    GB: '<svg viewBox="0 0 60 40" aria-hidden="true"><rect width="60" height="40" fill="#012169"/><path d="M0 0L60 40M60 0L0 40" stroke="#fff" stroke-width="8"/><path d="M0 0L60 40M60 0L0 40" stroke="#C8102E" stroke-width="3"/><path d="M30 0v40M0 20h60" stroke="#fff" stroke-width="13"/><path d="M30 0v40M0 20h60" stroke="#C8102E" stroke-width="7"/></svg>',
+    US: '<svg viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#B22234"/><path d="M0 3h30M0 7h30M0 11h30M0 15h30M0 19h30" stroke="#fff" stroke-width="1.500"/><rect width="13" height="11" fill="#3C3B6E"/></svg>',
+    CA: '<svg viewBox="0 0 6 4" aria-hidden="true"><rect width="6" height="4" fill="#fff"/><rect width="1.500" height="4" fill="#D52B1E"/><rect x="4.500" width="1.500" height="4" fill="#D52B1E"/><path d="M3 .9l.5 1 .7-.2-.3 1 .5.3-1 .2-.1.6h-.6l-.1-.6-1-.2.5-.3-.3-1 .7.2z" fill="#D52B1E"/></svg>',
+    DK: '<svg viewBox="0 0 37 28" aria-hidden="true"><rect width="37" height="28" fill="#C8102E"/><path d="M12 0v28M0 14h37" stroke="#fff" stroke-width="4"/></svg>',
+    CH: '<svg viewBox="0 0 6 4" aria-hidden="true"><rect width="6" height="4" fill="#DA291C"/><path d="M3 1v2M2 2h2" stroke="#fff" stroke-width=".7"/></svg>',
+  };
+  /* Sign-in page, dark panel: one real collection from a past list (the one of the free sample e-mail: list of
+     12 November 2026), by product type and numbers only — no photo, store or link. The six flags are the markets
+     where its demand was validated (6 of 6). To change it, change this object and the sample e-mail together. */
+  const LOGIN_COLECAO = { tipo: "Men’s winter jackets", nicho: "Men’s fashion", score: 7.51, melhor: "ES", notaMelhor: "8.1", anuncios: 8, dias: 14, alcance: 333706, mercados: ["ES", "US", "GB", "DE", "FR", "IT"], lista: "12 November 2026" };
+  function cartaoLogin(){
+    const box = $("#lgCard"), c = LOGIN_COLECAO; if(!box) return;
+    box.innerHTML = `<div class="lg-card">
+        <div class="lg-card-top">${ponto("ok", "Approved")}<b class="lg-card-n">${c.tipo}</b><span class="lg-card-s">${c.nicho}</span></div>
+        <dl class="cc-kpis"><div><dt>Meta ads</dt><dd>${fmt(c.anuncios)}</dd></div><div><dt>Days live</dt><dd>${fmt(c.dias)}</dd></div><div><dt>Reach</dt><dd>${compacto(c.alcance)}</dd></div><div><dt>Score</dt><dd>${score(c.score)}</dd></div></dl>
+        <p class="lg-card-l">Demand validated in ${c.mercados.length} of ${c.mercados.length} markets</p>
+        <ul class="lg-flags">${c.mercados.map(m => `<li${m === c.melhor ? ' class="best"' : ""} title="${esc(pais(m))}"><span class="cp-flag">${BANDEIRA[m] || ""}</span>${esc(nomeCurto(m))}${m === c.melhor ? " " + c.notaMelhor : ""}<i aria-hidden="true">✓</i></li>`).join("")}</ul></div>
+      <p class="lg-cap">A real collection from the list of ${c.lista}. Members also see the photos, the store and the Launch Kit.</p>`;
+  }
+  cartaoLogin();
+  { const h = document.querySelector("[data-hora]"); if(h && HORA) h.textContent = HORA; }
+  /* Markets: one row per market the routine scored (scores_mercado), highest score first. "Ads there" only when the
+     row says in which countries the ads run (paises_ads); without it the column is left out, never guessed.
+     "Demand" only when the row carries the search demand of each market (procura_mercado: ok / fraco / sem, sent since
+     2026-12-06); a market without it says "— Not measured" in grey (never an empty cell), and a collection without it
+     keeps the table as it was. */
+  const DEMAND = { ok: ["Confirmed", "M3.5 8.5l3 3 6-7"], fraco: ["Weak", "M8 2.5l6 11H2zM8 7v3M8 12v.5"], sem: ["Not found", "M4 4l8 8M12 4l-8 8"] };
+  function tabelaMercados(r){
+    const pm = r.procura_mercado && typeof r.procura_mercado === "object" && !Array.isArray(r.procura_mercado) ? r.procura_mercado : {};
+    const dem = c => Object.hasOwn(pm, c) && Object.hasOwn(DEMAND, pm[c]) ? pm[c] : null;
+    const sc = r.scores_mercado && typeof r.scores_mercado === "object" ? r.scores_mercado : {}, best = scoreMercado(r).mk;
+    const val = c => { const v = Number(sc[c]); return sc[c] != null && sc[c] !== "" && Number.isFinite(v) ? Math.max(0, Math.min(10, v)) : null; };
+    const cols = MARKETS.concat(best && !MARKETS.includes(best) ? [best] : []).filter(c => val(c) != null);
+    if(!cols.length) return "";
+    cols.sort((a, b) => (val(b) - val(a)) || ((b === best) - (a === best)));
+    const ads = Array.isArray(r.paises_ads) && r.paises_ads.length ? new Set(r.paises_ads.map(c => String(c || "").toUpperCase())) : null;
+    const temDem = cols.some(c => dem(c));
+    const celDem = d => d ? `<td class="mk-d"><span class="mk-dem ${d}"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${DEMAND[d][1]}"/></svg><span>${DEMAND[d][0]}</span></span></td>` : '<td class="mk-d"><span class="mk-dem nm">— Not measured</span></td>';
+    return `<section class="cp-sec cp-o-mk"><h2 class="cp-lbl">Markets</h2><table class="mk cp-mk${temDem ? " mk-4" : ""}"><thead><tr><th>Market</th><th class="r">Score</th>${temDem ? "<th>Demand</th>" : ""}${ads ? '<th class="r">Ads<span class="mk-x"> there</span></th>' : ""}</tr></thead><tbody>${cols.map(c => `<tr${c === best ? ' class="best"' : ""}><td><span class="mk-n"><span class="cp-flag">${BANDEIRA[c] || ""}</span>${esc(pais(c))}${c === best ? '<span class="cp-best">Best market</span>' : ""}</span></td><td class="r"><b>${score(val(c))}</b></td>${temDem ? celDem(dem(c)) : ""}${ads ? `<td class="r${ads.has(c) ? "" : " no"}">${ads.has(c) ? "Yes" : "No"}</td>` : ""}</tr>`).join("")}</tbody></table></section>`;
+  }
+  /* Light grid of a chart: the base line, half and the highest value. */
+  const grelha = (max, W, H) => { const m = max / 1.15; return [0, m / 2, m].map(v => `<path class="cp-gr" d="M0 ${(H - 8 - (v / max) * (H - 20)).toFixed(1)}H${W}" vector-effect="non-scaling-stroke"/>`).join(""); };
+  /* "Active ads over time": one point per day this collection was in a list (feed_dia.anuncios_ativos) and, when the
+     Library has it, the last check of the approved archive. Fewer than three points: no chart. */
+  function graficoAnuncios(rows, r){
+    const porDia = new Map();
+    for(const x of rows){ const n = Number(x.anuncios_ativos); if(x.dia && x.anuncios_ativos != null && Number.isFinite(n) && !porDia.has(String(x.dia))) porDia.set(String(x.dia), n); }
+    if(r.ultima_verificacao && r.anuncios_ultima_verificacao != null && Number.isFinite(Number(r.anuncios_ultima_verificacao))) porDia.set(String(r.ultima_verificacao), Number(r.anuncios_ultima_verificacao));
+    const pts = [...porDia.entries()].map(([d, n]) => ({ d, t: parse(d)?.getTime(), n })).filter(p => p.t).sort((a, b) => a.t - b.t);
+    if(pts.length < 3) return "";
+    const W = 600, H = 120, t0 = pts[0].t, t1 = pts.at(-1).t, max = Math.max(1, ...pts.map(p => p.n)) * 1.15;
+    const X = p => t1 === t0 ? W / 2 : ((p.t - t0) / (t1 - t0)) * W, Y = p => H - 8 - (p.n / max) * (H - 20);
+    const linha = pts.map((p, i) => `${i ? "L" : "M"}${X(p).toFixed(1)} ${Y(p).toFixed(1)}`).join(" "), u = pts.at(-1);
+    return `<section class="cp-sec cp-chart cp-o-chart"><div class="cp-chart-top"><h2 class="cp-lbl">Active ads over time</h2></div><div class="cp-chart-h"><b>${fmt(u.n)}<small>ads on ${esc(diaMes(u.d))}</small></b></div>
+      <div class="cp-ch"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Active ads on each day it was checked: ${esc(pts.map(p => `${diaMes(p.d)}, ${p.n}`).join("; "))}">${grelha(max, W, H)}<path class="cp-ln" d="${linha}" vector-effect="non-scaling-stroke"/></svg></div>
+      <div class="cp-chart-x"><span>${esc(diaMes(pts[0].d))} · ${fmt(pts[0].n)} ads</span><span>${pts.length} checks</span><span>${esc(diaMes(u.d))} · ${fmt(u.n)} ads</span></div></section>`;
+  }
+  /* ── history of the ads (2026-12-03; migration 0027, rules in evolucao.js) ──────── */
+  /* The research routine measures every collection of the platform every day (colecao_historico) and records the
+     ones that stopped advertising (colecao_terminada). Both are read once per visit, whole (in pages of 1000 rows:
+     RLS already limits them to what this member may see), and serve the chart of every collection page and the
+     trend badges (selo.js). While the tables are empty, or do not exist yet, nothing changes anywhere: the page keeps
+     the chart above and there are no badges. */
+  const EV = window.pdEvolucao || null;
+  let historico = null, terminadas = new Map(), historicoACarregar = null;
+  const linkDe = r => String(r?.link_colecao ?? "");
+  function carregarHistorico(){
+    if(!EV || !sb) return Promise.resolve(false);
+    if(historico) return Promise.resolve(true);
+    if(historicoACarregar) return historicoACarregar;
+    historicoACarregar = (async () => {
+      const mapa = new Map(), fim = new Map(), PAG = 1000;
+      try {
+        for(let de = 0; de < 100 * PAG; de += PAG){
+          const { data, error } = await sb.from("colecao_historico").select("link_colecao,dia,anuncios_meta,anuncios_google,alcance_eu").order("link_colecao").order("dia").range(de, de + PAG - 1);
+          if(error) throw error;
+          for(const h of data || []){ const k = String(h.link_colecao); if(!mapa.has(k)) mapa.set(k, []); mapa.get(k).push(h); }
+          if(!data || data.length < PAG) break;
+        }
+        const t = await sb.from("colecao_terminada").select("link_colecao,terminada_em");
+        if(!t.error) for(const x of t.data || []) if(x.terminada_em) fim.set(String(x.link_colecao), String(x.terminada_em));
+      } catch { mapa.clear(); fim.clear(); /* tables not there yet (before 0027) or network: same as no history */ }
+      historico = mapa; terminadas = fim;
+      return true;
+    })().finally(() => { historicoACarregar = null; });
+    return historicoACarregar;
+  }
+  /* The series of one collection (history + the days it was in a list), or null while it has no history row. */
+  const serieDe = lk => EV && historico && lk && historico.get(lk)?.length ? EV.serie(historico.get(lk), feedTodos.filter(x => linkDe(x) === lk && visivel(x))) : null;
+  /* ── trend badge (2026-12-04; rule and texts in selo.js) ──────────── */
+  /* Growing / Slowing down / No longer advertising, the same for every member, from the collection's real
+     measurements (colecao_historico.anuncios_meta) and colecao_terminada. Shown on the Library, on the collection page
+     and on the cards of the daily list, once the history has loaded. No badge: no element at all. */
+  const SELO = window.pdSelo || null;
+  const seloDe = r => { const lk = linkDe(r); return SELO && historico && lk ? SELO.tendencia(historico.get(lk) || [], terminadas.get(lk) || null, hojeLisboa()) : null; };
+  const blocoSelo = (r, cls) => { const s = seloDe(r); return s ? `<span class="selo ${s.tipo}${cls ? " " + cls : ""}" data-selo="${s.tipo}"><b><span aria-hidden="true">${s.icone}</span>${esc(s.rotulo)}</b>${s.texto ? `<small>${esc(s.texto)}</small>` : ""}</span>` : ""; };
+  /* The badge already says "No longer advertising": the state chip next to it is left out, not to say it twice. */
+  const parouSelo = r => seloDe(r)?.tipo === "stopped";
+  /* One chart: a plain line through the real measurements (a dot each; days never measured have none) over a light
+     grid and, when given, a second dashed line. The drawing stretches with the card, so the dots are HTML (they stay
+     round). The dot nearest to the pointer or finger shows its tooltip (ligarGrafico). */
+  function painelGrafico(pts, segunda, dica){
+    const W = 600, H = 120, todos = pts.concat(segunda), dias = todos.map(p => EV.nDia(p.dia));
+    const n0 = Math.min(...dias), n1 = Math.max(...dias), max = Math.max(1, ...todos.map(p => p.valor)) * 1.15;
+    const X = p => n1 === n0 ? W / 2 : ((EV.nDia(p.dia) - n0) / (n1 - n0)) * W, Y = p => H - 8 - (p.valor / max) * (H - 20);
+    const cam = l => l.map((p, i) => `${i ? "L" : "M"}${X(p).toFixed(1)} ${Y(p).toFixed(1)}`).join(" ");
+    const pc = (v, t) => (v / t * 100).toFixed(2);
+    const pontos = (l, cls, ativo) => l.map(p => `<i class="${cls}" style="left:${pc(X(p), W)}%;top:${pc(Y(p), H)}%"${ativo ? ` data-x="${pc(X(p), W)}" data-y="${pc(Y(p), H)}" data-t="${esc(dica(p.dia))}"` : ""}></i>`).join("");
+    const linha = cam(pts);
+    return `<div class="cp-ch" data-grafico><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${esc(pts.slice(-40).map(p => dica(p.dia)).join("; "))}">${grelha(max, W, H)}
+        ${segunda.length > 1 ? `<path class="cp-ln2" d="${cam(segunda)}" vector-effect="non-scaling-stroke"/>` : ""}
+        ${pts.length > 1 ? `<path class="cp-ln" d="${linha}" vector-effect="non-scaling-stroke"/>` : ""}</svg>
+      ${pontos(segunda, "cp-dot2", false)}${pontos(pts, "cp-dot", true)}<span class="cp-ch-l" hidden></span><span class="cp-ch-t" hidden></span></div>`;
+  }
+  /* "Active ads over time" with the history: tabs Ads / Reach, last measurement, first and last check. */
+  function graficoHistorico(r, s){
+    const a = EV.anuncios(s), alc = EV.alcance(s), fim = terminadas.get(linkDe(r));
+    if(!a.pontos.length) return "";
+    const doDia = new Map(s.map(x => [x.dia, x])), g = a.fonte === "google", nome = g ? "Google ads" : "ads";
+    const dica = d => { const x = doDia.get(d) || {}, v = g ? x.google : x.meta, p = [diaMes(d)];
+      if(v != null) p.push(`${fmt(v)} ${nome}`); if(!g && x.google != null) p.push(`${fmt(x.google)} Google ads`); if(x.alcance != null) p.push(`reach ${compacto(x.alcance)}`);
+      return p.join(" · "); };
+    const u = a.pontos.at(-1), ua = alc.at(-1);
+    const tab = (k, t, on) => `<button type="button" role="tab" class="cp-tab" aria-selected="${on}" data-gtab="${k}">${t}</button>`;
+    return `<section class="cp-sec cp-chart cp-o-chart" data-hist>
+      <div class="cp-chart-top"><h2 class="cp-lbl">Active ads over time</h2><div class="cp-tabs" role="tablist" aria-label="What the chart shows">${tab("ads", "Ads", true)}${tab("reach", "Reach", false)}</div></div>
+      <div data-gpainel="ads"><div class="cp-chart-h"><b>${fmt(u.valor)}<small>${nome} on ${esc(diaMes(u.dia))}</small></b></div>
+        ${painelGrafico(a.pontos, a.segunda, dica)}${g ? '<p class="cp-chart-n">Google ads (weekly check)</p>' : a.segunda.length ? '<p class="cp-chart-n"><i></i>Dashed line: Google ads (weekly check)</p>' : ""}</div>
+      <div data-gpainel="reach" hidden>${alc.length >= 2 ? `<div class="cp-chart-h"><b>${compacto(ua.valor)}<small>reach on ${esc(diaMes(ua.dia))}</small></b></div>${painelGrafico(alc, [], dica)}` : `<p class="cp-chart-vazio">${esc(EV.razaoSemAlcance(r))}</p>`}</div>
+      <div class="cp-chart-x"><span>First seen ${esc(diaMes(s[0].dia))} · ${s.length} ${s.length === 1 ? "check" : "checks"} · last check ${esc(diaMes(s.at(-1).dia))}</span>${fim ? `<span class="cp-chart-fim">Stopped advertising on ${esc(diaMes(fim))}</span>` : ""}</div></section>`;
+  }
+  /* Tooltip of the nearest dot: mouse over, and tap or drag on the phone (the page still scrolls up and down). */
+  function ligarGrafico(sec){
+    sec.querySelectorAll("[data-grafico]").forEach(ch => {
+      const dots = [...ch.querySelectorAll(".cp-dot")], l = ch.querySelector(".cp-ch-l"), t = ch.querySelector(".cp-ch-t");
+      if(!dots.length) return;
+      const esconder = () => { l.hidden = true; t.hidden = true; dots.forEach(d => d.classList.remove("on")); };
+      const mostrar = e => {
+        const b = ch.getBoundingClientRect(); if(!b.width) return;
+        const x = (e.clientX - b.left) / b.width * 100;
+        let m = dots[0]; for(const d of dots) if(Math.abs(Number(d.dataset.x) - x) < Math.abs(Number(m.dataset.x) - x)) m = d;
+        dots.forEach(d => d.classList.toggle("on", d === m));
+        const px = Number(m.dataset.x);
+        l.style.left = px + "%"; l.hidden = false;
+        t.textContent = m.dataset.t; t.style.left = px + "%"; t.dataset.lado = px < 22 ? "e" : px > 78 ? "d" : "c"; t.hidden = false;
+      };
+      ch.addEventListener("pointermove", mostrar); ch.addEventListener("pointerdown", mostrar);
+      ch.addEventListener("pointerleave", e => { if(e.pointerType === "mouse") esconder(); });
+    });
+  }
+  /* The collection page shows the chart above at once and swaps it for the one with the history when there is any.
+     A collection in colecao_terminada is shown as no longer advertising, with the day it stopped. */
+  async function carregarGraficoPagina(id, r){
+    if(!EV) return;
+    await carregarHistorico();
+    if(colAtual !== id) return;   // the member already left this page
+    const lk = linkDe(r), fim = terminadas.get(lk), grid = document.querySelector("#colBox .cp-grid"); if(!grid) return;
+    if(fim && r.terminada_em !== fim) Object.assign(r, { ainda_a_anunciar: false, terminada_em: fim });
+    atualizarTopo(r);   // with the history: the trend badge and the day of the last measurement
+    const s = serieDe(lk), html = s && s.length ? graficoHistorico(r, s) : ""; if(!html) return;
+    const velho = grid.querySelector(".cp-chart"); if(velho) velho.outerHTML = html; else grid.insertAdjacentHTML("afterbegin", html);
+    ligarGrafico(grid.querySelector(".cp-chart"));
+  }
+  /* The day of the collection's most recent measurement, so the card and the chart never show two different days:
+     the last point of the chart with the history; without history, the days it was in a list with its ads counted
+     (the points of the first chart); and the approved archive's last check. The latest of them. */
+  const ultimaMedicao = r => {
+    const s = serieDe(linkDe(r)), p = s && s.length ? EV.anuncios(s).pontos.at(-1) : null, dias = [r.ultima_verificacao, p && p.dia];
+    if(!p) for(const x of linhasDa(String(r.id_curto || "").toUpperCase())) if(x.anuncios_ativos != null && Number.isFinite(Number(x.anuncios_ativos))) dias.push(x.dia);
+    return dias.map(d => String(d || "").slice(0, 10)).filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d)).sort().at(-1) || "";
+  };
+  /* The line under the title: status · ads still running (when the approved archive checked it) · trend badge ·
+     niche · best market. */
+  function metaLinha(r){
+    const sm = scoreMercado(r), parou = r.ainda_a_anunciar === false;
+    const anuncia = parouSelo(r) ? "" : parou ? ponto("off", "No longer advertising", r.terminada_em ? `Stopped advertising on ${diaMes(r.terminada_em)}` : "") : r.ainda_a_anunciar === true ? ponto("ok", "Still active") : "";
+    return `<p class="cp-meta">${[ponto(aprovada(r) ? "ok" : "obs", rotulo(r, "Observing")), anuncia, blocoSelo(r, "cp-selo"), `<span>${esc(nicho(r.nicho))}</span>`, sm.mk ? `<span>Best market ${esc(pais(sm.mk))}</span>` : ""].filter(Boolean).join("")}</p>`;
+  }
+  /* One row of numbers: Score · ads · Days running · EU reach · Store prices · Demand. A number without data has no cell. */
+  function faixa(r){
+    const [adsL, adsV, adsT] = kpiAds(r), precos = faixaPrecos(r), c = [];
+    const cel = (nome, v, extra, dica) => c.push(`<div${dica ? ` title="${esc(dica)}"` : ""}><dt>${nome}</dt><dd>${v}${extra ? `<small>${extra}</small>` : ""}</dd></div>`);
+    const parou = r.ainda_a_anunciar === false, n = parou ? r.dias_ativo : (diasAgora(r) ?? r.dias_ativo), nt = Number(r.trends_total) > 0;
+    if(temScore(r)) cel("Score", score(r.score), "/ 10");
+    if(adsV !== "—") cel(adsL, adsV, "", adsT);
+    if(n != null && n !== "" && Number.isFinite(Number(n))) cel("Days running", fmt(n), parou ? "when sent" : "");
+    if(Number(r.alcance_eu) > 0) cel("EU reach", fmt(r.alcance_eu), "", "People reached by its Meta ads in the EU");
+    if(precos) cel("Store prices", esc(precos));
+    if(r.trends_validados != null) cel("Demand", nt ? `${esc(r.trends_validados)} / ${esc(r.trends_total)}` : esc(r.trends_validados), nt || Number(r.trends_validados) !== 1 ? "markets" : "market", "Markets where search demand was confirmed");
+    return `<dl class="nums cp-nums"${c.length ? "" : " hidden"}>${c.join("")}</dl>`;
+  }
+  /* Key dates, as a plain list; a date that is not known has no row. */
+  function datas(r){
+    const l = [], li = (n, v) => { if(v) l.push(`<div><dt>${n}</dt><dd>${esc(v)}</dd></div>`); };
+    li("Added to the list", dia(r.entrou_em)); li("Confirmed", dia(r.data_confirmacao)); li("Advertising since", dia(r.data_inicio));
+    if(r.ainda_a_anunciar === false) li("Stopped advertising", dia(r.terminada_em));
+    li("Last check", dia(ultimaMedicao(r)));
+    return `<section class="cp-sec cp-o-dates"${l.length ? "" : " hidden"}><h2 class="cp-lbl">Key dates</h2><dl class="cp-dates">${l.join("")}</dl></section>`;
+  }
+  const analise = r => { const u = ultimaMedicao(r); return [r.entrou_em ? `Analysis ${esc(dia(r.entrou_em))}` : "", u ? `last check ${esc(diaMes(u))}` : ""].filter(Boolean).join(" · "); };
+  function atualizarTopo(r){
+    const troca = (sel, html) => { const el = document.querySelector("#colBox " + sel); if(el) el.outerHTML = html; };
+    troca(".cp-meta", metaLinha(r)); troca(".cp-nums", faixa(r)); troca(".cp-o-dates", datas(r));
+    const d = document.querySelector("#colBox .cp-why-d"); if(d) d.innerHTML = analise(r);
+  }
+  /* Tabs of the page. A tab stays out of the page until its data exists, and the row of tabs only shows when there
+     are two or more (set the third value to true when a tab is always ready). "Winning ads" is switched on per
+     collection, once its ads have loaded (carregarWinningAds). */
+  const COL_TABS = [["overview", "Overview", true], ["ads", "Winning ads", false], ["store", "This store", false], ["similar", "Similar collections", false]];
+  const abas = () => `<div class="cp-tabsbar" role="tablist" aria-label="Sections of this collection"${COL_TABS.filter(t => t[2]).length < 2 ? " hidden" : ""}>${COL_TABS.map((t, i) => `<button type="button" role="tab" class="cp-ptab" data-ctab="${t[0]}" aria-selected="${i === 0}"${t[2] ? "" : " hidden"}>${t[1]}</button>`).join("")}</div>`;
+  function paginaColecao(id){
+    const rows = linhasDa(id), box = $("#colBox");
+    const voltar = `<a class="cp-back" href="/today" data-voltar>← Back</a>`;
+    if(!rows.length){
+      document.title = TITULO_PAGINA;
+      box.innerHTML = voltar + `<div class="cp-card mt-3"><p class="text-[15px] font-semibold text-ink">${emTeste() ? "This collection is from an earlier list" : "This collection is no longer available"}</p><p class="mt-1 text-[14px] text-ink-2">${emTeste() ? "During the free trial you see the latest list. Earlier collections open when your plan starts." : "It may have been withdrawn after it was sent."}</p></div>`;
+      return;
+    }
+    const r = Object.assign({}, rows[0], { entrou_em: rows.reduce((m, x) => !m || String(x.dia) < m ? String(x.dia) : m, "") });
+    const lib = verdes ? biblioteca().find(x => chave(x) === chave(r)) : null;
+    if(lib) Object.assign(r, { data_aprovacao: lib.data_aprovacao, ainda_a_anunciar: lib.ainda_a_anunciar, ultima_verificacao: lib.ultima_verificacao, anuncios_ultima_verificacao: lib.anuncios_ultima_verificacao });
+    if(terminadas.has(linkDe(r))) Object.assign(r, { ainda_a_anunciar: false, terminada_em: terminadas.get(linkDe(r)) });
+    const lk = ligacao(r), t = titulo(r), porqueT = porque(r);
+    const pagina = /^\d{5,20}$/.test(String(r.meta_page_id || "")) ? String(r.meta_page_id) : "";
+    const kit = cls => r.zip_path ? `<button class="${cls}" type="button" data-zip="${esc(r.zip_path)}">Download kit</button>`
+      : `<span class="${cls} off">Kit being prepared</span>`;
+    document.title = `${t} · ProvenDrop`;
+    box.innerHTML = `<div class="cp-page" data-c="${esc(id)}">${voltar}
+      <header class="cp-head">
+        <div class="cp-id"><h1>${esc(t)}</h1>${metaLinha(r)}</div>
+        <div class="cp-acts">${lk ? `<a class="cc-btn bl" href="${esc(lk.href)}" target="_blank" rel="noopener" data-ev="colecao_aberta">Open store collection ${SETA}</a>` : ""}${pagina ? `<a class="cc-btn bl" href="${esc(ADLIB(pagina))}" target="_blank" rel="noopener noreferrer" data-ev="anuncios_abertos">See their ads ${SETA}</a>` : ""}${kit("cc-btn bd cp-kit-top")}</div>
+      </header>
+      ${faixa(r)}
+      ${porqueT ? `<p class="cp-whyline cp-o-why"><b>Why it’s working</b><span class="cp-why">${esc(porqueT)}</span>${r.ainda_a_anunciar === false ? ' <span class="cp-why-s">The store has stopped advertising since then.</span>' : ""}<span class="cp-why-d">${analise(r)}</span></p>` : ""}
+      ${abas()}
+      <div class="cp-cols" role="tabpanel" data-cpainel="overview">
+        <div class="cp-left"><section class="cp-galeria" id="colGaleria"></section></div>
+        <div class="cp-grid">${graficoAnuncios(rows, r)}<p class="cp-wa-line" data-wa-resumo hidden></p>${tabelaMercados(r)}${datas(r)}</div>
+      </div>
+      <section class="cp-wa" role="tabpanel" data-cpainel="ads" hidden></section>
+      <div class="cp-mobkit">${kit("cp-kit")}</div></div>`;
+    galeria(r, null);
+    carregarKitPagina(id, r);
+    carregarGraficoPagina(id, r);
+    carregarWinningAds(id, r, rows);
+  }
+  /* ── winning ads (2026-12-06; migration 0035) ──────── */
+  /* Up to three Meta ads of the collection that have been running the longest (colecao_winning_ads: one row per
+     collection, written by the research routine). We never show the store's creative: only the format, how long it
+     has run, its reach, our own one-line description of the hook and the offer, and a link to the ad in Meta's Ad
+     Library. The "Winning ads" tab and the line under the chart only exist on a collection that has them; while the
+     table is empty, or does not exist yet, the page is exactly as before. */
+  const WA_FORMATO = { video: "Video", image: "Image", carousel: "Carousel" }, WA_DIA = /^\d{4}-\d{2}-\d{2}$/;
+  const AD_UM = id => `https://www.facebook.com/ads/library/?id=${encodeURIComponent(id)}`;
+  const nDias = n => `${fmt(n)} ${n === 1 ? "day" : "days"}`;
+  /* The newest row of the collection → { ads (oldest first, at most 3), visto (latest day seen) }, or null without
+     a valid ad. An ad without a numeric id or a start day is left out. One without a known format or without a hook
+     stays: the page leaves out what is missing (never an empty label, never "null"). */
+  const waTexto = v => { const t = String(v ?? "").trim(); return /^(null|undefined|none|~)?$/i.test(t) ? "" : t; };
+  function winningAdsDe(linhas){
+    const l = (linhas || []).filter(x => x && Array.isArray(x.ads)).sort((a, b) => String(b.visto_em || "").localeCompare(String(a.visto_em || "")))[0];
+    if(!l) return null;
+    const ads = l.ads.filter(a => a && /^\d{5,25}$/.test(String(a.id ?? "")) && WA_DIA.test(String(a.inicio || "")))
+      .sort((a, b) => String(a.inicio).localeCompare(String(b.inicio))).slice(0, 3);
+    if(!ads.length) return null;
+    return { ads, visto: [l.visto_em, ...ads.map(a => a.visto_em)].map(d => String(d || "").slice(0, 10)).filter(d => WA_DIA.test(d)).sort().at(-1) || "" };
+  }
+  /* "running N days" counts up to today (Lisbon). On a collection that stopped advertising the ad may be gone, so it
+     is "ran N days", counted up to the last day we saw it. */
+  function tempoAd(a, w, parou){
+    const fim = parou ? [a.visto_em, w.visto].map(d => String(d || "").slice(0, 10)).find(d => WA_DIA.test(d)) : hojeLisboa();
+    const n = fim ? Math.max(0, diasEntre(a.inicio, fim)) : null;
+    return n == null || !Number.isFinite(n) ? "" : `${parou ? "ran" : "running"} ${nDias(n)}`;
+  }
+  const alcanceAd = a => Number(a.alcance_eu) > 0 ? `${compacto(Number(a.alcance_eu))} reached` : "reach n/a";   // never "0 reached"
+  function painelWinningAds(w, parou){
+    return `<h2 class="cp-lbl">Winning ads</h2><p class="cp-wa-sub">This collection’s longest-lived Meta ads. Hook and offer are our own description, not the ad’s text.</p>
+      <ul class="wa">${w.ads.map(a => `<li><p class="wa-m">${[WA_FORMATO[a.formato], tempoAd(a, w, parou), alcanceAd(a)].filter(Boolean).join(" · ")}</p>
+        <div class="wa-d">${waTexto(a.gancho) ? `<p><b>Hook:</b> ${esc(waTexto(a.gancho))}</p>` : ""}${waTexto(a.oferta) ? `<p><b>Offer:</b> ${esc(waTexto(a.oferta))}</p>` : ""}</div>
+        <a class="wa-a" href="${esc(AD_UM(a.id))}" target="_blank" rel="noopener noreferrer" data-ev="winning_ad_aberto">View ad <span aria-hidden="true">↗</span></a></li>`).join("")}</ul>
+      ${w.visto ? `<p class="wa-asof">As of ${esc(diaMes(w.visto))}</p>` : ""}`;
+  }
+  const waLidos = new Map();   // one request per collection and visit
+  async function carregarWinningAds(id, r, rows){
+    if(!sb) return;
+    const links = [...new Set(rows.map(linkDe).filter(Boolean))]; if(!links.length) return;
+    if(!waLidos.has(id)) waLidos.set(id, (async () => {
+      try { const { data, error } = await sb.from("colecao_winning_ads").select("link_colecao,ads,visto_em").in("link_colecao", links); return error ? null : winningAdsDe(data); }
+      catch { return null; /* table not there yet (before 0035) or network: same as no winning ads */ }
+    })());
+    const w = await waLidos.get(id); if(!w) return;
+    await carregarHistorico();   // to know whether the collection stopped advertising
+    const pg = document.querySelector("#colBox .cp-page");
+    if(colAtual !== id || !pg || pg.dataset.c !== id) return;   // the member already left this page
+    const parou = terminadas.has(linkDe(r)) || r.ainda_a_anunciar === false, n = w.ads.length, t = tempoAd(w.ads[0], w, parou);
+    const painel = pg.querySelector('[data-cpainel="ads"]'), resumo = pg.querySelector("[data-wa-resumo]"), aba = pg.querySelector('[data-ctab="ads"]'), barra = pg.querySelector(".cp-tabsbar");
+    if(!painel || !resumo || !aba || !barra) return;
+    painel.innerHTML = painelWinningAds(w, parou);
+    resumo.innerHTML = `${n} winning ${n === 1 ? "ad" : "ads"}${t ? ` · ${n > 1 ? "oldest " : ""}${t}` : ""} <span aria-hidden="true">→</span> <button type="button" class="wa-ver" data-wa-ver>See winning ads</button>`;
+    resumo.hidden = false; aba.hidden = false; barra.hidden = false;
+  }
+  /* Gallery: one large photo and up to five thumbnails ("+N" opens the rest in the viewer). */
+  const MINIATURAS = 5;
+  let colFoto = 0;
+  function galeria(r, fotos){
+    const g = $("#colGaleria"); if(!g) return;
+    colFotos = (fotos && fotos.length ? fotos : [r.imagem_url]).map(fotoOk).filter(Boolean); colFoto = 0;
+    if(!colFotos.length){ g.hidden = true; g.innerHTML = ""; return; }
+    g.hidden = false;
+    const n = colFotos.length, extra = n > MINIATURAS + 1 ? n - MINIATURAS : 0, mostra = extra ? MINIATURAS : n;
+    g.innerHTML = `<button class="cp-big" type="button" data-zoom="0" aria-label="Enlarge the photo"><img src="${esc(colFotos[0])}" alt="" decoding="async" data-foto></button>
+      ${n > 1 ? `<div class="cp-strip">${colFotos.slice(0, mostra).map((u, i) => `<button type="button" data-thumb="${i}"${i === 0 ? ' aria-current="true"' : ""} aria-label="Show photo ${i + 1} of ${n}"><img src="${esc(u)}" alt="" loading="lazy" decoding="async" data-foto></button>`).join("")}${extra ? `<button type="button" class="cp-more" data-zoom="${MINIATURAS}" aria-label="See the other ${extra} photos">+${extra}</button>` : ""}</div>` : ""}
+      ${!fotos && emTeste() ? '<p class="cp-gal-n">All reference photos are in the kit</p>' : ""}`;
+  }
+  function mostrarFoto(i){
+    const g = $("#colGaleria"), big = g?.querySelector(".cp-big"); if(!big || !colFotos[i]) return;
+    colFoto = i; big.dataset.zoom = String(i); big.querySelector("img")?.remove();
+    big.insertAdjacentHTML("afterbegin", `<img src="${esc(colFotos[i])}" alt="" decoding="async" data-foto>`);
+    g.querySelectorAll("[data-thumb]").forEach(b => { if(Number(b.dataset.thumb) === i) b.setAttribute("aria-current", "true"); else b.removeAttribute("aria-current"); });
+  }
+  /* All reference photos of the collection (colecao_kit, migration 0024), for members whose plan is running; in the
+     free trial they stay in the kit. The prompts are in the kit too: the page no longer shows them (2026-12-05). */
+  async function carregarKitPagina(id, r){
+    if(emTeste()) return;
+    let k = null;
+    try { const { data, error } = await sb.from("colecao_kit").select("fotos").eq("id_curto", id).maybeSingle(); if(!error) k = data; } catch { /* network: keep what is shown */ }
+    if(colAtual !== id) return;   // the member already left this page
+    if(k && Array.isArray(k.fotos) && k.fotos.length) galeria(r, k.fotos);
+  }
+  /* Opens the page. historico: "push" (from a click), "replace" (from a shared link) or false (back/forward). */
+  function abrirPagina(id, historico = "push"){
+    id = String(id || "").toUpperCase(); if(!C_RE.test(id)) return;
+    const url = "/app.html?c=" + id;
+    if(historico && location.pathname + location.search !== url) history[historico === "replace" ? "replaceState" : "pushState"]({ c: id }, "", url);
+    colAberta = colAberta || historico === "push";
+    colAtual = id;
+    if(lojaAtual) fecharLoja();
+    Object.values(paineis).forEach(s => { $(s).hidden = true; });
+    document.querySelectorAll("#tabs [data-tab]").forEach(b => b.setAttribute("aria-selected", "false"));
+    $("#tColecao").hidden = false;
+    paginaColecao(id);
+    /* phones: the fixed "Download kit" bar sits right above the bottom tab bar */
+    { const barra = $("#tabs")?.closest("aside"), fixa = barra && getComputedStyle(barra).position === "fixed"; $("#colBox").style.setProperty("--cp-tabs", (fixa ? Math.round(barra.getBoundingClientRect().height) : 0) + "px"); }
+    scrollTo({ top: 0 });
+    window.pdTrack("pagina_colecao_aberta", { id_curto: id });
+  }
+  function fecharPagina(){ colAtual = null; $("#tColecao").hidden = true; document.title = TITULO_PAGINA; }
+  /* Click anywhere on a card/row except its buttons, links and form fields. */
+  const ABRE = ".cc[data-c], .lrow[data-c], #arqBox tr[data-c]";
+  document.addEventListener("click", e => {
+    if($("#vApp").hidden) return;
+    const el = e.target.closest(ABRE); if(!el || el.closest("#tColecao")) return;
+    if(e.target.closest("a, button, input, select, label, summary")) return;
+    if(window.getSelection && String(window.getSelection()).length) return;   // selecting text, not opening
+    e.preventDefault(); abrirPagina(el.dataset.c);
+  });
+  document.addEventListener("keydown", e => { if(e.key !== "Enter" || !e.target.matches?.(ABRE)) return; e.preventDefault(); abrirPagina(e.target.dataset.c); });
+  document.addEventListener("click", e => {
+    const v = e.target.closest("[data-voltar]");
+    if(v){ e.preventDefault(); if(colAberta && history.state && history.state.c){ history.back(); } else { fecharPagina(); go("hoje", "replace"); } return; }
+    const ct = e.target.closest("[data-ctab]");
+    if(ct){ const pg = ct.closest(".cp-page"), k = ct.dataset.ctab; pg.querySelectorAll("[data-ctab]").forEach(b => b.setAttribute("aria-selected", String(b === ct))); pg.querySelectorAll("[data-cpainel]").forEach(x => { x.hidden = x.dataset.cpainel !== k; }); return; }
+    const wv = e.target.closest("[data-wa-ver]");
+    if(wv){ const aba = wv.closest(".cp-page")?.querySelector('[data-ctab="ads"]'); if(aba && !aba.hidden){ aba.click(); aba.closest(".cp-tabsbar").scrollIntoView({ block: "nearest" }); } return; }
+    const gt = e.target.closest("[data-gtab]");
+    if(gt){ const sec = gt.closest(".cp-chart"), k = gt.dataset.gtab; sec.querySelectorAll("[data-gtab]").forEach(b => b.setAttribute("aria-selected", String(b === gt))); sec.querySelectorAll("[data-gpainel]").forEach(x => { x.hidden = x.dataset.gpainel !== k; });
+      const h = sec.querySelector(".cp-chart-top .cp-lbl"); if(h) h.textContent = k === "reach" ? "Reach over time" : "Active ads over time"; return; }
+    const th = e.target.closest("[data-thumb]");
+    if(th){ mostrarFoto(Number(th.dataset.thumb)); return; }
+    const z = e.target.closest("[data-zoom]");
+    if(z){ abrirZoom(Number(z.dataset.zoom)); return; }
+    const a = e.target.closest("#tColecao a[data-ev]");
+    if(a) window.pdTrack(a.dataset.ev, { id_curto: colAtual || "" });
+  });
+  /* Photo viewer: every photo full screen, swipe sideways on the phone, arrows and keys on the computer. */
+  let zoomAntes = null;
+  function abrirZoom(i){
+    const z = $("#colZoom"), rail = $("#colZoomRail");
+    zoomAntes = document.activeElement;
+    rail.innerHTML = colFotos.map((u, k) => `<figure><img src="${esc(u)}" alt="Reference photo ${k + 1} of ${colFotos.length}" decoding="async"></figure>`).join("");
+    z.hidden = false; document.documentElement.style.overflow = "hidden";
+    rail.scrollTo({ left: i * rail.clientWidth, behavior: "instant" }); zoomN();
+    $("#colZoomX").focus();
+  }
+  const zoomIdx = () => { const rail = $("#colZoomRail"); return Math.round(rail.scrollLeft / Math.max(1, rail.clientWidth)); };
+  function zoomN(){ $("#colZoomN").textContent = `${zoomIdx() + 1} / ${colFotos.length}`; }
+  function fecharZoom(){ $("#colZoom").hidden = true; document.documentElement.style.overflow = ""; $("#colZoomRail").innerHTML = ""; if(zoomAntes && zoomAntes.focus) zoomAntes.focus(); }
+  const zoomIr = d => { const rail = $("#colZoomRail"); rail.scrollTo({ left: Math.max(0, Math.min(colFotos.length - 1, zoomIdx() + d)) * rail.clientWidth, behavior: "smooth" }); };
+  $("#colZoomRail").addEventListener("scroll", () => requestAnimationFrame(zoomN), { passive: true });
+  $("#colZoomX").addEventListener("click", fecharZoom);
+  $("#colZoomPrev").addEventListener("click", () => zoomIr(-1));
+  $("#colZoomNext").addEventListener("click", () => zoomIr(1));
+  $("#colZoom").addEventListener("click", e => { if(e.target.matches("figure, .cz-rail")) fecharZoom(); });
+  document.addEventListener("keydown", e => { if($("#colZoom").hidden) return; if(e.key === "Escape") fecharZoom(); else if(e.key === "ArrowLeft") zoomIr(-1); else if(e.key === "ArrowRight") zoomIr(1); });
+
+  /* ── stores (2026-12-05; migration 0032) ────────────────────────── */
+  /* "Stores": per country, the generic stores verified by ProvenDrop with the most active Meta ads (ranking_lojas():
+     top 20 of the last measured day, the change against the real measurement of about 7 days before, the weekly
+     Google count and the store's top collection), and one page per store (app.html?store=<domain>) with its
+     description, its ads over time and its top collections. Read-only; RLS decides who reads (as for the lists).
+     Before the migration, or on any error, the tab just says there is nothing measured yet. */
+  const LJ_PAIS_KEY = "pd_lojas_pais";
+  let ljPais = (() => { try { const v = localStorage.getItem(LJ_PAIS_KEY); return MARKETS.includes(v) ? v : MARKETS[0]; } catch { return MARKETS[0]; } })();
+  const ljCache = new Map();   /* country → rows of ranking_lojas (kept for this visit) */
+  const ADS_LOJA = (id, cc) => `https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=${cc && MARKETS.includes(cc) ? cc : "ALL"}&view_all_page_id=${encodeURIComponent(id)}&search_type=page&media_type=all`;
+  const paginaMeta = v => /^\d{5,20}$/.test(String(v || "")) ? String(v) : "";
+  const botaoAds = (id, cc, cls) => paginaMeta(id) ? `<a class="${cls}" href="${esc(ADS_LOJA(paginaMeta(id), cc))}" target="_blank" rel="noopener noreferrer" data-lj-ads>See their ads ${SETA}</a>` : "";
+  const inteiro = v => { if(v == null || v === "") return null; const n = Number(v); return Number.isFinite(n) ? n : null; };
+  /* "https://store.com/collections/winter-coats" → "Winter Coats" (the handle, readable). */
+  const nomeColecao = link => {
+    let h = "";
+    try { const u = new URL(String(link)), m = u.pathname.match(/\/collections\/([^/]+)/i); h = decodeURIComponent(m ? m[1] : u.pathname.split("/").filter(Boolean).pop() || ""); } catch { h = ""; }
+    h = h.replace(/[-_+]+/g, " ").replace(/\s+/g, " ").trim();
+    return h ? h.replace(/(^|\s)(\p{L})/gu, (_, e, c) => e + c.toUpperCase()) : "Collection";
+  };
+  const nichosTexto = v => (Array.isArray(v) ? v : []).map(nicho).filter(Boolean).join(", ");
+  /* The same collection in the member area, when it was sent in a list and is still visible: its id (page ?c=<id>). */
+  const normLink = l => String(l || "").trim().toLowerCase().replace(/^https?:\/\//, "").replace(/^www\./, "").split(/[?#]/)[0].replace(/\/+$/, "");
+  const idNaProvenDrop = link => { const k = normLink(link); if(!k) return ""; const r = feedTodos.find(x => visivel(x) && normLink(x.link_colecao) === k); const id = String(r?.id_curto || "").toUpperCase(); return C_RE.test(id) ? id : ""; };
+  /* The store's logo: its own icon, copied by the routine to our public bucket (lojas.logo_url, same rule as the card
+     photos: an address anywhere else is ignored). Without one, or when the file fails to load (the image is removed,
+     data-foto), the first letter of the domain shows. g: the large one of the store page. */
+  const logoLoja = (d, u, g) => { const f = fotoOk(u); return `<span class="lj-logo${g ? " g" : ""}" aria-hidden="true"><i>${esc(String(d).charAt(0).toUpperCase())}</i>${f ? `<img src="${esc(f)}" alt="" loading="lazy" decoding="async" data-foto>` : ""}</span>`; };
+  const variacao = v => { const n = inteiro(v); return n == null ? '<span class="lj-var" title="No measurement about 7 days before">—</span>' : n > 0 ? `<span class="lj-var up">▲ +${fmt(n)}</span>` : n < 0 ? `<span class="lj-var down">▼ −${fmt(-n)}</span>` : '<span class="lj-var">0</span>'; };
+  { const sel = $("#ljPais"); sel.innerHTML = MARKETS.map(c => `<option value="${c}">${esc(pais(c))}</option>`).join(""); sel.value = ljPais;
+    sel.addEventListener("change", () => { if(!MARKETS.includes(sel.value)) return; ljPais = sel.value; try { localStorage.setItem(LJ_PAIS_KEY, ljPais); } catch { /* private mode */ } carregarRanking(); }); }
+  async function carregarRanking(){
+    const cc = ljPais, box = $("#ljBox"); $("#ljPais").value = cc;
+    if(!ljCache.has(cc)){
+      box.innerHTML = '<div class="empty">Loading…</div>'; $("#ljRodape").hidden = true;
+      let rows = null;
+      try { const { data, error } = await sb.rpc("ranking_lojas", { p_pais: cc }); if(!error && Array.isArray(data)) rows = data; } catch { /* network: same as nothing measured */ }
+      if(rows) ljCache.set(cc, rows);
+      if(ljPais !== cc) return;   // another country was chosen meanwhile
+      return pintarRanking(cc, rows || []);
+    }
+    pintarRanking(cc, ljCache.get(cc));
+  }
+  function pintarRanking(cc, rows){
+    const box = $("#ljBox"), rod = $("#ljRodape");
+    rows = rows.filter(r => DOM_RE.test(String(r.dominio || "")));
+    if(!rows.length){ box.innerHTML = `<div class="empty">No stores measured in ${esc(pais(cc))} yet.</div>`; rod.hidden = true; return; }
+    const comGoogle = rows.some(r => inteiro(r.anuncios_google) != null);
+    box.innerHTML = `<table class="ljt"><thead><tr><th class="n">#</th><th>Store</th><th class="n">Active ads</th><th class="n">7 days</th><th>Niche</th><th>Top collection</th>${comGoogle ? '<th class="n">Google ads</th>' : ""}<th><span class="sr-only">Ads library</span></th></tr></thead><tbody>${rows.map((r, i) => {
+      const d = String(r.dominio), m = inteiro(r.anuncios_meta), g = inteiro(r.anuncios_google), nt = nichosTexto(r.nichos), ta = inteiro(r.top_colecao_anuncios);
+      return `<tr data-loja="${esc(d)}" tabindex="0">
+        <td class="n lj-pos">${i + 1}</td>
+        <td class="lj-nome"><span class="lj-st">${logoLoja(d, r.logo_url)}<a href="/app.html?store=${encodeURIComponent(d)}" data-abrir-loja="${esc(d)}">${esc(d)}</a></span></td>
+        <td data-l="Active ads" class="n"><b>${m == null ? "—" : fmt(m)}</b></td>
+        <td data-l="7 days" class="n">${variacao(r.variacao_7d)}</td>
+        <td data-l="Niche">${nt ? esc(nt) : "—"}</td>
+        <td data-l="Top collection">${r.top_colecao ? `<span>${esc(nomeColecao(r.top_colecao))}</span>${ta != null ? `<span class="sub">${fmt(ta)} ${ta === 1 ? "ad" : "ads"}</span>` : ""}` : "—"}</td>
+        ${comGoogle ? `<td data-l="Google ads" class="n">${g == null ? "—" : fmt(g)}</td>` : ""}
+        <td class="lj-a">${botaoAds(r.meta_page_id, cc, "btn btn-sm")}</td></tr>`; }).join("")}</tbody></table>`;
+    const dia0 = rows.map(r => String(r.dia || "").slice(0, 10)).filter(Boolean).sort().at(-1);
+    rod.textContent = dia0 ? "updated " + diaMes(dia0) : ""; rod.hidden = !dia0;
+  }
+  /* Opening a store: the name, or anywhere on its row except the buttons (as for a collection). */
+  document.addEventListener("click", e => {
+    if($("#vApp").hidden) return;
+    const a = e.target.closest("[data-abrir-loja]");
+    if(a){ if(e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); abrirLoja(a.dataset.abrirLoja); return; }
+    const tr = e.target.closest("#ljBox tr[data-loja]");
+    if(tr && !e.target.closest("a, button, input, select, label") && !(window.getSelection && String(window.getSelection()).length)){ abrirLoja(tr.dataset.loja); return; }
+    const v = e.target.closest("[data-voltar-loja]");
+    if(v){ e.preventDefault(); if(lojaAberta && history.state && history.state.store){ history.back(); } else { fecharLoja(); go("lojas", "replace"); } return; }
+    const c = e.target.closest("[data-ver-c]");
+    if(c){ abrirPagina(c.dataset.verC); return; }
+    const ads = e.target.closest("[data-lj-ads]");
+    if(ads) window.pdTrack("loja_anuncios_abertos", { loja: lojaAtual || ads.closest("tr[data-loja]")?.dataset.loja || "" });
+  });
+  document.addEventListener("keydown", e => { if(e.key !== "Enter" || !e.target.matches?.("#ljBox tr[data-loja]")) return; e.preventDefault(); abrirLoja(e.target.dataset.loja); });
+
+  /* Store page. historico: "push" (from a click), "replace" (from a shared link) or false (back/forward). */
+  let lojaAtual = null, lojaAberta = false, lojaDados = null, lojaMercado = "";
+  function fecharLoja(){ lojaAtual = null; lojaDados = null; $("#tLoja").hidden = true; document.title = TITULO_PAGINA; }
+  const VOLTAR_LOJA = '<a class="cp-back" href="/stores" data-voltar-loja>← Back</a>';
+  async function abrirLoja(d, historico = "push"){
+    d = String(d || "").trim().toLowerCase(); if(!DOM_RE.test(d)) return;
+    const destino = "/app.html?store=" + encodeURIComponent(d);
+    if(historico && location.pathname + location.search !== destino) history[historico === "replace" ? "replaceState" : "pushState"]({ store: d }, "", destino);
+    lojaAberta = lojaAberta || historico === "push";
+    if(colAtual) fecharPagina();
+    lojaAtual = d; lojaDados = null; tabAtual = "lojas";
+    Object.values(paineis).forEach(s => { $(s).hidden = true; });
+    document.querySelectorAll("#tabs [data-tab]").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === "lojas"));
+    $("#tLoja").hidden = false;
+    document.title = `${d} · ProvenDrop`;
+    $("#lojaBox").innerHTML = `<div class="cp-page">${VOLTAR_LOJA}<header class="cp-head"><div class="cp-id lj-id">${logoLoja(d, "", true)}<div class="min-w-0"><h1>${esc(d)}</h1></div></div></header><div class="cp-card cp-sec"><p class="text-[13.5px] text-ink-3">Loading…</p></div></div>`;
+    scrollTo({ top: 0 });
+    window.pdTrack("pagina_loja_aberta", { loja: d });
+    let loja = null, hist = [], tops = [];
+    try {
+      const PAG = 1000;
+      const [l, t] = await Promise.all([
+        sb.from("lojas").select("dominio,nichos,meta_page_id,so_google,descricao,logo_url").eq("dominio", d).maybeSingle(),
+        sb.from("loja_top_colecoes").select("ordem,link_colecao,anuncios,desde,visto_em").eq("dominio", d).order("ordem")]);
+      if(!l.error) loja = l.data; if(!t.error) tops = t.data || [];
+      for(let de = 0; loja && de < 20 * PAG; de += PAG){
+        const { data, error } = await sb.from("loja_historico").select("dia,pais,anuncios_meta,anuncios_google").eq("dominio", d).order("dia").order("pais").range(de, de + PAG - 1);
+        if(error) break; hist.push(...(data || [])); if(!data || data.length < PAG) break;
+      }
+    } catch { loja = null; /* network, or the tables are not there yet: the "not available" notice below */ }
+    if(lojaAtual !== d) return;   // the member already left this page
+    if(!loja){ $("#lojaBox").innerHTML = `<div class="cp-page">${VOLTAR_LOJA}<div class="cp-card cp-sec"><p class="text-[15px] font-semibold text-ink">This store is not available</p><p class="mt-1 text-[14px] text-ink-2">It may have left the list of stores we follow.</p></div></div>`; return; }
+    lojaDados = { loja, hist, tops };
+    /* The chart starts on the country of the ranking when the store was measured there; otherwise on all markets. */
+    lojaMercado = hist.some(h => h.pais === ljPais) ? ljPais : "";
+    pintarLoja();
+  }
+  /* Series of the chart: one market, or all of them added up. Only real measurements: a day counts for "All markets"
+     only when every market of the store's latest measurement was measured that day (a day with fewer markets would
+     draw a drop that never happened). → what evolucao.js gives: { fonte, pontos, segunda }. */
+  function serieLoja(hist, cc){
+    let s;
+    if(cc) s = hist.filter(h => h.pais === cc).map(h => ({ dia: String(h.dia).slice(0, 10), meta: inteiro(h.anuncios_meta), google: inteiro(h.anuncios_google) }));
+    else {
+      const soma = campo => {
+        const porDia = new Map();
+        for(const h of hist){ const v = inteiro(h[campo]); if(v == null) continue; const k = String(h.dia).slice(0, 10), o = porDia.get(k) || { v: 0, ps: new Set() }; o.v += v; o.ps.add(h.pais); porDia.set(k, o); }
+        const dias = [...porDia.keys()].sort(); if(!dias.length) return new Map();
+        const ref = [...porDia.get(dias.at(-1)).ps];
+        return new Map(dias.filter(k => ref.every(p => porDia.get(k).ps.has(p))).map(k => [k, porDia.get(k).v]));
+      };
+      const m = soma("anuncios_meta"), g = soma("anuncios_google");
+      s = [...new Set([...m.keys(), ...g.keys()])].map(k => ({ dia: k, meta: m.has(k) ? m.get(k) : null, google: g.has(k) ? g.get(k) : null }));
+    }
+    s = s.filter(x => /^\d{4}-\d{2}-\d{2}$/.test(x.dia) && (x.meta != null || x.google != null)).sort((a, b) => a.dia < b.dia ? -1 : a.dia > b.dia ? 1 : 0);
+    return Object.assign(EV.anuncios(s), { dias: s });
+  }
+  function graficoLoja(){
+    const cc = lojaMercado, onde = cc ? ` in ${pais(cc)}` : "";
+    const sel = `<select class="field lj-sel" id="ljMercado" aria-label="Market of the chart"><option value="">All markets</option>${MARKETS.map(c => `<option value="${c}"${c === cc ? " selected" : ""}>${esc(pais(c))}</option>`).join("")}</select>`;
+    const topo = `<div class="cp-chart-top"><h2 class="cp-lbl">Active ads over time</h2>${sel}</div>`;
+    const a = EV ? serieLoja(lojaDados.hist, cc) : { pontos: [] };
+    if(!a.pontos.length) return `<section class="cp-card cp-sec cp-chart" data-hist id="ljGraf">${topo}<p class="cp-chart-vazio">No measurements${esc(onde)} yet.</p></section>`;
+    const g = a.fonte === "google", nome = g ? "Google ads" : "ads", doDia = new Map(a.dias.map(x => [x.dia, x])), u = a.pontos.at(-1);
+    const dica = k => { const x = doDia.get(k) || {}, v = g ? x.google : x.meta, p = [diaMes(k)]; if(v != null) p.push(`${fmt(v)} ${nome}`); if(!g && x.google != null) p.push(`${fmt(x.google)} Google ads`); return p.join(" · "); };
+    return `<section class="cp-card cp-sec cp-chart" data-hist id="ljGraf">${topo}
+      <div class="cp-chart-h"><b>${fmt(u.valor)}<small>${nome}${esc(onde)} on ${esc(diaMes(u.dia))}</small></b></div>
+      ${painelGrafico(a.pontos, a.segunda, dica)}${g ? '<p class="cp-chart-n">Google ads (weekly check)</p>' : a.segunda.length ? '<p class="cp-chart-n"><i></i>Lighter line: Google ads (weekly check)</p>' : ""}
+      <div class="cp-chart-x"><span>First check ${esc(diaMes(a.pontos[0].dia))} · ${a.pontos.length} ${a.pontos.length === 1 ? "check" : "checks"} · last check ${esc(diaMes(u.dia))}</span></div></section>`;
+  }
+  function pintarLoja(){
+    if(!lojaAtual || !lojaDados) return;
+    const { loja, tops } = lojaDados, d = lojaAtual, nt = nichosTexto(loja.nichos), desc = String(loja.descricao || "").trim();
+    const lista = tops.filter(t => url(t.link_colecao)).slice(0, 5).map(t => {
+      const n = inteiro(t.anuncios), id = idNaProvenDrop(t.link_colecao);
+      return `<li><div class="lj-top-t"><b>${esc(nomeColecao(t.link_colecao))}</b><span>${[n != null ? `${fmt(n)} ${n === 1 ? "ad" : "ads"}` : "", t.desde ? `since ${esc(diaMes(t.desde))}` : ""].filter(Boolean).join(" · ")}</span></div>
+        <div class="lj-top-a"><a class="btn btn-sm" href="${esc(url(t.link_colecao))}" target="_blank" rel="noopener noreferrer" data-lj-col>Open store collection ${SETA}</a>${id ? `<button class="btn btn-sm lj-pd" type="button" data-ver-c="${esc(id)}">View in ProvenDrop</button>` : ""}</div></li>`; }).join("");
+    $("#lojaBox").innerHTML = `<div class="cp-page" data-loja-pag="${esc(d)}">${VOLTAR_LOJA}
+      <header class="cp-head">
+        <div class="cp-id lj-id">${logoLoja(d, loja.logo_url, true)}<div class="min-w-0"><h1>${esc(d)}</h1>${nt ? `<p class="cp-meta"><span>${esc(nt)}</span></p>` : ""}${desc ? `<p class="lj-desc">${esc(desc)}</p>` : ""}</div></div>
+        <div class="cp-acts" id="ljAds">${botaoAds(loja.meta_page_id, lojaMercado, "btn")}</div>
+      </header>
+      <div class="lj-cols">${graficoLoja()}
+        <section class="cp-card cp-sec" id="ljTops"><h2 class="cp-lbl">Top collections</h2>${lista ? `<ol class="lj-tops">${lista}</ol>` : '<p class="text-[13.5px] text-ink-2">No collections measured for this store yet.</p>'}</section>
+      </div></div>`;
+    ligarGrafico($("#ljGraf"));
+  }
+  /* Another market: only the chart and the "See their ads" link change. */
+  document.addEventListener("change", e => {
+    if(e.target.id !== "ljMercado" || !lojaDados) return;
+    lojaMercado = MARKETS.includes(e.target.value) ? e.target.value : "";
+    $("#ljGraf").outerHTML = graficoLoja(); ligarGrafico($("#ljGraf"));
+    $("#ljAds").innerHTML = botaoAds(lojaDados.loja.meta_page_id, lojaMercado, "btn");
+    $("#ljMercado").focus();
+  });
+
+  /* ── trending (2026-12-06; migrations 0036 and 0037) ────────────── */
+  /* "Trending": per country, the keywords the routine measures (trending_keywords: change of Google searches in 30
+     days, Meta ads mentioning it, stores we track, peak month, rising searches, linked collections) and, for the chosen
+     one, its weekly series (trending_series: Google Trends 0-100 and Meta ads). Read-only; RLS decides who reads (as for
+     the lists). Before the migration, or on any error, the tab says there is nothing measured yet. A missing value is
+     shown as "—" (or left out), never as 0. Light on purpose: one list, one line of facts, one chart, three lines. */
+  const TR_PAIS_KEY = "pd_trending_pais";
+  let trPais = (() => { try { const v = localStorage.getItem(TR_PAIS_KEY); return MARKETS.includes(v) ? v : MARKETS[0]; } catch { return MARKETS[0]; } })();
+  const trCache = new Map();      /* country → rows of trending_keywords (kept for this visit) */
+  const trSerieCache = new Map(); /* "CC|keyword" → rows of trending_series */
+  let trSel = null, trNicho = "", trFalhou = null;
+  const TR_ERRO = "The keywords could not be loaded right now.";   /* same wording as Today and the Library */
+  const TR_NICHOS = [["", "All"], ["Roupa Feminina", "Women"], ["Roupa Masculina", "Men"], ["House Decor", "Home"]];
+  const MESES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  /* Search key: lower case, no accents, the letters NFD does not split folded by hand (ø, æ, œ, ß, ł, đ), single spaces.
+     "panier a linge" finds "Panier à linge"; "strikket troje" finds "Strikket trøje". Same rule as publicar_plataforma.py. */
+  const DOBRA = { "ø": "o", "æ": "ae", "œ": "oe", "ß": "ss", "ł": "l", "đ": "d" };
+  const dobrar = s => String(s ?? "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[øæœßłđ]/g, c => DOBRA[c]).replace(/\s+/g, " ").trim();
+  const trNome = r => String(r.keyword_en || "").trim() || String(r.keyword || "").trim();
+  const numero = v => { if(v == null || v === "") return null; const n = Number(v); return Number.isFinite(n) ? n : null; };
+  const pct = v => { const n = numero(v); if(n == null) return "—"; const k = Math.round(n); return k > 0 ? `+${fmt(k)}%` : k < 0 ? `−${fmt(-k)}%` : "0%"; };
+  const trD30 = v => { const n = numero(v), k = n == null ? null : Math.round(n); return k == null ? '<span class="tr-d">—</span>' : k > 0 ? `<span class="tr-d up">▲ ${pct(k)}</span>` : k < 0 ? `<span class="tr-d down">▼ ${pct(k)}</span>` : '<span class="tr-d">0%</span>'; };
+  const trLista = v => (Array.isArray(v) ? v : []).map(s => String(s ?? "").trim()).filter(Boolean);
+  const mesData = s => Date.parse(String(s).slice(0, 10) + "T12:00:00Z");
+  const MESES_LONGOS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  /* Google searches a month (volume_mensal, migration 0037): "~880", "~1.2k", "~12k", "~1.2M". Empty → null (nothing shown). */
+  const trVolume = v => { const n = numero(v); if(n == null || n < 0) return null; const r = Math.round(n);
+    if(r < 1000) return `~${r}`;
+    if(r < 1e4){ const k = Math.round(r / 100) / 10; if(k < 10) return `~${k.toFixed(1)}k`; }   // 9 960 rounds to 10k: next line
+    if(r < 1e6){ const k = Math.round(r / 1000); if(k < 1000) return `~${k}k`; }                   // 999 600 rounds to 1000k: millions
+    const m = r / 1e6; return m < 9.95 ? `~${m.toFixed(1)}M` : `~${Math.round(m)}M`; };
+  const hojeISO = (dias = 0) => { const d = new Date(); d.setDate(d.getDate() + dias); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+  const TR_COLS = "pais,keyword,keyword_en,nicho,d30,pico_mes,related,anuncios_meta,lojas_seguidas,colecoes,atualizado_em";
+  const TR_COLS_0037 = ",volume_mensal,proximo_pico,subida_esperada";
+  { const sel = $("#trPais"); sel.innerHTML = MARKETS.map(c => `<option value="${c}">${esc(pais(c))}</option>`).join(""); sel.value = trPais;
+    sel.addEventListener("change", () => { if(!MARKETS.includes(sel.value)) return; trPais = sel.value; trSel = null; try { localStorage.setItem(TR_PAIS_KEY, trPais); } catch { /* private mode */ } carregarTrending(); });
+    $("#trNichos").innerHTML = TR_NICHOS.map(([v, l]) => `<button type="button" data-tr-nicho="${esc(v)}" aria-pressed="${v === trNicho}">${esc(l)}</button>`).join("");
+    $("#trNichos").addEventListener("click", e => { const b = e.target.closest("[data-tr-nicho]"); if(!b) return; trNicho = b.dataset.trNicho; $("#trNichos").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x === b))); pintarTrending(); });
+    $("#trBusca").addEventListener("input", () => pintarTrending()); }
+  /* The country the tab opens on (2026-12-06): the one chosen before (kept in this browser), else the member's market
+     (subscritores.paises), else the first of MARKETS, each only if it has keywords. Read once per visit, from the
+     all-countries read that "Where else it's hot" uses anyway. If that read fails or comes back empty, the tab stays
+     on the usual country. */
+  let trInicial = false;
+  async function trPaisInicial(){
+    let guardado = null; try { guardado = localStorage.getItem(TR_PAIS_KEY); } catch { /* private mode */ }
+    const antes = trPais;
+    $("#trBox").innerHTML = '<div class="empty">Loading…</div>'; $("#trRodape").hidden = true; $("#trNichos").hidden = true; $("#trProx").hidden = true;
+    await carregarTrTodos();
+    if(!trTodos || trPais !== antes) return;   // no list of countries, or a country was chosen meanwhile
+    const com = new Set(trTodos.map(x => String(x.pais ?? "").trim().toUpperCase()));
+    const meus = (Array.isArray(sub?.paises) ? sub.paises : []).map(p => String(p ?? "").trim().toUpperCase());
+    const cc = [guardado, ...meus, ...MARKETS].find(p => MARKETS.includes(p) && com.has(p));
+    if(cc) trPais = cc;
+  }
+  async function carregarTrending(){
+    if(!trInicial){ trInicial = true; await trPaisInicial(); }
+    const cc = trPais, box = $("#trBox"); $("#trPais").value = cc;
+    if(!trCache.has(cc)){
+      box.innerHTML = '<div class="empty">Loading…</div>'; $("#trRodape").hidden = true; $("#trNichos").hidden = true; $("#trProx").hidden = true;
+      let rows = null; trFalhou = null;
+      const ler = cols => sb.from("trending_keywords").select(cols).eq("pais", cc).order("d30", { ascending: false, nullsFirst: false }).order("keyword");
+      try { let { data, error } = await ler(TR_COLS + TR_COLS_0037);
+        /* before migration 0037 the three new columns do not exist (42703): read without them (no Coming up, no volume) */
+        if(error && error.code === "42703") ({ data, error } = await ler(TR_COLS));
+        if(!error && Array.isArray(data)) rows = data; } catch { /* network: the "could not be loaded" notice below */ }
+      /* a failed read (network, RLS, table missing) is not an empty country: say so, and do not keep it (next visit retries) */
+      if(!rows) trFalhou = cc;
+      if(rows) trCache.set(cc, rows.filter(r => String(r.keyword || "").trim()).sort((a, b) => { const x = numero(a.d30), y = numero(b.d30); return (x == null) - (y == null) || (y ?? 0) - (x ?? 0) || trNome(a).localeCompare(trNome(b)); }));
+      if(trPais !== cc) return;   // another country was chosen meanwhile
+    }
+    pintarTrending();
+  }
+  /* The list (country, niche, search) and the detail of the chosen keyword. The search looks in every keyword of the
+     country (keyword and keyword_en), whatever the niche: "We don't track this keyword yet." is then true. */
+  function pintarTrending(){
+    const cc = trPais, box = $("#trBox"), rod = $("#trRodape"), rows = trCache.get(cc) || [];
+    pintarTrProx(rows);
+    if(!trCache.has(cc) && trFalhou === cc){ box.innerHTML = `<div class="empty">${TR_ERRO}</div>`; rod.hidden = true; $("#trNichos").hidden = true; return; }
+    if(!rows.length){ box.innerHTML = `<div class="empty">Arrives with the next weekly update.</div>`; rod.hidden = true; $("#trNichos").hidden = true; return; }
+    $("#trNichos").hidden = false;
+    const termo = dobrar($("#trBusca").value);
+    const vis = termo ? rows.filter(r => dobrar(r.keyword).includes(termo) || dobrar(r.keyword_en).includes(termo)) : rows.filter(r => !trNicho || String(r.nicho || "").trim().toLowerCase() === trNicho.toLowerCase());
+    if(!vis.some(r => r.keyword === trSel)) trSel = vis.length ? vis[0].keyword : null;
+    const listaHtml = vis.length ? vis.map(r => `<button type="button" class="tr-row" data-tr-kw="${esc(r.keyword)}" aria-current="${r.keyword === trSel}"><span>${esc(trNome(r))}</span>${trD30(r.d30)}</button>`).join("")
+      : termo ? "" : `<p class="tr-vazio">No keywords in this niche yet.</p>`;
+    box.innerHTML = `<div class="tr-grid"><div class="tr-lista" id="trLista"${!vis.length && termo ? " hidden" : ""}>${listaHtml}</div><div class="tr-det" id="trDet" aria-live="polite"></div></div>`;
+    const ult = rows.map(r => String(r.atualizado_em || "").slice(0, 10)).filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d)).sort().at(-1);
+    rod.textContent = `${ult ? `Updated ${dia(ult)}. ` : ""}Google searches are relative (0-100). Meta ads include all advertisers.`; rod.hidden = false;
+    if(!vis.length && termo){ $("#trDet").innerHTML = `<h2>${esc($("#trBusca").value.trim())}</h2><p class="tr-facts">We don't track this keyword yet.</p>`; return; }
+    pintarTrDetalhe();
+  }
+  /* "Coming up" (migration 0037): up to 5 keywords of the country whose usual peak week (proximo_pico, the Monday of
+     that week) has not ended yet: proximo_pico >= today - 6 days, so the peak week in course counts. The nearest first
+     (same week: the bigger expected rise first). The month shown is that of the later of proximo_pico and today (a
+     peak week that began on 30 November says "December" on 2 December). Every keyword of the country, whatever the
+     niche or the search. None → the section is not shown. */
+  function pintarTrProx(rows){
+    const box = $("#trProx"), hoje = hojeISO(), desde = hojeISO(-6);
+    const prox = rows.map(r => ({ r, d: String(r.proximo_pico ?? "").slice(0, 10), s: numero(r.subida_esperada) }))
+      .filter(x => /^\d{4}-\d{2}-\d{2}$/.test(x.d) && x.d >= desde && Number.isFinite(mesData(x.d)))
+      .sort((a, b) => (a.d < b.d ? -1 : a.d > b.d ? 1 : 0) || (a.s == null) - (b.s == null) || (b.s ?? 0) - (a.s ?? 0) || trNome(a.r).localeCompare(trNome(b.r))).slice(0, 5);
+    if(!prox.length){ box.hidden = true; box.innerHTML = ""; return; }
+    box.innerHTML = `<h2 class="tr-prox-h">Coming up</h2>` + prox.map(({ r, d, s }) => `<button type="button" class="tr-up" data-tr-up="${esc(r.keyword)}"><span class="tr-up-k">${esc(trNome(r))}</span> · Usually peaks in ${MESES_LONGOS[new Date(mesData(d > hoje ? d : hoje)).getUTCMonth()]}${s == null ? "" : ` · ${pct(s)} vs now (last year)`}</button>`).join("");
+    box.hidden = false;
+  }
+  /* Opens a keyword (of this country or another): clears the search and the niche, so the list shows it, and selects it.
+     Another country becomes the chosen one (remembered), without reloading the page. */
+  function trAbrir(cc, kw){
+    if(!MARKETS.includes(cc)) return;
+    trSel = kw; trNicho = ""; $("#trBusca").value = "";
+    $("#trNichos").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.trNicho === "")));
+    if(cc !== trPais){ trPais = cc; try { localStorage.setItem(TR_PAIS_KEY, cc); } catch { /* private mode */ } }
+    carregarTrending().then(() => { if(matchMedia("(max-width: 759px)").matches) $("#trDet")?.scrollIntoView({ block: "start", behavior: "smooth" }); });
+  }
+  $("#trProx").addEventListener("click", e => { const b = e.target.closest("[data-tr-up]"); if(b) trAbrir(trPais, b.dataset.trUp); });
+  /* "Where else it's hot": the same keyword_en (folded as in the search) in the other countries. One read of every
+     country's keywords (pais, keyword, keyword_en, d30), kept for the visit only when it worked and brought rows: an
+     error or an empty answer (no session or no access yet) is not kept and is tried again when the next keyword is
+     opened (at most once per opening). Until then the line is simply not shown. */
+  let trTodos = null, trTodosP = null, trTodosTentou = "";
+  function carregarTrTodos(){
+    if(trTodos || trTodosP) return trTodosP;
+    trTodosP = (async () => { let rows = null;
+      try { const { data, error } = await sb.from("trending_keywords").select("pais,keyword,keyword_en,d30").order("pais").order("keyword").range(0, 999); if(!error && Array.isArray(data) && data.length) rows = data; } catch { /* network: no line */ }
+      trTodos = rows; trTodosP = null; if(rows) pintarTrOnde(); })();
+    return trTodosP;
+  }
+  function trOnde(cc, r){
+    const k = dobrar(r.keyword_en); if(!k || !trTodos) return "";
+    const por = new Map();
+    /* two keywords of one country with the same keyword_en: the one with the highest d30 (null last; tie: the first by keyword) */
+    for(const x of trTodos){ const p = String(x.pais ?? "").trim().toUpperCase(); if(p === cc || !MARKETS.includes(p) || !String(x.keyword ?? "").trim() || dobrar(x.keyword_en) !== k) continue;
+      const a = por.get(p), dx = numero(x.d30), da = a ? numero(a.d30) : null; if(!a || (dx != null && (da == null || dx > da))) por.set(p, x); }
+    const ps = MARKETS.filter(p => por.has(p)); if(!ps.length) return "";
+    return `<p>Where else it's hot: ${ps.map(p => `<a href="/trending" data-tr-onde="${esc(p)}" data-tr-okw="${esc(por.get(p).keyword)}">${esc(pais(p))}</a> ${pct(por.get(p).d30)}`).join(" · ")}</p>`;
+  }
+  function pintarTrOnde(){   /* the cross-country read arrived after the detail was painted */
+    const slot = $("#trDet .tr-onde"); if(!slot) return;
+    const r = (trCache.get(trPais) || []).find(x => x.keyword === trSel); slot.innerHTML = r ? trOnde(trPais, r) : "";
+  }
+  $("#trBox").addEventListener("click", e => {
+    const b = e.target.closest("[data-tr-kw]");
+    if(b){ trSel = b.dataset.trKw; $("#trBox").querySelectorAll("[data-tr-kw]").forEach(x => x.setAttribute("aria-current", String(x === b))); pintarTrDetalhe();
+      if(matchMedia("(max-width: 759px)").matches) $("#trDet")?.scrollIntoView({ block: "start", behavior: "smooth" }); return; }
+    const o = e.target.closest("[data-tr-onde]");
+    if(o){ if(e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); trAbrir(o.dataset.trOnde, o.dataset.trOkw); return; }
+    const c = e.target.closest("[data-tr-c]");
+    if(c){ if(e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); abrirPagina(c.dataset.trC); }
+  });
+  /* The same collection in the member area: the newest visible sending of that link (its title and its page ?c=<id>). */
+  const colNaProvenDrop = link => { const k = normLink(link); if(!k) return null; const r = feedTodos.find(x => visivel(x) && normLink(x.link_colecao) === k); const id = String(r?.id_curto || "").toUpperCase(); return C_RE.test(id) ? { id, nome: titulo(r) } : null; };
+  async function pintarTrDetalhe(){
+    const det = $("#trDet"); if(!det || $("#tTrending").hidden) return;
+    const cc = trPais, r = (trCache.get(cc) || []).find(x => x.keyword === trSel); if(!r) return;
+    const chaveS = cc + "|" + r.keyword;
+    if(!trTodos && trTodosTentou !== chaveS){ trTodosTentou = chaveS; carregarTrTodos(); }   // "Where else": never waited for
+    const facto = v => { const n = inteiro(v); return n == null ? "—" : fmt(n); };
+    const rel = trLista(r.related);
+    const cols = [...new Map(trLista(r.colecoes).map(colNaProvenDrop).filter(Boolean).map(c => [c.id, c])).values()];
+    const vol = trVolume(r.volume_mensal);   /* empty: left out (never "—") */
+    /* "stores we track" only when it was measured (2026-12-06: null → the part is left out, not "—") */
+    const factos = [`Searches <b>${pct(r.d30)}</b> in 30 days`, ...(vol ? [`<b>${vol}</b> searches/month`] : []), `<b>${facto(r.anuncios_meta)}</b> Meta ads mentioning it`, ...(inteiro(r.lojas_seguidas) == null ? [] : [`<b>${facto(r.lojas_seguidas)}</b> stores we track`])];
+    const mais = [`<p>Searched as “${esc(String(r.keyword).trim())}” in ${esc(pais(cc))}.</p>`];
+    if(rel.length) mais.push(`<p>Rising: ${rel.map(esc).join(", ")}.</p>`);
+    if(cols.length) mais.push(`<p>In ProvenDrop: ${cols.map(c => `<a href="/app.html?c=${esc(c.id)}" data-tr-c="${esc(c.id)}">${esc(c.nome)}</a>`).join(", ")}</p>`);
+    const pintar = serie => { if(trSel !== r.keyword || trPais !== cc) return;
+      const pico = trPico(serie, r.pico_mes), fs = pico ? [...factos, pico] : factos;
+      det.innerHTML = `<h2>${esc(trNome(r))}</h2><p class="tr-facts">${fs.map(f => `<span class="tr-f">${f}</span>`).join(" · ")}</p>${serie == null ? '<p class="tr-nodata">Loading…</p>' : serie === false ? '<p class="tr-nodata">The chart could not be loaded right now.</p>' : trGrafico(serie)}<div class="tr-more">${mais.join("")}<div class="tr-onde">${trOnde(cc, r)}</div></div>`; };
+    if(trSerieCache.has(chaveS)) return pintar(trSerieCache.get(chaveS));
+    pintar(null);
+    let serie = null;   /* null after the read: it failed (shown as "could not be loaded", never as "No data"); not kept */
+    try { const { data, error } = await sb.from("trending_series").select("semana,google,anuncios_meta").eq("pais", cc).eq("keyword", r.keyword).order("semana"); if(!error && Array.isArray(data)){ serie = data; trSerieCache.set(chaveS, data); } } catch { /* network: the notice below */ }
+    pintar(serie || false);
+  }
+  /* The Google weeks the chart draws: a value, and up to 52 weeks back from the newest row (exactly 52 weekly rows). */
+  const trLinha = serie => { const s = serie.map(x => ({ t: mesData(x.semana), g: inteiro(x.google), m: inteiro(x.anuncios_meta) })).filter(x => Number.isFinite(x.t)).sort((a, b) => a.t - b.t);
+    const fim = s.length ? s.at(-1).t : 0; return { s, fim, linha: s.filter(x => x.g != null && x.t > fim - 364 * 864e5) }; };
+  /* "peaks in <month>" read from the line the chart draws, so it never contradicts it (2026-12-06): the latest week with
+     the highest value; if that is the newest week drawn (the last complete week), "rising now". While the series loads
+     nothing is said; if it could not be read, the stored pico_mes is used. */
+  function trPico(serie, picoMes){
+    if(serie == null) return "";
+    if(serie === false){ const p = inteiro(picoMes); return p >= 1 && p <= 12 ? `peaks in <b>${MESES[p - 1]}</b>` : ""; }
+    const { linha } = trLinha(serie); if(linha.length < 2) return "";
+    const max = Math.max(...linha.map(x => x.g)), pk = linha.findLast(x => x.g === max);
+    return pk === linha.at(-1) ? "<b>rising now</b>" : `peaks in <b>${MESES[new Date(pk.t).getUTCMonth()]}</b>`;
+  }
+  /* One chart, on one axis of dates: the Google line (weeks with a value, up to 52 weeks back from the newest row) and
+     the Meta bars (weeks with a value in the last 84 days). A week without a value has no point and no bar; a measured
+     0 gets a thin bar. No Google point at all: "no data" instead of the chart. */
+  function trGrafico(serie){
+    const { s, fim, linha } = trLinha(serie), DIA = 864e5;
+    if(!s.length) return '<p class="tr-nodata">No data</p>';
+    const barras = s.filter(x => x.m != null && x.t > fim - 84 * DIA);   /* exactly 12 weekly rows */
+    if(!linha.length) return '<p class="tr-nodata">No data</p>';
+    const ini = Math.min(linha[0].t, barras.length ? barras[0].t : Infinity, fim - 7 * DIA), W = 600, H = 216, span = Math.max(DIA, fim - ini);
+    const X = t => (t - ini) / span * W, Y = g => 6 + (1 - Math.max(0, Math.min(100, g)) / 100) * (H - 12);
+    const mMax = Math.max(1, ...barras.map(x => x.m)), bw = Math.max(4, 4 * DIA / span * W);
+    const rects = barras.map(x => { const h = Math.max(1.5, x.m / mMax * H * 0.22); return `<rect class="tr-bar" x="${Math.max(0, Math.min(W - bw, X(x.t) - bw / 2)).toFixed(1)}" y="${(H - h).toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="2"><title>${esc(diaMes(new Date(x.t).toISOString().slice(0, 10)))} · ${fmt(x.m)} Meta ${x.m === 1 ? "ad" : "ads"}</title></rect>`; }).join("");
+    const pts = linha.map(x => `${X(x.t).toFixed(1)},${Y(x.g).toFixed(1)}`).join(" ");
+    /* month labels (HTML, so the stretched SVG never distorts them): every 2nd month, every 3rd on phones */
+    const rot = []; { const d = new Date(ini); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() + 1); d.setUTCHours(12, 0, 0, 0);
+      for(let k = 0; d.getTime() <= fim; k++, d.setUTCMonth(d.getUTCMonth() + 1)){ const p = (d.getTime() - ini) / span * 100; if(p < 3 || p > 97) continue;
+        if(k % 2 && k % 3) continue; rot.push(`<span class="${[k % 2 ? "n2" : "", k % 3 ? "n3" : ""].join(" ").trim()}" style="left:${p.toFixed(2)}%">${MESES[d.getUTCMonth()]}</span>`); } }
+    return `<div class="tr-fig" data-tr-graf><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Google searches over the last 12 months and Meta ads over the last 12 weeks">
+        <line class="tr-base" x1="0" y1="${H}" x2="${W}" y2="${H}"/>${rects}${linha.length > 1 ? `<polyline class="tr-line" points="${pts}"/>` : `<circle class="tr-pt" cx="${pts.split(",")[0]}" cy="${pts.split(",")[1]}" r="3"/>`}</svg>
+        <div class="tr-x" aria-hidden="true">${rot.join("")}</div></div>
+      <p class="tr-leg"><span><i class="l"></i>Google Trends, last 12 months</span><span><i class="b"></i>Meta ads, last 12 weeks</span></p>`;
+  }
+
   /* ── library (was "Archive" until 2026-11-08) ───────────────────── */
   /* One load at a time (go("arquivo") and abrirColecao() may both ask for it); a failed load can be retried. */
   let arquivoACarregar = null;
@@ -490,15 +1491,19 @@
     if(arquivoACarregar) return arquivoACarregar;
     arquivoACarregar = (async () => {
       const box = $("#arqBox"); box.innerHTML = '<div class="empty">Loading…</div>';
-      const { data, error } = await sb.from("verdes").select("*").order("data_aprovacao", { ascending: false });
+      const { data, error } = await sb.from("verdes").select(COLS_VERDES).order("data_aprovacao", { ascending: false });
       if(error){ box.innerHTML = '<div class="empty">The library could not be loaded right now.</div>'; return; }
       verdes = data || [];
+      if(feedRows.length) renderFeed();   // the cards can now say "Still active"
+      renderPrefsForm();
       renderVerTodos();
       const rows = biblioteca();
       const nichos = [...new Set(rows.map(r => r.nicho).filter(Boolean))], paises = [...new Set(rows.map(r => String(r.mercado_destaque||"").toUpperCase()).filter(Boolean))].sort();
-      $("#fNicho").innerHTML = '<option value="">All</option>' + nichos.map(n => `<option value="${esc(n)}">${esc(nicho(n))}</option>`).join("");
-      $("#fPais").innerHTML = '<option value="">All</option>' + paises.map(p => `<option value="${esc(p)}">${esc(pais(p))}</option>`).join("");
+      $("#fNicho").innerHTML = '<option value="">All niches</option>' + nichos.map(n => `<option value="${esc(n)}">${esc(nicho(n))}</option>`).join("");
+      $("#fPais").innerHTML = '<option value="">All markets</option>' + paises.map(p => `<option value="${esc(p)}">${esc(pais(p))}</option>`).join("");
       renderArquivo();
+      /* the trend badges and the "stopped advertising" days arrive on their own: the table never waits for them */
+      carregarHistorico().then(ok => { if(ok && (historico.size || terminadas.size) && verdes) renderArquivo(); });
     })().finally(() => { arquivoACarregar = null; });
     return arquivoACarregar;
   }
@@ -512,12 +1517,59 @@
     for(const r of feedTodos){ if(!visivel(r)) continue; const k = chave(r); if(!porChave.has(k)) porChave.set(k, Object.assign({}, r, { enviado_em: r.dia })); }
     for(const v of verdes||[]){
       const k = chave(v), f = porChave.get(k); if(retiradas.has(k)) continue;
-      if(f) Object.assign(f, { estado: "aprovada", data_aprovacao: v.data_aprovacao, ainda_a_anunciar: v.ainda_a_anunciar, anuncios_ultima_verificacao: v.anuncios_ultima_verificacao, ultima_verificacao: v.ultima_verificacao, scores_mercado: v.scores_mercado ?? f.scores_mercado, zip_path: f.zip_path || v.zip_path || null, zip_url: f.zip_url || v.zip_url || null });
+      if(f) Object.assign(f, { estado: "aprovada", data_aprovacao: v.data_aprovacao, ainda_a_anunciar: v.ainda_a_anunciar, anuncios_ultima_verificacao: v.anuncios_ultima_verificacao, ultima_verificacao: v.ultima_verificacao, scores_mercado: v.scores_mercado ?? f.scores_mercado, zip_path: f.zip_path || v.zip_path || null });
       else porChave.set(k, Object.assign({}, v, { estado: v.estado || "aprovada", enviado_em: v.data_aprovacao }));
     }
+    /* 2026-12-03: a collection the routine recorded as stopped (colecao_terminada) is "No longer advertising", with that day. */
+    if(terminadas.size) for(const r of porChave.values()){ const fim = terminadas.get(linkDe(r)); if(fim) Object.assign(r, { ainda_a_anunciar: false, terminada_em: fim }); }
     return [...porChave.values()].sort((a, b) => ((b.ainda_a_anunciar === true) - (a.ainda_a_anunciar === true)) || ((Number(b.score) || 0) - (Number(a.score) || 0)) || String(b.enviado_em||"").localeCompare(String(a.enviado_em||"")));
   }
-  ["#fNicho","#fPais","#fPlat","#fAtivas","#fTodos"].forEach(s => $(s).addEventListener("change", renderArquivo));
+  ["#fNicho","#fPais","#fPlat","#fAtivas","#fGrowing","#fTodos"].forEach(s => $(s).addEventListener("change", renderArquivo));
+  /* Search (2026-12-05): by collection name and niche, on the rows already loaded. */
+  $("#fBusca").addEventListener("input", renderArquivo);
+
+  /* ── Library order by column (2026-11-28) ───────────────────────── */
+  /* Every header is a button with aria-sort. 1st click: biggest / newest first (A→Z for the two text columns);
+     2nd click: the other way. Applied after the filters; until a column is chosen the old order stays (your niches
+     first, then still advertising and score). The choice is kept in localStorage. Rows without a value go last in
+     both directions (Reach: "Not public", "Google ads · reach not public" and no Meta data). Phones use #fOrdem. */
+  const ORD_KEY = "pd_lib_ordem";
+  const ORD_COLS = {
+    sent:       { txt: false, v: r => { const d = parse(r.enviado_em); return d ? d.getTime() : null; } },
+    status:     { txt: false, v: r => ({ aprovada: 2, observar: 1 })[situacao(r)] ?? 0 },
+    collection: { txt: true,  v: r => titulo(r).toLowerCase() },
+    niche:      { txt: true,  v: r => (nicho(r.nicho) + " " + pais(r.mercado_destaque)).trim().toLowerCase() || null },
+    score:      { txt: false, v: r => r.score == null || r.score === "" || !Number.isFinite(Number(r.score)) ? null : Number(r.score) },
+    ads:        { txt: false, v: r => { const a = r.anuncios_ultima_verificacao != null ? r.anuncios_ultima_verificacao : r.anuncios_ativos; return a == null || a === "" ? null : Number(a); } },
+    reach:      { txt: false, v: r => { const a = r.alcance_eu == null || r.alcance_eu === "" ? 0 : Number(r.alcance_eu); return a > 0 ? a : null; } },
+    days:       { txt: false, v: r => { const n = r.ainda_a_anunciar === false ? null : diasAgora(r); return n != null ? n : (r.dias_ativo == null || r.dias_ativo === "" ? null : Number(r.dias_ativo)); } },
+  };
+  let ordemLib = null;   // { col, dir: "asc" | "desc" } or null (default order)
+  try { const o = JSON.parse(localStorage.getItem(ORD_KEY) || "null"); if(o && ORD_COLS[o.col] && (o.dir === "asc" || o.dir === "desc")) ordemLib = o; } catch { /* private mode */ }
+  function guardarOrdem(){ try { ordemLib ? localStorage.setItem(ORD_KEY, JSON.stringify(ordemLib)) : localStorage.removeItem(ORD_KEY); } catch { /* private mode */ } }
+  function ordenarLib(rows){
+    if(!ordemLib) return rows;
+    const c = ORD_COLS[ordemLib.col], s = ordemLib.dir === "asc" ? 1 : -1;
+    const k = rows.map((r, i) => ({ r, i, v: c.v(r) }));
+    k.sort((a, b) => {
+      if(a.v == null || b.v == null) return (a.v == null) - (b.v == null) || a.i - b.i;   // no value: always last
+      const d = c.txt ? String(a.v).localeCompare(String(b.v), "en", { sensitivity: "base" }) : a.v - b.v;
+      return d ? s * d : a.i - b.i;
+    });
+    return k.map(x => x.r);
+  }
+  /* First click on a column: newest / biggest first (A→Z for text); the same column again: the other way. */
+  function escolherOrdem(col){
+    const prim = ORD_COLS[col].txt ? "asc" : "desc";
+    ordemLib = ordemLib && ordemLib.col === col ? { col, dir: ordemLib.dir === "asc" ? "desc" : "asc" } : { col, dir: prim };
+    guardarOrdem(); renderArquivo();
+    requestAnimationFrame(() => $(`#arqBox [data-ord="${col}"]`)?.focus({ preventScroll: true }));
+  }
+  const SETAS = { asc: "▲", desc: "▼", none: "↕" };
+  const cab = (col, rotulo, cls, titulo) => { const at = ordemLib && ordemLib.col === col ? ordemLib.dir : "none";
+    return `<th${cls ? ` class="${cls}"` : ""} aria-sort="${at === "asc" ? "ascending" : at === "desc" ? "descending" : "none"}"${titulo ? ` title="${titulo}"` : ""}><button class="th-ord${at !== "none" ? " on" : ""}" type="button" data-ord="${col}">${rotulo}<span class="seta" aria-hidden="true">${SETAS[at]}</span></button></th>`; };
+  document.addEventListener("click", e => { const b = e.target.closest("#arqBox [data-ord]"); if(b) escolherOrdem(b.dataset.ord); });
+  $("#fOrdem").addEventListener("change", e => { const [col, dir] = String(e.target.value).split(":"); ordemLib = ORD_COLS[col] ? { col, dir } : null; guardarOrdem(); renderArquivo(); });
   /* Library and your niches (2026-11-08): with niches chosen, only those are listed until "Show all" is ticked; with
      "Show all" (or no niches) every collection is listed, yours first. */
   const prefNichos = () => new Set((sub?.nichos||[]).map(s => s.toLowerCase()));
@@ -526,36 +1578,48 @@
      plats() reads plataformas / anuncios_meta / anuncios_google, so a Google-only store is never shown as Meta. */
   const plataformaOk = (r, pl) => !pl || (pl === "both" ? plats(r).length === 2 : plats(r).includes(pl));
   function renderArquivo(){
-    const n = $("#fNicho").value, p = $("#fPais").value, pl = $("#fPlat").value, so = $("#fAtivas").checked;
+    const n = $("#fNicho").value, p = $("#fPais").value, pl = $("#fPlat").value, so = $("#fAtivas").checked, sg = $("#fGrowing").checked, q = $("#fBusca").value.trim().toLowerCase();
     const temPref = prefNichos().size > 0, todos = !temPref || $("#fTodos").checked;
     $("#fTodosWrap").hidden = !temPref;
-    const rows = biblioteca().filter(r => (todos || ehPref(r)) && (!n || r.nicho === n) && (!p || String(r.mercado_destaque||"").toUpperCase() === p) && plataformaOk(r, pl) && (!so || r.ainda_a_anunciar === true))
-      .sort((a, b) => ehPref(b) - ehPref(a));   /* stable: keeps "still advertising, then score" inside each group */
-    if(!rows.length){ $("#arqBox").innerHTML = `<div class="empty" style="border:0">${temPref && !todos ? "No collections in your niches match these filters. Tick “Show all” to see the other niches." : "No collections match these filters."}</div>`; return; }
-    /* Same shape as the daily table so the whole row fits at 1280 without horizontal scroll (2026-11-08): the kit
-       under the collection name, platform chips and "still advertising" under the status, market under the niche. */
-    $("#arqBox").innerHTML = `<table class="dt"><thead><tr><th>Sent</th><th>Status</th><th>Collection · kit</th><th>Niche · market</th><th class="text-right">Score</th><th class="text-right" title="Active ads when sent, on Google, at the last check">Ads</th><th class="text-right" title="Meta reach">Reach</th><th class="text-right" title="Days advertising">Days</th></tr></thead><tbody>${rows.map(r => {
-      const ok = aprovada(r), lk = ligacao(r), an = analisado(r), mk = String(r.mercado_destaque||"").toUpperCase(), sc = scoreMercado(r);
-      const kit = temKit(r) ? botaoKit(r, "Download Launch Kit") : `<span class="sub">No kit for this one</span>`;
-      const ainda = r.ainda_a_anunciar === true ? `<span class="sub mt-2 font-semibold !text-ok">Still advertising</span>` : r.ainda_a_anunciar === false ? `<span class="sub mt-2">No longer advertising</span>` : "";
+    const filtradas = biblioteca().filter(r => (todos || ehPref(r)) && (!q || (titulo(r) + " " + nicho(r.nicho)).toLowerCase().includes(q)) && (!n || r.nicho === n) && (!p || String(r.mercado_destaque||"").toUpperCase() === p) && plataformaOk(r, pl) && (!so || r.ainda_a_anunciar === true) && (!sg || seloDe(r)?.tipo === "growing"));
+    /* A chosen column replaces the default order; otherwise your niches first (stable: keeps "still advertising, then score"). */
+    const rows = ordemLib ? ordenarLib(filtradas) : filtradas.sort((a, b) => ehPref(b) - ehPref(a));
+    $("#fOrdem").value = ordemLib ? `${ordemLib.col}:${ordemLib.dir}` : "";
+    if(!rows.length){ $("#arqBox").innerHTML = `<div class="empty">${temPref && !todos ? "No collections in your niches match these filters. Tick “Show all” to see the other niches." : "No collections match these filters."}</div>`; return; }
+    /* A dense table (2026-12-05): photo, name and "niche · sent <day>" | market | ads | trend badge | days | score |
+       status (a dot and a text) | Kit and Open. On a phone it is a compact list: photo, name, market, ads and badge. */
+    $("#arqBox").innerHTML = `<table class="lib"><thead><tr>${cab("collection", "Collection")}<th>Market</th>${cab("ads", "Ads", "r", "Active ads at the last check (or when sent)")}<th>Trend</th>${cab("days", "Days", "r", "Days advertising")}${cab("score", "Score", "r")}${cab("status", "Status", "lib-hst")}<th><span class="sr-only">Kit and collection page</span></th></tr></thead><tbody>${rows.map(r => {
+      const n = r.ainda_a_anunciar === false ? r.dias_ativo : (diasAgora(r) ?? r.dias_ativo), id = C_RE.test(String(r.id_curto || "")) ? String(r.id_curto) : "";
+      const ads = r.anuncios_ultima_verificacao != null ? fmt(r.anuncios_ultima_verificacao) : r.anuncios_ativos != null ? fmt(r.anuncios_ativos) : "", enviado = diaMes(r.enviado_em);
+      const kit = r.zip_path ? `<button class="lkit" type="button" data-zip="${esc(r.zip_path)}" aria-label="Download the kit of ${esc(titulo(r))}">Kit</button>` : "";
+      /* the badge already says "No longer advertising": the status is the short "Ended", not the same words twice */
+      const st = parouSelo(r) ? ponto("off", "Ended", r.terminada_em ? `Stopped advertising on ${diaMes(r.terminada_em)}` : "") : chipEstado(r, false);
       return `<tr${attrC(r)}>
-        <td class="n whitespace-nowrap" data-l="Sent"><span>${esc(diaCurto(r.enviado_em) || "—")}${r.data_aprovacao && r.data_aprovacao !== r.enviado_em ? `<span class="sub">approved ${esc(diaMes(r.data_aprovacao))}</span>` : ""}</span></td>
-        <td data-l="Status"><span class="block min-w-[140px]"><span class="status ${ok ? "go" : "watch"}">${ok ? "Approved" : "Under observation"}</span>${ainda}${chips(r, "mt-2")}</span></td>
-        <td data-l="Collection"><span class="block min-w-[160px] max-w-[240px]">${lk ? `<a class="text-[15px] font-bold leading-snug no-underline hover:underline" href="${esc(lk.href)}" target="_blank" rel="noopener">${esc(titulo(r))}</a>` : `<span class="text-[15px] font-bold leading-snug text-ink">${esc(titulo(r))}</span>`}${lk ? `<a class="sub break-all font-medium no-underline hover:underline" href="${esc(lk.href)}" target="_blank" rel="noopener">${esc(lk.texto)}</a>` : `<span class="sub">${esc(r.loja||"")}</span>`}${an ? `<span class="sub">Analysed ${esc(an)}</span>` : ""}${blocoPorque(r, "why-dt")}<span class="mt-2.5 block">${kit}</span></span></td>
-        <td data-l="Niche"><span class="block min-w-[112px]"><b class="font-semibold">${esc(nicho(r.nicho))}</b>${mk ? `<span class="sub">strongest in ${esc(pais(mk))}</span>` : ""}</span></td>
-        <td class="n md:text-right" data-l="Score"><span class="whitespace-nowrap"><b class="font-extrabold">${score(r.score)}</b>${sc.mk ? `<span class="sub" title="${sc.proprio ? "Score for" : "Approved for"} ${esc(pais(sc.mk))}, the strongest market">${sc.proprio ? `${sc.valor} in ${esc(sc.mk)}` : `for ${esc(sc.mk)}`}</span>` : ""}</span></td>
-        <td class="n md:text-right" data-l="Ads"><span><span class="whitespace-nowrap">${fmt(r.anuncios_ativos)} when sent</span>${Number(googleAds(r)) > 0 ? `<span class="sub">${fmt(googleAds(r))} on Google</span>` : ""}${r.anuncios_ultima_verificacao != null ? `<span class="sub whitespace-nowrap">${fmt(r.anuncios_ultima_verificacao)} on ${esc(diaMes(r.ultima_verificacao) || "—")}</span>` : ""}</span></td>
-        <td class="n md:text-right" data-l="Meta reach"><span>${reach(r)}</span></td>
-        <td class="n md:text-right" data-l="Days advertising"><span>${dias(r)}</span></td>
+        <td class="lib-c"><span class="lib-col"><span class="lthumb">${iconeNicho(r)}${imagem(r)}</span><span class="min-w-0"><b class="lib-n" title="${esc(titulo(r))}">${esc(titulo(r))}</b><span class="sub">${esc(nicho(r.nicho))}${enviado ? ` · sent ${esc(enviado)}` : ""}</span></span></span></td>
+        <td class="lib-mk">${chipMercado(r)}</td>
+        <td class="n lib-a r"${r.anuncios_ultima_verificacao != null ? ` title="At the last check, on ${esc(diaMes(r.ultima_verificacao) || "")}"` : ""}>${ads}${ads ? '<span class="lib-u"> ads</span>' : ""}</td>
+        <td class="lib-t">${blocoSelo(r, "lib-selo")}</td>
+        <td class="n lib-d r">${n != null && n !== "" ? fmt(n) : ""}</td>
+        <td class="n lib-sc r"><b>${score(r.score)}</b></td>
+        <td class="lib-st">${st}</td>
+        <td class="lib-k">${kit}${id ? `<a class="lopen" href="/app.html?c=${esc(id)}" data-abrir="${esc(id)}" aria-label="Open ${esc(titulo(r))}">Open</a>` : ""}</td>
       </tr>`; }).join("")}</tbody></table>`;
   }
+  /* "Open" at the end of a row: the collection page (the row itself opens it too). */
+  document.addEventListener("click", e => { const a = e.target.closest("[data-abrir]"); if(!a || e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); abrirPagina(a.dataset.abrir); });
 
   /* ── preferences ────────────────────────────────────────────────── */
   /* Niches only, and optional (2026-11-08). "Countries you sell in" was removed: subscritores.paises stays in the
      database untouched but is neither shown nor used. */
+  /* Niche cards (2026-12-01): an example image, a tick and how many collections of the niche the Library has.
+     Tapping a card saves at once ("Saved ✓"); there is no Save button. */
+  const NICHO_IMG = { "Roupa Feminina": "/assets/home/s0.webp", "Roupa Masculina": "/assets/home/s1.webp", "House Decor": "/assets/home/s6.webp" };
   function renderPrefsForm(){
-    const n = new Set(sub?.nichos||[]);
-    $("#prefNichos").innerHTML = NICHOS.map(([v,l]) => `<label class="check"><input type="checkbox" name="nicho" value="${esc(v)}"${n.has(v) ? " checked" : ""}> ${esc(l)}</label>`).join("");
+    const n = new Set(sub?.nichos||[]), conta = {};
+    if(!emTeste()){ const vistas = new Set(); for(const r of (verdes ? biblioteca() : feedTodos.filter(visivel))){ const k = chave(r); if(vistas.has(k)) continue; vistas.add(k); conta[r.nicho] = (conta[r.nicho] || 0) + 1; } }
+    const temConta = !emTeste() && feedTodos.length > 0;
+    $("#prefNichos").innerHTML = NICHOS.map(([v,l]) => { const c = conta[v] || 0;
+      return `<button type="button" class="pn${n.has(v) ? " on" : ""}" role="checkbox" aria-checked="${n.has(v)}" data-nicho="${esc(v)}"><span class="pn-img"><img src="${NICHO_IMG[v] || ""}" alt="" width="480" height="480" loading="lazy" decoding="async" data-foto></span><span class="pn-ck" aria-hidden="true">✓</span><span class="pn-t"><b>${esc(l)}</b>${temConta ? `<span>${c} ${c === 1 ? "collection" : "collections"} in the Library</span>` : ""}</span></button>`; }).join("");
   }
   /* Saves the niches (from the Preferences tab or from a bar) and refreshes everything that depends on them. */
   async function guardarNichos(nichos){
@@ -565,11 +1629,16 @@
     renderFeed(); if(feedRows.length) renderSemana(feedRows[0].dia); if(verdes) renderArquivo();
     return true;
   }
-  $("#formPrefs").addEventListener("submit", async e => {
-    e.preventDefault();
-    const nichos = [...$("#formPrefs").querySelectorAll('input[name="nicho"]:checked')].map(i => i.value);
-    if(!await guardarNichos(nichos)) return msg($("#msgPrefs"), "The preferences could not be saved right now.", "erro");
-    msg($("#msgPrefs"), "Preferences saved.");
+  let prefsTimer = null;
+  $("#prefNichos").addEventListener("click", async e => {
+    const b = e.target.closest("[data-nicho]"); if(!b || b.disabled) return;
+    const atuais = new Set(sub?.nichos||[]), v = b.dataset.nicho; if(atuais.has(v)) atuais.delete(v); else atuais.add(v);
+    const novos = NICHOS.map(x => x[0]).filter(x => atuais.has(x)), m = $("#msgPrefs");
+    $("#prefNichos").querySelectorAll("[data-nicho]").forEach(x => { x.disabled = true; });
+    const ok = await guardarNichos(novos);
+    if(!ok){ renderPrefsForm(); m.className = "pn-msg erro"; m.textContent = "The preferences could not be saved right now."; m.hidden = false; return; }
+    m.className = "pn-msg"; m.textContent = "Saved ✓"; m.hidden = false; clearTimeout(prefsTimer); prefsTimer = setTimeout(() => { m.hidden = true; }, 2500);
+    $(`#prefNichos [data-nicho="${CSS.escape(v)}"]`)?.focus();
   });
   /* Niches bar on Today and Library (2026-11-08): "Your niches: … · Edit"; Edit opens the same choice right there. */
   function renderBarras(){
@@ -577,10 +1646,10 @@
     const escolhidos = NICHOS.filter(([v]) => n.includes(v)).length, lema = $("#hojeLema");
     /* Only true, and only shown, when one or two of the three niches are chosen. */
     if(lema) lema.textContent = escolhidos > 0 && escolhidos < NICHOS.length ? "Your niches first" : "";
-    const lista = n.length ? `<b class="text-ink">${esc(n.map(nicho).join(", "))}</b>` : `<span class="text-ink-3">none chosen — all collections, in the list’s order</span>`;
+    const lista = n.length ? `<b>${esc(n.map(nicho).join(", "))}</b>` : `<span class="text-ink-3">none chosen — all collections, in the list’s order</span>`;
     document.querySelectorAll("[data-barra]").forEach(box => {
-      box.innerHTML = `<div class="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-line bg-white px-4 py-2.5 text-[13px] text-ink-2"><span class="font-semibold">Your niches:</span> ${lista}<button class="btn btn-line btn-sm ml-auto" type="button" data-pref-edit>Edit</button></div>
-        <form class="card mt-2 p-4 md:p-5" data-pref-form hidden><p class="text-[13px] font-bold text-ink">Your niches (optional) — these come first; the others stay visible.</p><div class="mt-2.5 grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-2">${NICHOS.map(([v,l]) => `<label class="check"><input type="checkbox" name="nicho" value="${esc(v)}"${n.includes(v) ? " checked" : ""}> ${esc(l)}</label>`).join("")}</div><div class="mt-4 flex flex-wrap gap-2"><button class="btn btn-go btn-sm" type="submit">Save</button><button class="btn btn-line btn-sm" type="button" data-pref-cancel>Cancel</button></div><div class="msg" data-pref-msg hidden></div></form>`;
+      box.innerHTML = `<p class="nb"><span>Your niches:</span> ${lista}<button class="lnk" type="button" data-pref-edit>Edit</button></p>
+        <form class="card nb-f" data-pref-form hidden><p class="text-[13px] font-semibold text-ink">Your niches (optional) — these come first; the others stay visible.</p><div class="mt-2 flex flex-wrap gap-x-5 gap-y-1">${NICHOS.map(([v,l]) => `<label class="check"><input type="checkbox" name="nicho" value="${esc(v)}"${n.includes(v) ? " checked" : ""}> ${esc(l)}</label>`).join("")}</div><div class="mt-3 flex flex-wrap gap-2"><button class="btn btn-go btn-sm" type="submit">Save</button><button class="btn btn-line btn-sm" type="button" data-pref-cancel>Cancel</button></div><div class="msg" data-pref-msg hidden></div></form>`;
     });
   }
   document.addEventListener("click", e => {
@@ -601,6 +1670,8 @@
   $("#hojePrefsFechar").addEventListener("click", () => { try { localStorage.setItem(DICA_KEY, "1"); } catch { /* private mode */ } $("#hojePrefs").hidden = true; });
 
   /* ── free trial (Click plan, 0017) ─────────────────────────────────── */
+  /* Since 2026-11-26 the Click payment link has no free trial: new members arrive "ativo". This part only runs for a
+     subscription still in trial (estado "teste"), so it stays for those; nobody else ever sees the strip or the notice. */
   /* In trial the database serves only the latest list and no Library (RLS), and kits come from conta-membro (one a day).
      The strip shows the days left and "Start my plan now", which ends the trial and charges the first month at once. */
   const emTeste = () => sub?.estado === "teste";
@@ -697,20 +1768,40 @@
       const { data } = await sb.from("subscritores").select("estado").eq("user_id", user.id).maybeSingle();
       if(data && data.estado !== "teste") break;
     }
-    location.reload();
+    recarregar();
   });
 
   /* ── subscription ───────────────────────────────────────────────── */
+  /* Plan card in the style of the "days running" card: plan, status, price, and the date that matters now —
+     "Next payment on" (periodo_fim, migration 0025), "Access until" when cancelled, or the trial end. Next to it, how many collections arrived since the member joined (counted
+     from the lists themselves; not shown in the free trial, which only sees the latest list). */
   function renderConta(){
     $("#contaEmail").textContent = sub.email;
-    const estado = { teste: (sub.teste_fim ? "Free trial until " + dia(sub.teste_fim) : "Free trial") + (sub.acesso_fim ? " (cancelled: access ends then)" : ""), ativo: sub.acesso_fim ? "Active until " + dia(sub.acesso_fim) + " (cancelled)" : "Active", em_atraso: "Payment overdue (" + Math.max(0, TOLERANCIA_DIAS - (diasAtraso(sub) ?? 0)) + " days of access left)", cancelado: "Cancelled", incompleto: "Payment not completed" }[sub.estado] || sub.estado;
-    $("#contaEstado").textContent = estado;
-    $("#contaDesde").textContent = dia(sub.criado_em) || "—";
+    const cancelada = !!sub.acesso_fim, ativo = sub.estado === "ativo" && !cancelada;
+    /* the dot: green while the plan is running (or in the free trial), amber when a payment is missing, grey once cancelled */
+    $("#contaEstado").className = "st " + (cancelada || sub.estado === "cancelado" ? "off" : sub.estado === "ativo" || sub.estado === "teste" ? "ok" : "obs");
+    $("#contaEstado").innerHTML = "<i></i>" + esc({ teste: "Free trial", ativo: cancelada ? "Cancelled" : "Active", em_atraso: "Payment overdue", cancelado: "Cancelled", incompleto: "Payment not completed" }[sub.estado] || sub.estado);
+    $("#contaCartao").classList.toggle("obs", !ativo && sub.estado !== "teste");
+    $("#contaDesde").textContent = dia(sub.criado_em) || "";
+    $("#contaDesdeL").hidden = !dia(sub.criado_em);
+    $("#contaPlano").textContent = ehClick(sub) ? "ProvenDrop × Click" : "ProvenDrop Platform";
+    $("#contaEntrega").textContent = ehClick(sub) ? "Member area + daily e-mail + daily list in the Click WhatsApp group" : "Member area + daily e-mail";
+    const d = $("#contaData");
+    d.textContent = cancelada ? "Access until " + dia(sub.acesso_fim) : sub.estado === "teste" ? (sub.teste_fim ? "Free trial until " + dia(sub.teste_fim) : "") : ativo && dia(sub.periodo_fim) ? "Next payment on " + dia(sub.periodo_fim) : "";
+    d.hidden = !d.textContent;
     const g = $("#contaPortal"); g.hidden = !PORTAL; if(PORTAL) g.href = PORTAL;
-    $("#contaPlano").textContent = planoTexto();
-    $("#contaNota").textContent = PORTAL ? "In “Manage subscription” you change your card, see your invoices and cancel. It asks for your e-mail and sends you a link to the portal." : "To change your card or cancel, reply to the welcome e-mail.";
+    $("#contaNota").textContent = PORTAL ? "Change your card, see your invoices or cancel in “Manage subscription”." : "To change your card or cancel, reply to the welcome e-mail.";
     /* Click plan: the group is Click's; cancelling here ends both. */
     $("#contaClick").hidden = !ehClick(sub);
+    renderRecebidas();
+  }
+  function renderRecebidas(){
+    const box = $("#contaRecebidas"), desde = String(sub?.criado_em || "").slice(0, 10);
+    if(!box) return;
+    if(emTeste() || !/^\d{4}-\d{2}-\d{2}$/.test(desde) || !feedTodos.length){ box.hidden = true; return; }
+    const vistas = new Set(); for(const r of feedTodos){ if(visivel(r) && String(r.dia) >= desde) vistas.add(chave(r)); }
+    box.hidden = vistas.size === 0; $("#contaRecebidasN").textContent = fmt(vistas.size);
+    $("#contaRecebidasT").textContent = (vistas.size === 1 ? "collection" : "collections") + " received since you joined";
   }
 
   /* ── guide ──────────────────────────────────────────────────────── */

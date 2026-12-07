@@ -7,6 +7,8 @@ export interface Mensagem {
   subject: string;
   html: string;
   text: string;
+  /** Optional extra headers (e.g. List-Unsubscribe on the free sample e-mail). */
+  headers?: Record<string, string>;
 }
 
 const API = "https://api.resend.com/emails";
@@ -21,7 +23,7 @@ function corpo(m: Mensagem) {
   const from = Deno.env.get("EMAIL_FROM");
   if (!from) throw new Error("EMAIL_FROM em falta");
   const replyTo = Deno.env.get("EMAIL_REPLY_TO");
-  return { from, to: [m.to], subject: m.subject, html: m.html, text: m.text, ...(replyTo ? { reply_to: replyTo } : {}) };
+  return { from, to: [m.to], subject: m.subject, html: m.html, text: m.text, ...(replyTo ? { reply_to: replyTo } : {}), ...(m.headers ? { headers: m.headers } : {}) };
 }
 
 async function verificar(r: Response, contexto: string) {
@@ -36,14 +38,20 @@ export async function enviarEmail(m: Mensagem): Promise<void> {
   await verificar(r, "e-mail"); // B5: sem o endereço do destinatário na mensagem de erro
 }
 
-/** Envia várias mensagens, em lotes de 100 (limite do endpoint /emails/batch). Devolve quantas foram aceites. */
+/** Envia várias mensagens, em lotes de 100 (limite do endpoint /emails/batch). Devolve quantas foram aceites.
+ *  Se um lote falhar, o erro leva `enviados`: quantas mensagens dos lotes anteriores já tinham sido aceites. */
 export async function enviarEmails(ms: Mensagem[]): Promise<number> {
   let enviados = 0;
-  for (let i = 0; i < ms.length; i += 100) {
-    const lote = ms.slice(i, i + 100);
-    const r = await fetch(`${API}/batch`, { method: "POST", headers: cabecalhos(), body: JSON.stringify(lote.map(corpo)) });
-    await verificar(r, `lote ${i / 100 + 1}`);
-    enviados += lote.length;
+  try {
+    for (let i = 0; i < ms.length; i += 100) {
+      const lote = ms.slice(i, i + 100);
+      const r = await fetch(`${API}/batch`, { method: "POST", headers: cabecalhos(), body: JSON.stringify(lote.map(corpo)) });
+      await verificar(r, `lote ${i / 100 + 1}`);
+      enviados += lote.length;
+    }
+  } catch (e) {
+    (e as Error & { enviados?: number }).enviados = enviados;
+    throw e;
   }
   return enviados;
 }
@@ -67,9 +75,9 @@ export function botaoHtml(botao: { texto: string; url: string }, margem = "28px 
   return `<p style="margin:${margem}"><a href="${esc(botao.url)}" style="display:inline-block;background:#12301F;color:#D4F57A;text-decoration:none;font-weight:600;padding:12px 20px;border-radius:8px">${esc(botao.texto)}</a></p>`;
 }
 
-export function molde(titulo: string, corpoHtml: string, botao?: { texto: string; url: string }, rodape?: string): string {
+export function molde(titulo: string, corpoHtml: string, botao?: { texto: string; url: string }, rodape?: string, lingua = "en"): string {
   const b = botao ? botaoHtml(botao) : "";
-  return `<!doctype html><html lang="en"><body style="margin:0;background:#F4F7F6;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#0E1A17">
+  return `<!doctype html><html lang="${esc(lingua)}"><body style="margin:0;background:#F4F7F6;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#0E1A17">
 <div style="max-width:560px;margin:0 auto;padding:32px 20px">
   <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 24px"><tr>
     <td style="padding:0 10px 0 0;vertical-align:middle"><img src="${esc(baseSite())}apple-touch-icon.png" width="36" height="36" alt="" style="display:block;border:0;border-radius:9px"></td>

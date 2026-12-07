@@ -4,9 +4,12 @@
 <meta charset="utf-8">
 <meta name="description" content="Validated ecommerce collections every day, each with a Launch Kit: reference photos, creative and video prompts and a full report. Eight markets, three niches.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#12301F">
+<meta name="theme-color" content="#060B08">
 <title>ProvenDrop · Validated ecommerce collections &amp; Launch Kits</title>
 <link rel="canonical" href="https://provendrop.com/">
+<link rel="alternate" hreflang="en" href="https://provendrop.com/">
+<link rel="alternate" hreflang="pt-PT" href="https://provendrop.com/pt/">
+<link rel="alternate" hreflang="x-default" href="https://provendrop.com/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="ProvenDrop">
 <meta property="og:title" content="ProvenDrop · Discover. Validate. Create. Launch.">
@@ -26,34 +29,28 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <!-- Geist and Geist Mono are served from this site (assets/fonts/, SIL OFL 1.1). No request to Google. The @font-face rules are in home.css. -->
 <link rel="preload" href="assets/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="assets/fonts/geist-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
-<!-- Home page styles (hand-written, no build). The other pages keep tailwind.css. -->
+<link rel="preload" href="assets/textures/bg-main.webp" as="image" type="image/webp">
+<!-- Home page styles (hand-written, no build; design v5, 2026-12-01). The other pages keep tailwind.css. -->
 <link rel="stylesheet" href="home.css">
+<!-- Meta Pixel, only after "Accept" on the cookie banner (pixel.js). -->
+<script src="pixel.js" async></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <div class="pd">
 
-<div class="topbar">
-<div class="wrap topbar-in">
-<span class="mono tag ann-new">New</span>
-<span class="mono fs12" data-no-trial><span class="ann-l">ProvenDrop × Click · </span><span class="ann-s">Click plan: </span>€<span data-fill="price-monthly">15</span>/month, no joining fee</span>
-<span class="mono fs12 ann-trial" data-trial hidden>Launch offer: 5-day free trial, no card needed, if you join by Friday 20 November.</span>
-<a href="#plans" class="mono fs12 topbar-link">See plan →</a>
-</div>
-</div>
-
+<!-- the header lies over the top of the dark part (position: absolute), so <main> can hold every section -->
 <header class="site-head">
 <div class="wrap head-in">
-<a href="#top" class="logo" translate="no" aria-label="ProvenDrop, back to top"><svg width="30" height="30" viewBox="0 0 64 64" aria-hidden="true"><rect x="4" y="4" width="56" height="56" rx="14" fill="#12301F"/><rect x="16" y="36" width="7" height="12" rx="2" fill="#D4F57A" opacity=".55"/><rect x="28.5" y="28" width="7" height="20" rx="2" fill="#D4F57A" opacity=".8"/><rect x="41" y="20" width="7" height="28" rx="2" fill="#D4F57A"/><circle cx="44.5" cy="13" r="4" fill="#3FB06A"/></svg><span>Proven<span class="logo-drop">Drop</span></span></a>
+<a href="#top" class="logo" translate="no" aria-label="ProvenDrop, back to top"><svg width="28" height="28" viewBox="0 0 64 64" aria-hidden="true"><rect x="4" y="4" width="56" height="56" rx="14" fill="#D6F576"/><rect x="16" y="36" width="7" height="12" rx="2" fill="#0A1C12" opacity=".55"/><rect x="28" y="26" width="7" height="22" rx="2" fill="#0A1C12" opacity=".8"/><rect x="40" y="16" width="7" height="32" rx="2" fill="#0A1C12"/></svg>ProvenDrop</a>
 <nav class="navl" aria-label="Main">
-<a href="#how" class="mono navlink">How it works</a>
-<a href="#evidence" class="mono navlink">Evidence</a>
-<a href="#kit" class="mono navlink">Launch Kit</a>
-<a href="#plans" class="mono navlink">Pricing</a>
+<a href="#kit" class="navlink">Launch Kit</a>
+<a href="#plans" class="navlink">Pricing</a>
+<a href="#faq" class="navlink">FAQ</a>
+<a href="blog/" class="navlink">Blog</a>
 </nav>
 <div class="head-cta">
-<a href="app.html" class="btn btn-l signin">Sign in</a>
+<a href="app.html" class="btn btn-ghost signin">Sign in</a>
 <a href="#plans" class="btn btn-buy">Subscribe</a>
 </div>
 </div>
@@ -61,243 +58,168 @@
 
 <main id="main">
 
-<!-- hero: text on the left, an example of the member area on the right (example data, AI-generated photos, no real stores) -->
+<!-- dark part: the hero and the bento grid share one background (texture + light), so there is no seam -->
+<div class="dark">
+<div class="lum lum-1" aria-hidden="true"></div><div class="lum lum-2" aria-hidden="true"></div><div class="lum lum-3" aria-hidden="true"></div>
+
+<!-- hero: the sample form on the left; on the right a video of the member area in demo mode (example collections only) -->
 <section id="top" class="hero">
-<div class="glow" aria-hidden="true"></div>
-<div class="wrap herogrid">
+<div class="wrap hero-in">
 <div class="herotext">
-<span class="eyebrow">For ecommerce store owners</span>
-<h1 class="h1">Stop guessing your next collection</h1>
-<p class="hero-lead">Every morning, ProvenDrop sends you the collections that are already running ads and growing in demand, in eight markets, with a Launch Kit ready to go.</p>
-<div class="hero-cta">
-<a href="#plans" class="btn btn-buy"><span>Subscribe · €<span data-fill="price-monthly">15</span>/month</span></a>
-<a href="#how" class="btn btn-l btn-w">See how it works</a>
+<h1 class="h1"><span class="l1">Stop guessing.</span> <span class="grad">Get validated collections every morning at <span data-fill="hour">09:00</span>.</span></h1>
+<p class="hero-lead">Collections already running ads in eight markets, re-checked after 24 hours, each with a Launch Kit.</p>
+<form class="leadf" data-formulario="hero" novalidate>
+<label class="leadf-l" for="leadEmailHero">Get a free sample collection by e-mail</label>
+<div class="leadf-row"><input class="leadf-in" type="email" id="leadEmailHero" name="email" autocomplete="email" inputmode="email" placeholder="you@example.com" required><button class="btn btn-buy leadf-btn" type="submit">Get the free sample</button></div>
+<input class="leadf-hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+<p class="leadf-msg" role="status" aria-live="polite"></p>
+<p class="leadf-note">You get the sample and a few more e-mails about ProvenDrop. Unsubscribe anytime. <a href="privacy.html#leads">Privacy</a></p>
+</form>
+<p class="hero-cta"><span class="hero-price">ProvenDrop Platform: <span data-if-joining>€<span data-fill="price-first">40</span> first month, then €<span data-fill="price-monthly">15</span>/month.</span><span data-if-no-joining hidden>€<span data-fill="price-monthly">15</span>/month.</span></span> <a href="#plans">See plans &amp; prices</a></p>
 </div>
-<p class="hero-trial" data-trial hidden>Click Dynamics client? <a href="#planClick">Your first 5 days are free, no card needed.</a></p>
-<ul class="checks"><li><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5 L6.5 12 L13 4.5" stroke="#12301F" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Cancel anytime</li><li><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5 L6.5 12 L13 4.5" stroke="#12301F" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span>New list every day at <span data-fill="hour">09:00</span></span></li></ul>
+<div class="stage">
+<div class="frame">
+<div class="frame-bar" aria-hidden="true"><i></i><i></i><i></i></div>
+<span class="screen"><picture><source media="(max-width:640px)" srcset="assets/home/video/hero-m.webp"><img src="assets/home/video/hero.webp" alt="The member area: today’s list and the page of an example collection, with its photos, score and markets." decoding="async"></picture><video muted loop playsinline preload="none" data-video="hero" aria-hidden="true" tabindex="-1"></video></span>
 </div>
-<div class="heroshot">
-<div class="mock tilt" role="img" aria-label="Example of the member area: today’s collections, each with its status, score and Launch Kit. Example data.">
-<div class="mside"><div class="mlogo"><svg width="22" height="22" viewBox="0 0 64 64" aria-hidden="true"><rect x="4" y="4" width="56" height="56" rx="14" fill="#12301F"/><rect x="16" y="36" width="7" height="12" rx="2" fill="#D4F57A" opacity=".55"/><rect x="28.5" y="28" width="7" height="20" rx="2" fill="#D4F57A" opacity=".8"/><rect x="41" y="20" width="7" height="28" rx="2" fill="#D4F57A"/><circle cx="44.5" cy="13" r="4" fill="#3FB06A"/></svg><span>Proven<span class="logo-drop-s">Drop</span></span></div>
-<span class="mnav on">Today</span><span class="mnav">Library</span><span class="mnav">Preferences</span><span class="mnav">Subscription</span></div>
-<div class="mmain">
-<div class="mtop"><div><span class="mono mdate">Wednesday, 11 November</span><b class="mh">Today’s collections</b></div><span class="exbadge">Example data</span></div>
-<div class="mstats"><div><span>Collections</span><b>3</b></div><div><span>Approved</span><b class="c-green">2</b></div><div><span>Observing</span><b class="c-amber">1</b></div><div><span>Kits ready</span><b>3</b></div></div>
-<div class="mlist">
-<div class="mrow2"><img src="assets/home/s0.webp" alt="" class="mthumb" width="34" height="34" decoding="async"><div class="mname"><b>Chunky cable knits</b><span>Women’s fashion · Spain</span></div><span class="b-ok">Approved</span><span class="mscore">8.2</span><span class="mbtn">Kit</span></div>
-<div class="mrow2"><img src="assets/home/s1.webp" alt="" class="mthumb" width="34" height="34" decoding="async"><div class="mname"><b>Camel wool coats</b><span>Men’s fashion · Italy</span></div><span class="b-ok">Approved</span><span class="mscore">7.6</span><span class="mbtn">Kit</span></div>
-<div class="mrow2"><img src="assets/home/s2.webp" alt="" class="mthumb" width="34" height="34" decoding="async"><div class="mname"><b>Ribbed turtlenecks</b><span>Women’s fashion · UK</span></div><span class="b-obs">Observing</span><span class="mscore">6.4</span><span class="mbtn">Kit</span></div>
-</div></div></div>
-<div class="pill p-dot hp1" aria-hidden="true"><span class="pico"></span>Approved · Spain</div>
-<div class="pill hp2" aria-hidden="true"><span class="pico"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5 L6.5 12 L13 4.5" stroke="#12301F" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Kit ready to download</div>
+<div class="chip chip-1" aria-hidden="true"><span><small>Score</small><span class="n">7.4</span></span></div>
+<div class="chip chip-2" aria-hidden="true"><span class="tick"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.4l3 2.8 6-6.4"/></svg></span><span><small>Status</small>Approved · Italy</span></div>
+<div class="chip chip-3" aria-hidden="true"><span><small>Ads running</small>38 days live</span></div>
+<span class="exnote">Example collection, example data</span>
 </div>
 </div>
 </section>
 
-<!-- sources and markets (the second set only exists so the strip loops; it is hidden from assistive tech) -->
-<div class="marq" role="group" aria-label="Sources and markets">
-<div class="track">
-<span><b>META AD LIBRARY</b></span><span>US</span><span>CA</span><span><b>GOOGLE ADS TRANSPARENCY</b></span><span>GB</span><span>DE</span><span><b>GOOGLE TRENDS</b></span><span>DK</span><span>FR</span><span><b>GOOGLE SHOPPING</b></span><span>IT</span><span>ES</span>
-<span aria-hidden="true"><b>META AD LIBRARY</b></span><span aria-hidden="true">US</span><span aria-hidden="true">CA</span><span aria-hidden="true"><b>GOOGLE ADS TRANSPARENCY</b></span><span aria-hidden="true">GB</span><span aria-hidden="true">DE</span><span aria-hidden="true"><b>GOOGLE TRENDS</b></span><span aria-hidden="true">DK</span><span aria-hidden="true">FR</span><span aria-hidden="true"><b>GOOGLE SHOPPING</b></span><span aria-hidden="true">IT</span><span aria-hidden="true">ES</span>
+<!-- bento: four cards; the 24-hour re-check lives inside the "checks" card -->
+<section id="how" class="bento-sec">
+<div class="wrap bento-in">
+<div class="bento-head">
+<h2 class="h2"><span class="l1">Everything you need to launch.</span> <span class="grad">Already validated.</span></h2>
+<p class="sec-lead">Every collection in the list is already running ads and comes with its Launch Kit.</p>
 </div>
+<div class="bento">
+<div class="bglow bglow-1" aria-hidden="true"></div><div class="bglow bglow-2" aria-hidden="true"></div>
+<article class="bcard b-7"><span class="extag">Example images</span>
+<div class="bcard-t"><h3>1 to 4 validated collections every morning</h3><p>One per niche whenever possible, at <span data-fill="hour">09:00</span>.</p></div>
+<div class="viz thumbs" aria-hidden="true">
+<div class="thumb"><img src="assets/home/s0.webp" alt="" width="480" height="480" loading="lazy" decoding="async"><span>#1</span></div>
+<div class="thumb"><img src="assets/home/s6.webp" alt="" width="480" height="480" loading="lazy" decoding="async"><span>#2</span></div>
+<div class="thumb"><img src="assets/home/s4.webp" alt="" width="480" height="480" loading="lazy" decoding="async"><span>#3</span></div>
+<div class="thumb"><img src="assets/home/s7.webp" alt="" width="480" height="480" loading="lazy" decoding="async"><span>#4</span></div>
 </div>
-
-<section class="statement">
-<div class="wrap">
-<div class="panel">
-<div class="tile t1 hide-s" aria-hidden="true">STORE · NL<b>Knitwear · 2 ads</b><span>STOPPED DAY 4</span></div>
-<div class="tile t2 hide-s" aria-hidden="true">STORE · IT<b>Men’s jackets · 11 ads</b><span>DAY 1</span></div>
-<div class="tile t3 hide-s" aria-hidden="true">STORE · ES<b>Knitwear · 14 ads</b><span class="c-lime">DAY 75 · STILL RUNNING</span></div>
-<div class="tile t4 hide-s" aria-hidden="true">STORE · FR<b>Hoodies · 28 ads</b><span>DAY 13</span></div>
-<p class="h2 reveal"><span>Thousands of stores launch new collections every week,</span> <span class="hl">but most of those ads are tests that never last.</span></p>
+</article>
+<article class="bcard b-5">
+<div class="bcard-t"><h3>Every collection passes the same checks</h3><p>Then it is checked again 24 hours later.</p></div>
+<div class="rows" role="group" aria-label="Checks: active ads, days live, demand by market, brands excluded, 24-hour re-check, store prices, best market">
+<ul class="row"><li>Active ads</li><li class="hi">Days live</li><li>Demand by market</li><li>Brands excluded</li><li aria-hidden="true">Active ads</li><li class="hi" aria-hidden="true">Days live</li><li aria-hidden="true">Demand by market</li><li aria-hidden="true">Brands excluded</li></ul>
+<ul class="row"><li class="hi">24h re-check</li><li>Store prices</li><li>Best market</li><li>Active ads</li><li class="hi" aria-hidden="true">24h re-check</li><li aria-hidden="true">Store prices</li><li aria-hidden="true">Best market</li><li aria-hidden="true">Active ads</li></ul>
+<ul class="row"><li>Demand by market</li><li class="hi">Brands excluded</li><li>Days live</li><li>Store prices</li><li aria-hidden="true">Demand by market</li><li class="hi" aria-hidden="true">Brands excluded</li><li aria-hidden="true">Days live</li><li aria-hidden="true">Store prices</li></ul>
 </div>
+<p class="recheck"><span><b>Approved</b>day 1</span><i aria-hidden="true"></i><span class="ok"><b>Confirmed</b>24 hours later</span></p>
+</article>
+<article class="bcard b-5"><span class="extag">Example</span>
+<div class="bcard-t"><h3>Ready prompts for every collection</h3><p>A creative prompt and a video prompt, tailored to the collection.</p></div>
+<div class="viz prompt" aria-hidden="true">
+<div class="pbox"><div class="pbox-h">Creative prompt<span class="pcopy" data-done="Copied">Copy</span></div>Studio photo of the product on a model, soft daylight, neutral background, 4:5…
+<svg class="pcur" viewBox="0 0 24 24"><path d="M4 2l15 9-6.5 1.6L9.6 19z" fill="#fff" stroke="#0A1C12" stroke-width="1.5" stroke-linejoin="round"/></svg></div>
+<div class="creative"><img src="assets/home/s5.webp" alt="" width="480" height="480" loading="lazy" decoding="async"><span>Example</span></div>
 </div>
-</section>
-
-<section id="evidence" class="paper">
-<div class="wrap evidence-in">
-<div class="sec-head">
-<h2 class="h2">Hours of product research, done before you wake up</h2>
-<p class="sec-lead">Finding a collection that really sells takes a morning of tabs and spreadsheets. ProvenDrop does all of it for you, every day.</p>
-</div>
-<div class="tgrid">
-<div class="win byhand">
-<span class="mono fs12 byhand-title">By hand, every day</span>
-<ul class="tlist">
-<li class="trow"><span class="tchk" aria-hidden="true"></span><span class="tlabel">Scroll the Meta Ad Library in eight countries</span><span class="mono ttime">1h 30m</span></li>
-<li class="trow"><span class="tchk" aria-hidden="true"></span><span class="tlabel">Check the same stores on Google Ads and Shopping</span><span class="mono ttime">45m</span></li>
-<li class="trow"><span class="tchk" aria-hidden="true"></span><span class="tlabel">Compare search demand market by market</span><span class="mono ttime">30m</span></li>
-<li class="trow"><span class="tchk" aria-hidden="true"></span><span class="tlabel">Rule out brands and one-week tests</span><span class="mono ttime">30m</span></li>
-<li class="trow"><span class="tchk" aria-hidden="true"></span><span class="tlabel">Check again the next day</span><span class="mono ttime">30m</span></li>
-<li class="trow"><span class="tchk" aria-hidden="true"></span><span class="tlabel">Pick photos and write the creative brief</span><span class="mono ttime">30m</span></li>
+</article>
+<article class="bcard b-7"><span class="extag">Example data</span>
+<div class="bcard-t"><h3>Scored market by market</h3><p>Eight markets, each with its score. The best one is highlighted.</p></div>
+<ul class="viz mk">
+<li class="best">Italy<b>7.9</b></li><li>Germany<b>7.1</b></li><li>France<b>6.4</b></li><li>Spain<b>5.8</b></li>
+<li>UK<b>5.2</b></li><li>US<b>4.6</b></li><li>Canada<b>4.4</b></li><li>Denmark<b>4.1</b></li>
 </ul>
-<div class="ttotal"><span>Your morning</span><span class="big28">≈ 4h 15m</span></div>
+</article>
 </div>
-<div class="panel withpd">
-<span class="mono fs12 c-lime"><span class="dot dot-8"></span>With ProvenDrop</span>
-<span class="big88">2 min</span>
-<span class="withpd-text">Open the list at <span data-fill="hour">09:00</span>, pick a collection, download the kit. Every one of those steps is already done and checked.</span>
-</div>
-</div>
-<span class="mono fs11 c-muted">Times are a typical estimate for one niche</span>
 </div>
 </section>
-
-<!-- how it works: four features, each with an example mock-up (example data, AI-generated photos, no real stores) -->
-<section id="how" class="how">
-<div class="wrap how-in">
-
-<div class="feat">
-<div class="ftext">
-<div class="fkicker"><span class="ficon"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5" stroke="#D4F57A" stroke-width="1.8" fill="none"/><path d="M10.5 10.5 L14 14" stroke="#D4F57A" stroke-width="1.8"/></svg></span><span class="mono fs12">Discovery</span></div>
-<h3 class="h3">Find what is already being paid for</h3>
-<p class="fp">Every morning the research reads the Meta Ad Library, Google Ads Transparency and Google Shopping in eight markets, and follows the advertisers behind the stores that keep winning.</p>
-<span class="badge"><b>8</b>MARKETS READ DAILY</span>
-</div>
-<div class="fvis fv1">
-<div class="panel adsfound" role="img" aria-label="Example of ads found in one morning: four collections with their source, market, number of ads and days running. Example data.">
-<div class="vhead"><span class="mono fs11 c-soft">Ads found this morning</span><span class="exbadge exbadge-d">Example data</span></div>
-<div class="drow"><img src="assets/home/s0.webp" alt="" class="dthumb" width="40" height="40" loading="lazy" decoding="async"><div class="dname"><b>Chunky cable knits</b><span class="mono">META · SPAIN</span></div><span class="mono dads">14 ADS · 75D</span></div>
-<div class="drow"><img src="assets/home/s7.webp" alt="" class="dthumb" width="40" height="40" loading="lazy" decoding="async"><div class="dname"><b>Quilted puffer vests</b><span class="mono">GOOGLE · GERMANY</span></div><span class="mono dads">46 ADS · 74D</span></div>
-<div class="drow"><img src="assets/home/s1.webp" alt="" class="dthumb" width="40" height="40" loading="lazy" decoding="async"><div class="dname"><b>Camel wool coats</b><span class="mono">META · ITALY</span></div><span class="mono dads">20 ADS · 19D</span></div>
-<div class="drow"><img src="assets/home/s5.webp" alt="" class="dthumb" width="40" height="40" loading="lazy" decoding="async"><div class="dname"><b>Suede chelsea boots</b><span class="mono">META · UK</span></div><span class="mono dads">9 ADS · 6D</span></div>
-</div>
-<div class="pill p1" aria-hidden="true"><span class="pico"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5 L6.5 12 L13 4.5" stroke="#12301F" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span>8 markets read every day</div>
-</div>
 </div>
 
-<div class="feat rev">
-<div class="ftext">
-<div class="fkicker"><span class="ficon"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5 L6.5 12 L13 4.5" stroke="#D4F57A" stroke-width="1.8" fill="none"/></svg></span><span class="mono fs12">Validation</span></div>
-<h3 class="h3">Know which country to start in</h3>
-<p class="fp">Ads, reach and search demand are scored market by market. Brands and makers are filtered out, and every collection is checked again the next day before it counts as approved.</p>
-<span class="badge"><b>24h</b>RE-CHECK BEFORE APPROVAL</span>
+<!-- Launch Kit: the three steps of the welcome guide, the sample form again, and the app videos in tabs -->
+<section id="kit" class="sample light" aria-labelledby="sampleH">
+<div class="wrap sample-in">
+<div class="sample-text">
+<h2 class="h2" id="sampleH">From the list to a live campaign in a day</h2>
+<p class="sec-lead">Every collection comes with reference photos, a creative prompt, a video prompt and the collection report.</p>
+<ol class="steps">
+<li><span><b>Open a collection</b> in Today, with the proof behind it.</span></li>
+<li><span><b>Download the Launch Kit</b> and read the README first.</span></li>
+<li><span><b>Paste the prompts</b> into your AI tools to make creatives and video.</span></li>
+</ol>
+<form class="leadf" data-formulario="antes_planos" novalidate>
+<label class="leadf-l" for="leadEmailPlanos">Get a free sample collection by e-mail</label>
+<div class="leadf-row"><input class="leadf-in" type="email" id="leadEmailPlanos" name="email" autocomplete="email" inputmode="email" placeholder="you@example.com" required><button class="btn btn-buy leadf-btn" type="submit">Get the free sample</button></div>
+<input class="leadf-hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+<p class="leadf-msg" role="status" aria-live="polite"></p>
+<p class="leadf-note">You get the sample and a few more e-mails about ProvenDrop. Unsubscribe anytime. <a href="privacy.html#leads">Privacy</a></p>
+</form>
 </div>
-<div class="fvis fv2">
-<div class="ccard" role="img" aria-label="Example of a collection card: approved, score 8.2, why it’s working: cosy cable knits, 14 ads for 75 days, demand rising in Spain; 14 Meta ads, 75 days live, reach 311k, strongest in Spain. Example data.">
-<div class="cimg"><img src="assets/home/s0.webp" alt="" width="480" height="480" loading="lazy" decoding="async"><span class="b-ok cimg-st">Approved</span><span class="exbadge cimg-ex">Example data</span></div>
-<div class="cbody">
-<div class="chead"><b>Chunky cable knits</b><span>8.2</span></div>
-<p class="cwhy"><b>Why it’s working:</b> Cosy cable knits, 14 ads for 75 days, demand rising in Spain</p>
-<div class="cstats"><div><span>Meta ads</span><b>14</b></div><div><span>Days live</span><b>75</b></div><div><span>Reach</span><b>311k</b></div></div>
-<div class="cbar"><span class="mono">ES</span><div><i class="hi w82"></i></div><span class="mono">8.2</span></div>
-<div class="cbar"><span class="mono">FR</span><div><i class="w69"></i></div><span class="mono">6.9</span></div>
-<div class="cbar"><span class="mono">IT</span><div><i class="w69"></i></div><span class="mono">6.9</span></div>
-<div class="cbar"><span class="mono">DE</span><div><i class="w69"></i></div><span class="mono">6.9</span></div>
-</div></div>
-<div class="pill p1" aria-hidden="true"><span class="pico"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5 L6.5 12 L13 4.5" stroke="#12301F" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Re-checked after 24 hours</div>
-<div class="pill p2" aria-hidden="true"><span class="pico"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5 L6.5 12 L13 4.5" stroke="#12301F" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Generic store, not a brand</div>
+<div class="stage">
+<div class="tabs" role="tablist" aria-label="Videos of the member area">
+<button class="tab" type="button" role="tab" aria-selected="true" data-tab-video="kit">Launch Kit</button>
+<button class="tab" type="button" role="tab" aria-selected="false" data-tab-video="mercados">Market scores</button>
+<button class="tab" type="button" role="tab" aria-selected="false" data-tab-video="library">Library</button>
 </div>
+<div class="frame">
+<div class="frame-bar" aria-hidden="true"><i></i><i></i><i></i></div>
+<span class="screen"><picture><source media="(max-width:640px)" srcset="assets/home/video/kit-m.webp"><img src="assets/home/video/kit.webp" alt="The page of an example collection in the member area: prompts with a Copy button and the Download kit button." loading="lazy" decoding="async"></picture><video muted loop playsinline preload="none" data-video="kit" aria-hidden="true" tabindex="-1"></video></span>
 </div>
-
-<div id="kit" class="feat">
-<div class="ftext">
-<div class="fkicker"><span class="ficon"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="2.5" width="10" height="11" rx="1.5" stroke="#D4F57A" stroke-width="1.8" fill="none"/><path d="M6 6 H10 M6 9 H10" stroke="#D4F57A" stroke-width="1.6"/></svg></span><span class="mono fs12">Launch Kit</span></div>
-<h3 class="h3">From the list to a live campaign in a day</h3>
-<p class="fp">Every collection ships as a ZIP: the product reference photos, a creative prompt for ChatGPT, a video prompt for your video AI, and the report with the market where it performs.</p>
-<span class="badge"><b>1</b>KIT WITH EVERY COLLECTION</span>
-</div>
-<div class="fvis fv3">
-<div class="files" role="img" aria-label="Example of a Launch Kit ZIP: a Creatives folder with the product photos and the creative prompt, a video prompt, the collection report and a README. Example data.">
-<div class="ftop"><span class="mono fs11 c-muted">Chunky cable knits.zip</span><span class="exbadge">Example data</span></div>
-<div class="fgrid">
-<div class="fitem"><div class="folder"><img src="assets/home/s0.webp" alt="" width="60" height="60" loading="lazy" decoding="async"><img src="assets/home/s4.webp" alt="" width="60" height="60" loading="lazy" decoding="async"><img src="assets/home/s2.webp" alt="" width="60" height="60" loading="lazy" decoding="async"><img src="assets/home/s6.webp" alt="" width="60" height="60" loading="lazy" decoding="async"></div><b>1 - Creatives</b><span>photos + prompt</span></div>
-<div class="fitem"><div class="doc"><span class="dico"><svg width="9" height="10" viewBox="0 0 9 10" aria-hidden="true"><path d="M1 0.8 L8.2 5 L1 9.2 Z" fill="#D4F57A"/></svg></span><i></i><i></i><i class="w60"></i></div><b>2 - Video prompt</b><span>UGC · 9:16 · 10 s</span></div>
-<div class="fitem"><div class="doc"><i></i><i></i><i class="w70"></i><i></i><i class="w45"></i></div><b>Collection report</b><span>scores and ads</span></div>
-<div class="fitem"><div class="doc"><i></i><i class="w80"></i><i></i><i class="w55"></i></div><b>README</b><span>what to do</span></div>
-</div></div>
-<div class="pill p1" aria-hidden="true"><span class="pico"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5 L6.5 12 L13 4.5" stroke="#12301F" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Creative prompt for ChatGPT</div>
-<div class="pill p2" aria-hidden="true"><span class="pico"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5 L6.5 12 L13 4.5" stroke="#12301F" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Video prompt included</div>
-</div>
-</div>
-
-<div class="feat rev">
-<div class="ftext">
-<div class="fkicker"><span class="ficon"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5.5" stroke="#D4F57A" stroke-width="1.8" fill="none"/><path d="M8 5 V8 L10 9.5" stroke="#D4F57A" stroke-width="1.6" fill="none"/></svg></span><span class="mono fs12">Delivery</span></div>
-<h3 class="h3">Every morning at <span data-fill="hour">09:00</span></h3>
-<p class="fp">The day’s collections arrive in your member area and inbox, or in the Click WhatsApp group. Each one is sent once, and the library keeps every past collection with filters.</p>
-<span class="badge"><b><span data-fill="hour">09:00</span></b>LISBON TIME, DAILY</span>
-</div>
-<div class="fvis fv4">
-<div class="phone" role="img" aria-label="Example of the daily e-mail on a phone: three collections today, with a button to open them. Example data.">
-<div class="pnotch"></div>
-<div class="pmail">
-<div class="pmhead"><svg width="22" height="22" viewBox="0 0 64 64" aria-hidden="true"><rect x="4" y="4" width="56" height="56" rx="14" fill="#12301F"/><rect x="16" y="36" width="7" height="12" rx="2" fill="#D4F57A" opacity=".55"/><rect x="28.5" y="28" width="7" height="20" rx="2" fill="#D4F57A" opacity=".8"/><rect x="41" y="20" width="7" height="28" rx="2" fill="#D4F57A"/><circle cx="44.5" cy="13" r="4" fill="#3FB06A"/></svg><b>Proven<span class="logo-drop-s">Drop</span></b><span class="mono pmtime"><span data-fill="hour">09:00</span></span></div>
-<span class="mono pmdate">Wednesday, 11 November</span>
-<b class="pmtitle">3 collections today</b>
-<span class="mbtn2">Open today’s collections</span>
-<div class="prow"><img src="assets/home/s0.webp" alt="" width="42" height="42" loading="lazy" decoding="async"><div><b>Chunky cable knits</b><span>Approved · Spain</span></div></div>
-<div class="prow"><img src="assets/home/s1.webp" alt="" width="42" height="42" loading="lazy" decoding="async"><div><b>Camel wool coats</b><span>Approved · Italy</span></div></div>
-<div class="prow"><img src="assets/home/s2.webp" alt="" width="42" height="42" loading="lazy" decoding="async"><div><b>Ribbed turtlenecks</b><span>Observing · UK</span></div></div>
-<span class="exbadge pm-ex">Example data</span>
-</div></div>
-<div class="pill p1" aria-hidden="true"><span class="pico"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5 L6.5 12 L13 4.5" stroke="#12301F" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span>Every morning at <span data-fill="hour">09:00</span></span></div>
-<div class="pill p2" aria-hidden="true"><span class="pico"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5 L6.5 12 L13 4.5" stroke="#12301F" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Also in the WhatsApp group</div>
-</div>
-</div>
-
-</div>
-</section>
-
-<section class="who">
-<div class="wrap who-in">
-<h2 class="h2 mw760">Built for the way you sell</h2>
-<div class="cols3">
-<div class="whocard"><span class="mono fs12 c-green">[Store owners]</span><h3>Pick your next collection</h3><p>Stop guessing. Start from what competitors are already scaling, in the country where it performs.</p></div>
-<div class="whocard"><span class="mono fs12 c-green">[Media buyers]</span><h3>Know where to spend first</h3><p>Each collection names the market where it performs, with the ads and demand behind the score.</p></div>
-<div class="whocard"><span class="mono fs12 c-green">[Click members]</span><h3>Get it on WhatsApp</h3><p>The daily list lands in the WhatsApp group with the ZIP attached, plus your own member area.</p></div>
+<span class="exnote">Example collection, example data</span>
 </div>
 </div>
 </section>
 
-<section class="proof">
-<div class="wrap proof-in">
-<div class="proof-head"><h2 class="h2">What an approved collection looks like</h2><span class="mono fs12 c-muted">One real collection, store hidden</span></div>
-<div class="stats">
-<div class="stat"><span class="mono fs11 c-muted">Stat</span><span class="big64">75 days</span><span class="stat-text">of ads still running when it reached members</span></div>
-<div class="stat"><span class="mono fs11 c-muted">Stat</span><span class="big64">311k</span><span class="stat-text">people reached in Spain by three of its fourteen ads</span></div>
-<div class="stat"><span class="mono fs11 c-muted">Stat</span><span class="big64">8.17</span><span class="stat-text">ProvenDrop score in its strongest market</span></div>
-</div>
-</div>
-</section>
-
-<section id="plans" class="plans">
+<section id="plans" class="plans light">
 <div class="wrap plans-in">
-<h2 class="h2 mw760">Two plans, the same collections</h2>
+<h2 class="h2 mw760">Every collection, every morning. One simple price.</h2>
+<p class="plans-choose">Not a Click Dynamics client? <b>ProvenDrop Platform is your plan.</b></p>
 <div class="cols2">
+<div class="win plan" id="planPlatform">
+<span class="mono fs12 c-green">[Everyone]</span>
+<h3 class="plan-name">ProvenDrop Platform</h3>
+<dl class="plan-facts"><div><dt>For</dt><dd>Everyone</dd></div><div><dt>Delivery</dt><dd>E-mail + member area</dd></div><div><dt>Joining fee</dt><dd><span data-if-joining>€<span data-fill="price-joining">25</span>, paid once</span><span data-if-no-joining hidden>None</span></dd></div></dl>
+<div class="price"><span class="big64">€<span data-fill="price-first">40</span></span><span class="mono fs12 c-muted" data-if-joining>first month · then €<span data-fill="price-monthly">15</span>/month</span><span class="mono fs12 c-muted" data-if-no-joining hidden>/month</span></div>
+<p class="plan-day" data-if-joining>That’s €<span data-fill="price-day">0.50</span> a day after the first month</p>
+<p class="plan-terms"><span data-if-joining><b>The €<span data-fill="price-joining">25</span> joining fee is paid once</b>, with your first payment. </span><b>No minimum term:</b> cancel anytime and keep access until the end of the month you’ve paid for.</p>
+<ul class="plan-list"><li>New validated collections every day at <span data-fill="hour">09:00</span></li><li>Daily e-mail at <span data-fill="hour">09:00</span> and your member area</li><li>Kit download on every collection, library with filters</li></ul>
+<!-- "#buy-direct" in the mock-up: the link comes from STRIPE_LINK_DIRECT in config.js. -->
+<a class="btn btn-buy plan-btn" id="btnSubscribe" aria-disabled="true">Subscribe · <span data-if-joining>€<span data-fill="price-first">40</span> first month</span><span data-if-no-joining hidden>€<span data-fill="price-monthly">15</span>/month</span></a>
+<p class="plan-safe">Secure payment by Stripe · No VAT added · <b>EU 14-day right of withdrawal:</b> full refund if you haven’t used the service yet. <a href="refunds.html">Refund policy</a></p>
+</div>
 <div class="panel plan" id="planClick">
 <span class="mono fs12 c-lime">[Click Dynamics clients]</span>
 <h3 class="plan-name">ProvenDrop × Click</h3>
-<div class="price"><span class="big64">€<span data-fill="price-monthly">15</span></span><span class="mono fs12 price-sub-d">/month · no joining fee</span><span class="trial-tag" data-trial hidden>5 days free</span></div>
-<p class="plan-trial" data-trial hidden>5-day free trial, no card needed. Then €<span data-fill="price-monthly">15</span>/month. Cancel anytime.</p>
-<ul class="plan-list plan-list-d"><li>Daily list in the Click WhatsApp group, with the ZIP</li><li>Member area, kits and the full library</li><li>Instant access; Click confirms you’re a client</li></ul>
+<dl class="plan-facts plan-facts-d"><div><dt>For</dt><dd>Click Dynamics clients only</dd></div><div><dt>Delivery</dt><dd>Click WhatsApp group + member area + daily e-mail</dd></div><div><dt>Joining fee</dt><dd>None</dd></div></dl>
+<p class="plan-who">Not sure what Click is? Visit <a href="https://click-dynamics.com/" target="_blank" rel="noopener">click-dynamics.com</a>&nbsp;→</p>
+<div class="price"><span class="big64">€<span data-fill="price-monthly">15</span></span><span class="mono fs12 price-sub-d">/month · no joining fee</span></div>
+<ul class="plan-list plan-list-d"><li>Daily list in the Click WhatsApp group, with the ZIP</li><li>Member area, kits and the full library</li><li>Daily e-mail with the list</li><li>Instant access. If Click Dynamics doesn’t confirm you as a client, your payment is refunded in full.</li></ul>
 <!-- "#buy-click" in the mock-up: the link comes from STRIPE_LINK_CLICK in config.js (enabled by the script at the end). -->
 <a class="btn btn-buy plan-btn js-click-link" id="btnClick" aria-disabled="true">Subscribe with Click</a>
-</div>
-<div class="win plan">
-<span class="mono fs12 c-green">[Everyone]</span>
-<h3 class="plan-name">ProvenDrop Platform</h3>
-<div class="price"><span class="big64">€<span data-fill="price-first">40</span></span><span class="mono fs12 c-muted" data-if-joining>first month · then €<span data-fill="price-monthly">15</span>/month</span><span class="mono fs12 c-muted" data-if-no-joining hidden>/month</span></div>
-<ul class="plan-list"><li>Daily e-mail at <span data-fill="hour">09:00</span> and your member area</li><li>Kit download on every collection, library with filters</li><li data-if-joining>First month includes the €<span data-fill="price-joining">25</span> joining fee</li></ul>
-<!-- "#buy-direct" in the mock-up: the link comes from STRIPE_LINK_DIRECT in config.js. -->
-<a class="btn btn-buy plan-btn" id="btnSubscribe" aria-disabled="true">Subscribe</a>
+<p class="plan-alt">Not a Click client? Choose <a href="#planPlatform">ProvenDrop Platform</a> instead.</p>
 </div>
 </div>
 <div class="plans-notes">
-<p class="mono plans-note"><span class="dot dot-8"></span>Next list · tomorrow <span data-fill="hour">09:00</span> · Secure payment by Stripe · cancel anytime · sign in by e-mail, no password</p>
+<p class="mono plans-note"><span class="dot dot-8"></span>Next list · tomorrow <span data-fill="hour">09:00</span> · sign in by e-mail, no password · <a href="refunds.html">refund policy</a></p>
 <p class="mono plans-note" id="noteClosed">Subscriptions are not open on this page yet.</p>
 </div>
 </div>
 </section>
 
 <!-- FAQ: the same questions and answers as the previous design (it had no FAQ schema, so none is added). -->
-<section id="faq" class="faq">
+<section id="faq" class="faq light">
 <div class="wrap faq-in">
 <h2 class="h2">Frequently asked questions</h2>
 <div class="qa-list">
 <details class="qa"><summary>What exactly is ProvenDrop?</summary><p>An ecommerce market intelligence service with three components: product research and market validation, AI-powered creative production, and a collection report for every opportunity. We discover collections from generic stores already advertising on Meta and Google in international markets, validate them, and deliver each one as a Launch Kit. It is not a store, a product catalogue or an advertising agency.</p></details>
-<details class="qa"><summary>Do I receive it on WhatsApp?</summary><p>Yes, with the Click plan: subscribe on this page with the Click button and you’ll join the Click WhatsApp group. The standard plan delivers in the member area and by e-mail.</p></details>
 <details class="qa"><summary>What time do the collections arrive?</summary><p>Every day at <span data-fill="hour">09:00</span>, weekends included.</p></details>
+<details class="qa"><summary>What is included in the Launch Kit?</summary><p>Four things: the product reference photos; a creative prompt tailored to the collection, to paste into ChatGPT or your image AI and generate as many ad creatives as you want; a video prompt for your video AI; and the collection report. No video comes in the kit: you generate it with the prompt. The photos are references only and must not be published in ads.</p></details>
+<details class="qa"><summary>How much does it cost?</summary><p>ProvenDrop Platform: <span data-if-joining>€<span data-fill="price-first">40</span> the first month (it includes the €<span data-fill="price-joining">25</span> joining fee), then €<span data-fill="price-monthly">15</span> a month</span><span data-if-no-joining hidden>€<span data-fill="price-monthly">15</span> a month</span>. Cancel anytime. Click Dynamics clients have their own plan: see the Click card in <a href="#plans">Plans</a>.</p></details>
+<details class="qa"><summary>Can I cancel?</summary><p>Yes, anytime, in “Manage subscription” in your member area, with no minimum term. Cancelling stops the next payment and you keep access until the end of the month you’ve paid for. A month that has started is not refunded, except in the cases in the <a href="refunds.html">refund policy</a>.</p></details>
+<details class="qa"><summary>Can I get a refund?</summary><p>If you’re a consumer in the EU, you can withdraw within 14 days of your first payment. If you haven’t signed in to the member area nor downloaded any Launch Kit (or, on the Click plan, joined the WhatsApp group), you get everything back, joining fee included. If you’ve already used the service, the monthly fee is refunded for the days not used and the joining fee is not. Billing errors are always refunded in full. See the <a href="refunds.html">refund policy</a>.</p></details>
+<details class="qa-all"><summary><span>See all questions</span></summary>
+<details class="qa"><summary>Do I receive it on WhatsApp?</summary><p>Yes, with the Click plan: subscribe on this page with the Click button and you’ll join the Click WhatsApp group, and you also get the member area and the daily e-mail. The standard plan delivers in the member area and by e-mail.</p></details>
 <details class="qa"><summary>What if there is no approved collection one day?</summary><p>You receive the best collections still under observation, always labelled as such, and each one comes with its Launch Kit so you can test it with a small budget. We never show a collection as approved before it has passed the next-day confirmation.</p></details>
 <details class="qa"><summary>Do you ever send brands or manufacturers?</summary><p>No. Every store is checked on the day it is scored: only generic (dropshipping) stores make the list. If a store shows any sign of being a brand or a manufacturer, it is excluded.</p></details>
 <details class="qa"><summary>Will I get the same collection twice?</summary><p>No. A collection is sent once. The only exception: a collection under observation that later passes the check is sent once more as approved.</p></details>
@@ -305,26 +227,60 @@
 <details class="qa"><summary>How are collections validated?</summary><p>Only collections that competitors are already paying to advertise, with demand checked market by market, from generic stores only. Every collection is checked again the next day before it reaches you.</p></details>
 <details class="qa"><summary>How many collections do I receive?</summary><p>Normally 1 to 4 a day, one per niche whenever possible; women’s fashion usually gets two. The number depends on what passes validation, and collections still being observed are labelled as such.</p></details>
 <details class="qa"><summary>Which countries and niches are covered?</summary><p>The United States, Canada, the United Kingdom, Germany, Denmark, France, Italy and Spain. Three niches: women’s fashion, men’s fashion and home decoration.</p></details>
-<details class="qa"><summary>What is included in the Launch Kit?</summary><p>Four things: the product reference photos; a creative prompt tailored to the collection, to paste into ChatGPT or your image AI and generate as many ad creatives as you want; a video prompt for your video AI; and the collection report. No video comes in the kit: you generate it with the prompt. The photos are references only and must not be published in ads.</p></details>
 <details class="qa"><summary>Do you run my campaigns or produce my creatives?</summary><p>No. The Launch Kit gives you the reference photos, the creative prompt, the video prompt and the collection report; you generate the creatives and the video with your own AI tools and run your own campaigns. Results depend on your products, pricing, store and campaign management.</p></details>
-<details class="qa"><summary>Can I cancel?</summary><p>Yes, whenever you want, in your member area (“Manage subscription”). There is no minimum term.</p></details>
-<details class="qa"><summary>How much does it cost?</summary><p>€<span data-fill="price-monthly">15</span> a month<span data-if-joining>, plus a €<span data-fill="price-joining">25</span> joining fee charged with your first payment. The Click plan is €<span data-fill="price-monthly">15</span> a month with no joining fee</span>.</p></details>
-<details class="qa" data-trial hidden><summary>Is there a free trial?</summary><p>Yes, on the Click plan: 5-day free trial, no card needed. Then €<span data-fill="price-monthly">15</span>/month. Cancel anytime. During the trial you get the full daily list and one kit download a day. To keep your access after the trial, add your card in the member area: you are only charged when the trial ends, and the Library opens when your plan starts (or straight away with “Start my plan now”). If no card is added, the trial simply ends and nothing is charged. One free trial per person: if the phone number or store has already had a trial, there is no new trial. If you add a card that has already had a trial, or a prepaid card, the trial ends and the first month is charged.</p></details>
+<details class="qa"><summary>Is the joining fee charged every month?</summary><p>No. The €<span data-fill="price-joining">25</span> joining fee is charged once, together with your first payment, and only on the Platform plan. The Click plan has no joining fee.</p></details>
+<details class="qa"><summary>How is payment handled? Is VAT added?</summary><p>Payments are processed by Stripe; we never see or store your card details. No VAT is added (ProvenDrop is exempt under article 53 of the Portuguese VAT Code), so the price at checkout is the price you pay.</p></details>
+<details class="qa"><summary>What is Click Dynamics?</summary><p>Click Dynamics is ProvenDrop’s partner. Its clients get their own Click plan, with the daily list on WhatsApp (price on the Click card in <a href="#plans">Plans</a>). Learn more at <a href="https://click-dynamics.com/" target="_blank" rel="noopener">click-dynamics.com</a>.</p></details>
+</details>
 </div>
 </div>
 </section>
 
 </main>
 
+<!-- phone only: a fixed button that takes to the plans; hidden on the first screen, near the forms and on the plans -->
+<a href="#plans" class="mobcta btn btn-buy" id="mobCta" aria-hidden="true" tabindex="-1">See plans · <span data-if-joining>€<span data-fill="price-first">40</span> first month</span><span data-if-no-joining hidden>€<span data-fill="price-monthly">15</span>/month</span></a>
+
 <footer class="site-foot">
 <div class="wrap foot-in">
 <span class="logo logo-s" translate="no"><svg width="26" height="26" viewBox="0 0 64 64" aria-hidden="true"><rect x="4" y="4" width="56" height="56" rx="14" fill="#12301F"/><rect x="16" y="36" width="7" height="12" rx="2" fill="#D4F57A" opacity=".55"/><rect x="28.5" y="28" width="7" height="20" rx="2" fill="#D4F57A" opacity=".8"/><rect x="41" y="20" width="7" height="28" rx="2" fill="#D4F57A"/><circle cx="44.5" cy="13" r="4" fill="#3FB06A"/></svg><span>Proven<span class="logo-drop">Drop</span></span></span>
-<div class="mono foot-links"><a href="terms.html">Terms</a><a href="privacy.html">Privacy</a><a href="refunds.html">Refunds</a><a href="app.html">Sign in</a><a href="https://www.instagram.com/provendrop/" target="_blank" rel="noopener">Instagram</a><a id="footPortal" hidden target="_blank" rel="noopener">Manage subscription</a><span id="footContact" hidden></span><span class="c-muted">In partnership with Click Dynamics</span></div>
+<div class="mono foot-links"><a href="blog/">Blog</a><a href="terms.html">Terms</a><a href="privacy.html">Privacy</a><a href="#" data-cookies>Cookie settings</a><a href="refunds.html">Refunds</a><a href="app.html">Sign in</a><a href="https://www.instagram.com/provendrop/" target="_blank" rel="noopener">Instagram</a><a id="footPortal" hidden target="_blank" rel="noopener">Manage subscription</a><span id="footContact" hidden></span><a class="c-muted" href="https://click-dynamics.com/" target="_blank" rel="noopener">In partnership with Click Dynamics</a></div>
 </div>
 </footer>
 
 </div>
 <!-- Every public value (Stripe links, portal link, delivery time, prices, contact) lives in config.js. Nothing is invented when a value is empty. -->
+<script>
+/* App videos inside the screen frames (member area in demo mode: example collections only). Nothing is fetched
+   until the page has loaded and the frame is near the screen; phones get the phone recordings; with
+   prefers-reduced-motion only the poster shows. The tabs of the Launch Kit block swap poster and video. */
+(function(){
+  var rm=matchMedia("(prefers-reduced-motion: reduce)").matches, m=matchMedia("(max-width:640px)").matches, base="assets/home/video/";
+  var toca=function(v){ var p=v.play(); if(p&&p.catch) p.catch(function(){}); };
+  function carrega(v){
+    if(v.getAttribute("data-on")===v.getAttribute("data-video")){ if(v.paused) toca(v); return; }
+    var n=v.getAttribute("data-video")+(m?"-m":""); v.setAttribute("data-on",v.getAttribute("data-video")); v.classList.remove("is-on");
+    v.innerHTML='<source src="'+base+n+'.webm" type="video/webm"><source src="'+base+n+'.mp4" type="video/mp4">';
+    v.addEventListener("playing",function(){ v.classList.add("is-on"); },{once:true});
+    v.load(); toca(v);
+  }
+  var vids=[].slice.call(document.querySelectorAll("video[data-video]")), io=null;
+  if(!rm && "IntersectionObserver" in window){
+    io=new IntersectionObserver(function(es){ es.forEach(function(e){ if(e.isIntersecting) carrega(e.target); else if(e.target.getAttribute("data-on")) e.target.pause(); }); },{rootMargin:"150px"});
+    var comeca=function(){ setTimeout(function(){ vids.forEach(function(v){ io.observe(v); }); },1500); };
+    if(document.readyState==="complete") comeca(); else addEventListener("load",comeca);
+  }
+  [].forEach.call(document.querySelectorAll("[data-tab-video]"),function(b){
+    b.addEventListener("click",function(){
+      var box=b.closest(".stage"), v=box.querySelector("video"), img=box.querySelector("img"), src=box.querySelector("source"), n=b.getAttribute("data-tab-video");
+      [].forEach.call(box.querySelectorAll("[data-tab-video]"),function(x){ x.setAttribute("aria-selected",String(x===b)); });
+      img.src=base+n+".webp"; if(src) src.srcset=base+n+"-m.webp";
+      v.setAttribute("data-video",n); v.classList.remove("is-on"); if(!rm) carrega(v);
+      window.pdTrack&&window.pdTrack("home_video_tab",{video:n});
+    });
+  });
+})();
+</script>
 <script src="config.js"></script>
 <script src="analytics.js"></script>
 <script>
@@ -353,22 +309,13 @@
   if(pm){ document.querySelectorAll('[data-fill="price-monthly"]').forEach(function(e){ e.textContent=pm; }); }
   if(pj && Number(pj.replace(",","."))>0){ document.querySelectorAll('[data-fill="price-joining"]').forEach(function(e){ e.textContent=pj; }); }
   /* Platform first month = joining fee + monthly (25 + 15 = 40). */
+  /* Daily price after the first month = monthly / 30 (15 → 0.50); decimal comma on the Portuguese page. */
+  if(pm){ var dia=Number(pm.replace(",","."))/30; if(isFinite(dia)) document.querySelectorAll('[data-fill="price-day"]').forEach(function(e){ var t=dia.toFixed(2); e.textContent=/^pt/i.test(document.documentElement.lang)?t.replace(".",","):t; }); }
   if(pm){ var first=Number(pm.replace(",","."))+(pj?Number(pj.replace(",",".")):0); if(isFinite(first)) document.querySelectorAll('[data-fill="price-first"]').forEach(function(e){ e.textContent=Number.isInteger(first)?String(first):first.toFixed(2); }); }
   if(/^0+([.,]0+)?$/.test(pj)){ /* PRICE_JOINING "0" = no joining fee: hide it everywhere */
     document.querySelectorAll("[data-if-joining]").forEach(function(e){ e.remove(); });
     document.querySelectorAll("[data-if-no-joining]").forEach(function(e){ e.hidden=false; });
   }
-
-  /* Click plan launch offer: the free-trial texts show only before OFFER_TRIAL_END, then the page goes back
-     to the plan without a trial (also when it stays open past that moment). OFFER_TRIAL_END is the first moment WITHOUT the offer. */
-  var ate=Date.parse(s("OFFER_TRIAL_END"));
-  var oferta=function(){
-    var on=isFinite(ate) && Date.now()<ate;
-    document.querySelectorAll("[data-trial]").forEach(function(e){ e.hidden=!on; });
-    document.querySelectorAll("[data-no-trial]").forEach(function(e){ e.hidden=on; });
-    return on;
-  };
-  if(oferta() && ate-Date.now()<2147483647) setTimeout(oferta, ate-Date.now()+1000);
 
   /* Optional public contact. */
   var mail=s("CONTACT_EMAIL"), fc=document.getElementById("footContact");
@@ -378,7 +325,77 @@
 })();
 </script>
 <script>
+/* Free sample forms (hero and before the plans): the e-mail and the campaign tags go to the Edge Function
+   pedir-amostra, which saves them (guardar_lead) and e-mails the sample at once (Resend), one per e-mail.
+   The Meta Lead event is sent only after the e-mail was saved, and only once per browser (pixel.js). */
+(function(){
+  var C=window.PROVENDROP_CONFIG||{}, url=String(C.SUPABASE_URL||"").trim(), key=String(C.SUPABASE_ANON_KEY||"").trim();
+  var CAMPOS=["utm_source","utm_medium","utm_campaign","utm_content","utm_term"], utm={};
+  /* the tags of the landing page are kept for the visit (the visitor may open the blog and come back) */
+  try{ utm=JSON.parse(sessionStorage.getItem("pd_utm")||"{}")||{}; }catch(e){ utm={}; }
+  var q=new URLSearchParams(location.search), novos={}, tem=false;
+  CAMPOS.forEach(function(k){ var v=(q.get(k)||"").trim(); if(v){ novos[k]=v.slice(0,150); tem=true; } });
+  if(tem){ utm=novos; try{ sessionStorage.setItem("pd_utm",JSON.stringify(utm)); }catch(e){} }
+  var EMAIL=/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+  document.querySelectorAll(".leadf").forEach(function(f){
+    var inp=f.querySelector(".leadf-in"), btn=f.querySelector(".leadf-btn"), msg=f.querySelector(".leadf-msg"), hp=f.querySelector(".leadf-hp");
+    var diz=function(t,erro){ msg.textContent=t; msg.classList.toggle("is-err",!!erro); };
+    f.addEventListener("submit",function(e){
+      e.preventDefault();
+      var email=inp.value.trim().toLowerCase();
+      if(!EMAIL.test(email)){ diz("Enter a valid e-mail address.",true); inp.focus(); return; }
+      if(hp.value){ diz("Thanks! Check your inbox."); return; }          /* bots fill the hidden field: nothing is saved */
+      if(!url){ diz("This form is not available right now. Please try again later.",true); return; }
+      btn.disabled=true; diz("Sending…");
+      var corpo={email:email,formulario:f.getAttribute("data-formulario")};
+      CAMPOS.forEach(function(k){ corpo[k]=utm[k]||null; });
+      /* If the function is not reachable (not deployed yet, or down), the e-mail is still saved through guardar_lead
+         and the sample is sent by hand: the answer is then "depois" ("within 24 hours"). */
+      var soGuardar=function(){
+        var p={p_email:email,p_formulario:corpo.formulario}; CAMPOS.forEach(function(k){ p["p_"+k]=corpo[k]; });
+        return fetch(url+"/rest/v1/rpc/guardar_lead",{method:"POST",headers:{"Content-Type":"application/json",apikey:key,Authorization:"Bearer "+key},body:JSON.stringify(p)})
+          .then(function(r){ return r.ok?r.json():false; }).then(function(ok){ return ok===true?{ok:true,enviado:"depois"}:{ok:false}; });
+      };
+      fetch(url+"/functions/v1/pedir-amostra",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(corpo)})
+        .then(function(r){
+          if(r.status===400) return {ok:false};                                   /* e-mail refused: do not retry */
+          return r.json().then(function(j){ return j&&j.ok===true?j:soGuardar(); }, soGuardar);
+        }, soGuardar)
+        .then(function(res){
+          if(!res||res.ok!==true){ btn.disabled=false; diz("We couldn’t save your e-mail. Please check it and try again.",true); return; }
+          f.classList.add("is-done"); inp.disabled=true;
+          /* "agora": sent now; "antes": this e-mail already got it; "depois": saved, sent by hand within 24 hours */
+          diz(res.enviado==="agora" ? "Done! Your sample collection is on its way to "+email+". If you don’t see it in a few minutes, check the spam folder."
+            : res.enviado==="antes" ? "We already sent the sample collection to "+email+". Check the spam folder if you can’t find it."
+            : "Thanks! We’ll e-mail your sample collection to "+email+" within 24 hours. Check the spam folder too.");
+          window.pdPixel&&window.pdPixel.lead();
+          window.pdTrack&&window.pdTrack("amostra_pedida",{formulario:f.getAttribute("data-formulario")});
+        })
+        .catch(function(){ btn.disabled=false; diz("We couldn’t save your e-mail right now. Please try again in a minute.",true); });
+    });
+  });
+})();
+</script>
+<script>
+/* Phone: the fixed "See plans" button shows once the hero buttons are out of view, and hides again over the
+   sample forms, the plans and the footer (it would cover them). */
+(function(){
+  var b=document.getElementById("mobCta"); if(!b||!("IntersectionObserver" in window)) return;
+  var alvos=[document.querySelector(".hero-cta"),document.querySelector(".sample"),document.getElementById("plans"),document.querySelector(".site-foot")].filter(Boolean);
+  var vis=new Map();
+  var io=new IntersectionObserver(function(es){
+    es.forEach(function(e){ vis.set(e.target,e.isIntersecting); });
+    var passou=document.querySelector(".hero-cta").getBoundingClientRect().bottom<0;
+    var tapa=false; vis.forEach(function(v,k){ if(v&&k!==alvos[0]) tapa=true; });
+    var on=passou&&!tapa; b.classList.toggle("is-on",on); b.setAttribute("aria-hidden",on?"false":"true"); b.tabIndex=on?0:-1;
+  },{threshold:0});
+  alvos.forEach(function(t){ io.observe(t); });
+})();
+</script>
+<script>
 /* analytics: clicks on the subscribe buttons (the payment itself is counted on the welcome pages) */
+/* Meta Pixel (pixel.js, only with consent): InitiateCheckout on the two buttons that open the Stripe checkout. */
+document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("#btnSubscribe,#btnClick,.js-click-link");if(!b||b.getAttribute("aria-disabled")==="true"||!window.pdPixel)return;window.pdPixel.checkout(b.id==="btnSubscribe"?"platform":"click");});
 document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest("#btnSubscribe,#btnClick,.js-click-link,a[href='#plans']");if(!a)return;window.pdTrack&&window.pdTrack("subscribe_click",{plano:(a.id==="btnClick"||a.classList.contains("js-click-link"))?"click":(a.id==="btnSubscribe"?"direto":"ver_planos")});});
 </script>
 </body>

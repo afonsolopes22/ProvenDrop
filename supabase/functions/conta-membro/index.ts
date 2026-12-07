@@ -13,6 +13,10 @@
 //     {"acao":"assinar_click"}         → {url}  "Start my plan" de um cliente Click validado cujo teste acabou sem cartão
 //                                        (ou que já tinha usado o teste): Checkout de subscrição SEM teste, com cartão,
 //                                        metadata pd_acao=assinar_click. Volta a app.html?plano=ok.
+//     {"acao":"portal"}                → {url}  sessão do portal do Stripe para atualizar o cartão ("Update payment",
+//                                        0029). Não exige acesso: é para quem está com o pagamento em atraso.
+//                                        Sem cliente no Stripe 409 {"erro":"sem_cliente"}; conta bloqueada 403;
+//                                        portal por ativar no Stripe 503 {"erro":"portal_inativo"}.
 //
 // Só atua sobre a subscrição de quem chama (a linha de subscritores com user_id do JWT). O JWT é validado aqui
 // (verify_jwt = false em config.toml). Respostas:
@@ -20,6 +24,7 @@
 //   kit de outro dia 403 {"erro":"fora_da_lista"}; segundo kit no dia 429 {"erro":"limite_diario"};
 //   plano já começado 409 {"erro":"ja_comecou"}; cartão recusado 402 {"erro":"pagamento_falhou"};
 //   assinar_click sem direito 403 {"erro":"nao_permitido"}, com plano a correr 409 {"erro":"ja_tem_plano"}.
+//   pedido repetido com o primeiro ainda em curso no Stripe 503 {"erro":"em_curso"} (chave de idempotência por minuto).
 // O estado passa de 'teste' a 'ativo' pelos eventos do Stripe no stripe-webhook (um só escritor).
 //
 // Deploy:  supabase functions deploy conta-membro --no-verify-jwt
@@ -30,7 +35,7 @@ import Stripe from "npm:stripe@17.7.0";
 import { createClient } from "npm:@supabase/supabase-js@2.49.1";
 import { temAcesso } from "../_shared/acesso.ts";
 import { semSegredos } from "../_shared/log.ts";
-import { chaveTentativa, decidirAdicionarCartao, decidirAssinar, decidirComecar, decidirKit, diaLisboa } from "./regras.ts";
+import { chaveTentativa, decidirAdicionarCartao, decidirAssinar, decidirComecar, decidirKit, decidirPortal, diaLisboa } from "./regras.ts";
 
 const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY") ?? "", { apiVersion: "2025-02-24.acacia", httpClient: Stripe.createFetchHttpClient() });
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
@@ -67,7 +72,25 @@ async function utilizador(req: Request): Promise<string | null> {
   return error || !data.user ? null : data.user.id;
 }
 
-interface Linha { email: string; origem: string; estado: string; estado_click: string | null; bloqueado_em: string | null; em_atraso_desde: string | null; stripe_subscription_id: string | null }
+interface Linha { email: string; origem: string; estado: string; estado_click: string | null; bloqueado_em: string | null; em_atraso_desde: string | null; stripe_subscription_id: string | null; stripe_customer_id: string | null }
+
+/**
+ * Sessão do portal do Stripe, direta à página de atualizar o método de pagamento; se essa página não estiver ligada
+ * na configuração do portal, abre o portal normal. O método novo fica como o do cliente, que é o que o Stripe usa
+ * para voltar a cobrar a fatura em aberto.
+ */
+async function sessaoPortal(customer: string): Promise<string> {
+  try {
+    const s = await stripe.billingPortal.sessions.create({
+      customer, return_url: APP_URL,
+      flow_data: { type: "payment_method_update", after_completion: { type: "redirect", redirect: { return_url: APP_URL } } },
+    });
+    return s.url;
+  } catch (e) {
+    if ((e as { type?: string }).type !== "StripeInvalidRequestError") throw e;
+    return (await stripe.billingPortal.sessions.create({ customer, return_url: APP_URL })).url;
+  }
+}
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors(req) });
@@ -77,11 +100,23 @@ Deno.serve(async (req) => {
     if (!uid) return json(req, { erro: "sem_sessao" }, 401);
     const corpo = await req.json().catch(() => null) as { acao?: unknown; zip_path?: unknown } | null;
     const acao = corpo?.acao;
-    if (acao !== "kit" && acao !== "comecar_plano" && acao !== "adicionar_cartao" && acao !== "assinar_click") return json(req, { erro: "corpo_invalido" }, 400);
+    if (acao !== "kit" && acao !== "comecar_plano" && acao !== "adicionar_cartao" && acao !== "assinar_click" && acao !== "portal") return json(req, { erro: "corpo_invalido" }, 400);
 
-    const q = await admin.from("subscritores").select("email,origem,estado,estado_click,bloqueado_em,em_atraso_desde,stripe_subscription_id").eq("user_id", uid).maybeSingle();
+    const q = await admin.from("subscritores").select("email,origem,estado,estado_click,bloqueado_em,em_atraso_desde,stripe_subscription_id,stripe_customer_id").eq("user_id", uid).maybeSingle();
     if (q.error) throw q.error;
     const s = q.data as Linha | null;
+
+    if (acao === "portal") {
+      const d = decidirPortal(s);
+      if (!d.ok) return json(req, { erro: d.erro }, d.erro === "bloqueado" ? 403 : 409);
+      try {
+        return json(req, { url: await sessaoPortal(d.customer) });
+      } catch (e) {
+        // Portal por ativar/configurar no Stripe (Settings → Billing → Customer portal): a página usa o link fixo.
+        if ((e as { type?: string }).type === "StripeInvalidRequestError") { console.error("conta-membro portal:", semSegredos((e as Error).message)); return json(req, { erro: "portal_inativo" }, 503); }
+        throw e;
+      }
+    }
     const emTeste = !!s && s.estado === "teste" && temAcesso(s);
 
     if (acao === "kit") {
@@ -155,7 +190,8 @@ Deno.serve(async (req) => {
       await stripe.subscriptions.update(sub.id, { trial_end: "now", payment_behavior: "error_if_incomplete", proration_behavior: "none" }, { idempotencyKey: chaveTentativa("comecar", sub.id) });
     } catch (e) {
       const tipo = (e as { type?: string }).type ?? "";
-      if (tipo === "StripeIdempotencyError") return json(req, { erro: "em_curso" }, 503); // o primeiro pedido ainda corre no Stripe: este não fez nada
+      // O primeiro pedido com esta chave ainda está a correr no Stripe: este não fez nada; a página pede para tentar daqui a pouco.
+      if (tipo === "StripeIdempotencyError") return json(req, { erro: "em_curso" }, 503);
       if (tipo === "StripeCardError") return json(req, { erro: "pagamento_falhou" }, 402);
       throw e;
     }

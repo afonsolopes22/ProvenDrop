@@ -88,14 +88,18 @@ async function cobrarJa(deps: DepsTesteClick, email: string, sub: string, codigo
  */
 export async function avaliarTesteClick(deps: DepsTesteClick, c: CompraTeste): Promise<Decisao & { semCartao: boolean }> {
   const semCartao = !c.cartao;
+  // Link sem teste (ou a subscrição já não está em teste): nada a decidir. Guarda só os últimos 4 dígitos e o tipo do
+  // cartão (o admin mostra-os); a impressão digital, o telefone e a loja só servem para "um teste por pessoa".
+  if (!c.emTeste) {
+    await deps.guardar(c.email, { cartao_ultimos4: c.cartao?.last4 ?? null, cartao_tipo: c.cartao?.funding ?? null });
+    return { teste: false, motivo: null, cobrado: null, semCartao };
+  }
   const telefone = normalizarTelefone(c.telefone), loja = normalizarLoja(c.loja);
   const impressao = c.cartao?.fingerprint && c.cartao.fingerprint.length >= 3 ? c.cartao.fingerprint : null;
   await deps.guardar(c.email, {
     cartao_ultimos4: c.cartao?.last4 ?? null, cartao_impressao: impressao, cartao_tipo: c.cartao?.funding ?? null,
     telefone_norm: telefone, loja_norm: loja,
   });
-  // Link sem teste (ou a subscrição já não está em teste): nada a decidir.
-  if (!c.emTeste) return { teste: false, motivo: null, cobrado: null, semCartao };
 
   const valores: Array<{ tipo: TipoDado; valor: string }> = [];
   if (impressao) valores.push({ tipo: "cartao", valor: impressao });

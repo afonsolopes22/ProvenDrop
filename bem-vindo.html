@@ -88,6 +88,8 @@ footer p+p{margin-top:8px}
      Click Dynamics customers land on bem-vindo-click.html instead. Values come from config.js. -->
 <script src="config.js"></script>
 <script src="analytics.js"></script>
+<!-- Meta Pixel, only after "Accept" on the cookie banner (pixel.js). -->
+<script src="pixel.js"></script>
 </head>
 <body>
 <main class="wrap">
@@ -158,7 +160,7 @@ footer p+p{margin-top:8px}
   <footer>
     <p>No minimum term: cancel whenever you want, in your member area (“Manage subscription”).</p>
     <p id="contactLine" hidden></p>
-    <nav aria-label="Legal"><a href="terms.html">Terms of service</a><a href="privacy.html">Privacy policy</a><a href="refunds.html">Refund policy</a></nav>
+    <nav aria-label="Legal"><a href="terms.html">Terms of service</a><a href="privacy.html">Privacy policy</a><a href="#" data-cookies>Cookie settings</a><a href="refunds.html">Refund policy</a></nav>
     <a class="ig" href="https://www.instagram.com/provendrop/" target="_blank" rel="noopener" aria-label="ProvenDrop on Instagram"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg></a>
   </footer>
 </main>
@@ -210,6 +212,6 @@ footer p+p{margin-top:8px}
   });
 })();
 </script>
-<script>window.pdTrack&&window.pdTrack("pagamento_concluido",{plano:"direto"});</script>
+<script>window.pdTrack&&window.pdTrack("pagamento_concluido",{plano:"direto"});window.pdPixel&&window.pdPixel.purchase("platform");</script>
 </body>
 </html>

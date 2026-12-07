@@ -1,7 +1,14 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://provendrop.com/</loc><lastmod>2026-11-16</lastmod></url>
-  <url><loc>https://provendrop.com/terms.html</loc><lastmod>2026-11-16</lastmod></url>
-  <url><loc>https://provendrop.com/privacy.html</loc><lastmod>2026-11-16</lastmod></url>
+  <url><loc>https://provendrop.com/</loc><lastmod>2026-11-30</lastmod></url>
+  <url><loc>https://provendrop.com/pt/</loc><lastmod>2026-11-30</lastmod></url>
+  <url><loc>https://provendrop.com/terms.html</loc><lastmod>2026-11-26</lastmod></url>
+  <url><loc>https://provendrop.com/privacy.html</loc><lastmod>2026-11-29</lastmod></url>
   <url><loc>https://provendrop.com/refunds.html</loc><lastmod>2026-11-13</lastmod></url>
+  <!-- BLOG:INICIO -->
+  <url><loc>https://provendrop.com/blog/</loc><lastmod>2026-11-30</lastmod></url>
+  <url><loc>https://provendrop.com/blog/provendrop-vs-minea/</loc><lastmod>2026-11-30</lastmod></url>
+  <url><loc>https://provendrop.com/blog/meta-ad-library-winning-products/</loc><lastmod>2026-11-29</lastmod></url>
+  <url><loc>https://provendrop.com/blog/generic-store-vs-brand/</loc><lastmod>2026-11-29</lastmod></url>
+<!-- BLOG:FIM -->
 </urlset>

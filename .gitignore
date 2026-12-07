@@ -42,3 +42,8 @@ node_modules/
 
 # acidentes de shell (ex.: ficheiro vazio "32")
 /32
+
+# rascunhos do blog: só o exemplo e o README vão para o repositório (o artigo publicado fica em blog/<slug>/)
+blog/rascunhos/*
+!blog/rascunhos/README.md
+!blog/rascunhos/_exemplo.md

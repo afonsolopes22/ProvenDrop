@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<!-- Article template. Do not edit the generated pages by hand: write the text in blog/rascunhos/<name>.md and run
+     python scripts/novo_artigo.py blog/rascunhos/<name>.md  (it fills the {{...}} fields, the index and the sitemap). -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#12301F">
+<!--SO-MODELO--><meta name="robots" content="noindex"><!--/SO-MODELO-->
+<title>{{TITLE}} · ProvenDrop</title>
+<meta name="description" content="{{DESCRIPTION}}">
+<link rel="canonical" href="{{URL}}">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="ProvenDrop">
+<meta property="og:title" content="{{TITLE}}">
+<meta property="og:description" content="{{DESCRIPTION}}">
+<meta property="og:url" content="{{URL}}">
+<meta property="og:image" content="https://provendrop.com/assets/og-image.png?v=3">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="ProvenDrop: Discover. Validate. Create. Launch.">
+<meta property="article:published_time" content="{{DATE_ISO}}">
+<meta property="article:modified_time" content="{{MODIFIED_ISO}}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="{{TITLE}}">
+<meta name="twitter:description" content="{{DESCRIPTION}}">
+<meta name="twitter:image" content="https://provendrop.com/assets/og-image.png?v=3">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="/favicon-16.png" sizes="16x16" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preload" href="/assets/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/geist-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/home.css">
+<link rel="stylesheet" href="/blog/blog.css">
+<script type="application/ld+json">{{JSON_LD}}</script>
+<!-- Meta Pixel, only after "Accept" on the cookie banner (pixel.js). -->
+<script src="/pixel.js" async></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="pd">
+
+<header class="site-head">
+<div class="wrap head-in">
+<a href="/" class="logo" translate="no" aria-label="ProvenDrop, home"><svg width="30" height="30" viewBox="0 0 64 64" aria-hidden="true"><rect x="4" y="4" width="56" height="56" rx="14" fill="#12301F"/><rect x="16" y="36" width="7" height="12" rx="2" fill="#D4F57A" opacity=".55"/><rect x="28.5" y="28" width="7" height="20" rx="2" fill="#D4F57A" opacity=".8"/><rect x="41" y="20" width="7" height="28" rx="2" fill="#D4F57A"/><circle cx="44.5" cy="13" r="4" fill="#3FB06A"/></svg><span>Proven<span class="logo-drop">Drop</span></span></a>
+<nav class="navl" aria-label="Main">
+<a href="/#how" class="mono navlink">How it works</a>
+<a href="/#evidence" class="mono navlink">Evidence</a>
+<a href="/#kit" class="mono navlink">Launch Kit</a>
+<a href="/#plans" class="mono navlink">Pricing</a>
+<a href="/blog/" class="mono navlink" aria-current="page">Blog</a>
+</nav>
+<div class="head-cta">
+<a href="/app.html" class="btn btn-l signin">Sign in</a>
+<a href="/#plans" class="btn btn-buy">Subscribe</a>
+</div>
+</div>
+</header>
+
+<main id="main" class="wrap blog-main">
+<article class="blog-narrow">
+<a href="/blog/" class="mono blog-kicker">← Blog</a>
+<h1 class="blog-title">{{TITLE}}</h1>
+<p class="mono art-meta"><time datetime="{{DATE_ISO}}">{{DATE_LABEL}}</time><span aria-hidden="true">·</span><span>{{MINUTES}} min read</span></p>
+<div class="art-body">
+{{BODY}}
+</div>
+{{AMOSTRA}}
+<aside class="art-cta" aria-label="ProvenDrop plans">
+<p>Get validated collections every morning at <span data-fill="hour">09:00</span></p>
+<a href="/#plans" class="btn btn-buy">See plans →</a>
+</aside>
+<a href="/blog/" class="mono art-back">← All articles</a>
+</article>
+</main>
+
+<footer class="site-foot">
+<div class="wrap foot-in">
+<span class="logo logo-s" translate="no"><svg width="26" height="26" viewBox="0 0 64 64" aria-hidden="true"><rect x="4" y="4" width="56" height="56" rx="14" fill="#12301F"/><rect x="16" y="36" width="7" height="12" rx="2" fill="#D4F57A" opacity=".55"/><rect x="28.5" y="28" width="7" height="20" rx="2" fill="#D4F57A" opacity=".8"/><rect x="41" y="20" width="7" height="28" rx="2" fill="#D4F57A"/><circle cx="44.5" cy="13" r="4" fill="#3FB06A"/></svg><span>Proven<span class="logo-drop">Drop</span></span></span>
+<div class="mono foot-links"><a href="/blog/">Blog</a><a href="/terms.html">Terms</a><a href="/privacy.html">Privacy</a><a href="#" data-cookies>Cookie settings</a><a href="/refunds.html">Refunds</a><a href="/app.html">Sign in</a><a href="https://www.instagram.com/provendrop/" target="_blank" rel="noopener">Instagram</a><a class="c-muted" href="https://click-dynamics.com/" target="_blank" rel="noopener">In partnership with Click Dynamics</a></div>
+</div>
+</footer>
+
+</div>
+<script src="/config.js"></script>
+<script src="/analytics.js"></script>
+<script>
+/* Delivery time from config.js (same rule as the home page: empty keeps the text on the page). */
+(function(){ var h=String((window.PROVENDROP_CONFIG||{}).DAILY_TIME||"").trim(); if(h) document.querySelectorAll('[data-fill="hour"]').forEach(function(e){ e.textContent=h; }); })();
+document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest(".art-cta a");if(a&&window.pdTrack)window.pdTrack("blog_cta_click",{artigo:"{{SLUG}}"});});
+</script>
+</body>
+</html>
