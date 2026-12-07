@@ -279,7 +279,17 @@
     .cc { flex-direction: row; }
     .cc-photo { flex: 0 0 112px; aspect-ratio: auto; min-height: 150px; }
     .cc-body { padding: 12px; gap: 8px; }
-    .cc-kpis div { padding: 6px 7px; }
+    /* on a phone the card body is ~200 px: each column takes the width of its label, the labels are smaller and may break in two lines */
+    .cc-kpis div { flex: 1 1 auto; justify-content: space-between; padding: 6px 6px; }
+    .cc-kpis dt { font-size: 11px; line-height: 1.25; white-space: normal; }
+    /* under 390 px four columns do not fit in the card (a reach of "135k" would break): two per row */
+    @media (max-width: 389px) {
+      .cc-kpis { display: grid; grid-template-columns: 1fr 1fr; }
+      .cc-kpis div:nth-child(odd) { border-left: 0; padding-left: 0; }
+      .cc-kpis div:nth-child(n+3) { border-top: 1px solid var(--line); }
+    }
+    /* 320 px: the "Next list in …" line and a long status of a card may break, or the page gets wider than the screen */
+    .pg-next, .cc-meta .st { white-space: normal; }
     .cc-acts { flex-wrap: wrap; }
     .cc-acts .cc-btn { min-height: 40px; padding: 0 10px; }
     .lrow { grid-template-columns: 44px minmax(0, 1fr) auto; gap: 12px; }
