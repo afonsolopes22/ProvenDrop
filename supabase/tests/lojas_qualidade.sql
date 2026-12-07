@@ -7,7 +7,9 @@
 --      nas tabelas (a regra da qualidade vive em /qualidade.js, não aqui);
 --   4. as colunas novas recusam valores impossíveis (qualidade fora dos 3, percentagem fora de 0-100, negativos,
 --      alcance 0, país que não são 2 maiúsculas, "N de M" mal escrito);
---   5. anónimos continuam sem executar a função; a função continua a não ser security definer.
+--   5. anónimos continuam sem executar a função; a função continua a não ser security definer;
+--   6. o ranking devolve 20 lojas se nada for pedido e até 40 quando a área de membros as pede (p_limite): ela esconde
+--      as lojas "testing" e mostra as 20 primeiras das que sobram.
 --
 -- Correr (só depois de a 0042 estar aplicada):  supabase db query --linked --file supabase/tests/lojas_qualidade.sql
 -- Usa lojas inventadas (zz-teste-*.example) num país que não existe (ZZ) e ACABA SEMPRE NUM ERRO de propósito
@@ -16,7 +18,7 @@
 do $$
 declare
   d date := date '2030-01-20';
-  r jsonb; esperado jsonb; ok boolean; recusados int := 0; s text;
+  r jsonb; esperado jsonb; ok boolean; recusados int := 0; s text; lim int[];
 begin
   insert into public.lojas (dominio, alcance_top, alcance_top_n, alcance_top_pais, alcance_em, qualidade) values
     ('zz-teste-a.example', 2000,   '3 de 3', 'DE', d - 2, 'testing'),   -- 200 ativos, 5 maduros
@@ -67,10 +69,21 @@ begin
   end loop;
   ok := ok and recusados = 11;
 
-  ok := ok and not has_function_privilege('anon', 'public.ranking_lojas(text)', 'execute')
-           and has_function_privilege('authenticated', 'public.ranking_lojas(text)', 'execute')
-           and has_function_privilege('service_role', 'public.ranking_lojas(text)', 'execute')
-           and not (select prosecdef from pg_proc where oid = 'public.ranking_lojas(text)'::regprocedure);
+  ok := ok and not has_function_privilege('anon', 'public.ranking_lojas(text, integer)', 'execute')
+           and has_function_privilege('authenticated', 'public.ranking_lojas(text, integer)', 'execute')
+           and has_function_privilege('service_role', 'public.ranking_lojas(text, integer)', 'execute')
+           and not (select prosecdef from pg_proc where oid = 'public.ranking_lojas(text, integer)'::regprocedure);
 
-  raise exception 'LOJAS_QUALIDADE % recusados=% zz=%', case when ok then 'PASS' else 'FAIL' end, recusados, r;
+  -- limite: 45 lojas medidas num país; 20 por omissão (como sempre), até 40 a pedido, nunca mais de 40 nem menos de 1
+  insert into public.lojas (dominio) select 'zz-lim-' || i || '.example' from generate_series(1, 45) i;
+  insert into public.loja_historico (dominio, dia, pais, anuncios_meta, anuncios_maduros)
+    select 'zz-lim-' || i || '.example', d, 'ZW', 500 - i, 100 - i from generate_series(1, 45) i;
+  lim := array[(select count(*) from public.ranking_lojas('ZW')), (select count(*) from public.ranking_lojas('ZW', 40)),
+               (select count(*) from public.ranking_lojas('ZW', 100)), (select count(*) from public.ranking_lojas('ZW', null)),
+               (select count(*) from public.ranking_lojas('ZW', 0)), (select count(*) from public.ranking_lojas('ZW', 25)),
+               (select max(x.posicao) from public.ranking_lojas('ZW', 40) x),
+               (select count(*) from public.ranking_lojas('ZW', 40) x where x.dominio = 'zz-lim-' || x.posicao || '.example')];
+  ok := ok and lim = array[20, 40, 40, 20, 1, 25, 40, 40];
+
+  raise exception 'LOJAS_QUALIDADE % recusados=% limites=% zz=%', case when ok then 'PASS' else 'FAIL' end, recusados, lim, r;
 end $$;

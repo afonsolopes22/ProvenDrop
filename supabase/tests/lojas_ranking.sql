@@ -70,9 +70,9 @@ begin
   exception when check_violation then null;
   end;
 
-  ok := ok and not has_function_privilege('anon', 'public.ranking_lojas(text)', 'execute')
-           and has_function_privilege('authenticated', 'public.ranking_lojas(text)', 'execute')
-           and not (select prosecdef from pg_proc where oid = 'public.ranking_lojas(text)'::regprocedure);
+  ok := ok and not has_function_privilege('anon', 'public.ranking_lojas(text, integer)', 'execute')
+           and has_function_privilege('authenticated', 'public.ranking_lojas(text, integer)', 'execute')
+           and not (select prosecdef from pg_proc where oid = 'public.ranking_lojas(text, integer)'::regprocedure);
 
   raise exception 'LOJAS_RANKING % zz=% zy_n=% zy=%', case when ok then 'PASS' else 'FAIL' end, r, n, pos;
 end $$;
