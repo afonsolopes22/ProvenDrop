@@ -47,3 +47,13 @@ node_modules/
 blog/rascunhos/*
 !blog/rascunhos/README.md
 !blog/rascunhos/_exemplo.md
+
+# reels do Instagram (Remotion), skills e ferramentas locais, imagens de trabalho: fora do site
+reels/
+.agents/
+.claude/skills/
+.agentsroom/
+skills-lock.json
+holo-imagens/
+# originais das texturas (o site usa as versões .webp)
+assets/textures/*.png
