@@ -733,5 +733,8 @@
 /* Signed out or payment overdue: no side menu (app.js toggles #tabs[hidden]). Outside the layers on purpose, so
    these win over the Tailwind utilities on the same elements. */
 body:has(#tabs[hidden]) #side { display: none; }
+/* The cookie notice (pixel.js, fixed at the bottom) stays above the bottom tab bar on phones, so the tabs can be used
+   before answering it. */
+@media (max-width: 1023px) { body:not(:has(#tabs[hidden])) #pdCookies { bottom: calc(64px + env(safe-area-inset-bottom)); } }
 body:has(#tabs[hidden]) footer { border-top: 0; padding-block: 14px; }
 body:has(#tabs[hidden]) main { padding-bottom: 20px; }
