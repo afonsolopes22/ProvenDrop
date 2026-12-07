@@ -49,6 +49,7 @@
       <p class="nav-l max-lg:hidden">General</p>
       <button class="side-link" role="tab" data-tab="hoje" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5 10v10h14V10"/></svg>Today</button>
       <button class="side-link" role="tab" data-tab="arquivo" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v10h14V9M10 13h4"/></svg>Library</button>
+      <button class="side-link" role="tab" data-tab="guardadas" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 4h11v16L12 16l-5.5 4z"/></svg>Saved</button>
       <button class="side-link" role="tab" data-tab="lojas" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10v10h16V10"/><path d="M3 10l1.5-6h15L21 10a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0z"/><path d="M10 20v-5h4v5"/></svg>Stores</button>
       <button class="side-link" role="tab" data-tab="trending" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>Trending</button>
       <p class="nav-l mt-4 max-lg:hidden">Account</p>
@@ -256,6 +257,14 @@
           </div>
         </div>
 
+        <!-- Saved (2026-12-07; migration 0041): the collections this member saved with the "☆ Save" button (Library, daily
+             list, collection page), each with its trend badge, a small chart of the last 14 days and what changed since
+             it was saved. Filled by app.js (renderGuardadas). -->
+        <div id="tGuardadas" role="tabpanel" hidden>
+          <div><h1 class="pg-h">Saved</h1><p class="pg-s" id="svSub">The collections you follow, and how their ads change day by day.</p></div>
+          <div class="mt-4" id="svBox"></div>
+        </div>
+
         <!-- Stores (2026-12-05; migration 0032): per country, the generic stores verified by ProvenDrop with the most active
              Meta ads (ranking_lojas), and one page per store (app.html?store=<domain>). Filled by app.js. -->
         <div id="tLojas" role="tabpanel" hidden>
@@ -339,6 +348,9 @@
     </footer>
   </div>
 </div>
+
+<!-- Saved: a short notice (the limit of 50, or a save that failed). app.js avisoGuardar. -->
+<div class="sv-toast" id="svAviso" role="status" aria-live="polite" hidden></div>
 
 <!-- collection page: photo viewer (app.js abrirZoom) -->
 <div class="cz" id="colZoom" role="dialog" aria-modal="true" aria-label="Reference photos" hidden>

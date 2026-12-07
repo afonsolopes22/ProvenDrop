@@ -199,3 +199,20 @@ Deno.test("serie(): the measurements the badge compares, oldest first (for the s
   assertEquals(selo.comparaveis(null), []);
   assertEquals(selo.METODO, "dominio");
 });
+
+Deno.test("janela(): the two measurements the badge compares, whatever the change (Saved tab)", () => {
+  const j = (l: Med[], hoje: string | null = HOJE) => selo.janela(m(l), hoje);
+  // +20%: no badge, but there is a comparison to show
+  assertEquals(j([["2026-11-26", 20], ["2026-11-30", 22], ["2026-12-03", 24]]), { base: 20, ultima: 24, dias: 7, diaBase: "2026-11-26", diaUltima: "2026-12-03" });
+  assertEquals(selo.textoJanela(j([["2026-11-26", 20], ["2026-11-30", 22], ["2026-12-03", 24]])), "20 → 24 ads in 7 days");
+  assertEquals(selo.textoJanela({ base: 30, ultima: 0, dias: 7 }), "0 active ads at last check");
+  // the same rules as the badge: 3 measurements, a base 5 to 9 days before, fresh data, the current method only
+  assertEquals(j([["2026-11-26", 20], ["2026-12-03", 24]]), null);
+  assertEquals(j([["2026-11-30", 20], ["2026-12-01", 22], ["2026-12-03", 24]]), null);
+  assertEquals(j([["2026-11-26", 20], ["2026-11-30", 22], ["2026-12-03", 24]], "2026-12-07"), null);
+  assertEquals(j([["2026-11-26", 20, "url"], ["2026-11-30", 22], ["2026-12-03", 24]]), null);
+  assertEquals(j([["2026-11-26", 0], ["2026-11-30", 22], ["2026-12-03", 24]]), null);
+  // and the badge is still built on it
+  const s = t([["2026-11-26", 20], ["2026-11-30", 25], ["2026-12-03", 30]]);
+  assertEquals([s.base, s.ultima, s.dias, s.texto], [20, 30, 7, "20 → 30 ads in 7 days"]);
+});
