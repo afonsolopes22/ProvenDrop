@@ -149,11 +149,11 @@
   const esquecerLoja = () => { lojaPedida = null; try { sessionStorage.removeItem(LOJA_KEY); } catch { /* private mode */ } };
 
   /* ── addresses per tab (2026-11-28) ─────────────────────────────── */
-  /* Each tab has its own address, named like the menu: provendrop.com/today, /library, /stores, /trending, /preferences, /subscription.
+  /* Each tab has its own address, named like the menu: provendrop.com/today, /library, /saved, /stores, /trending, /preferences, /subscription.
      GitHub Pages has no rewrites, so opening one of these directly lands on 404.html, which sends it here as
      app.html?tab=<name>; the tab is read once, kept for after sign-in, and the address is set back with
      history.pushState/replaceState in go(). The page itself is still app.html (sign-in links keep using it). */
-  const ROTAS = { hoje: "/today", arquivo: "/library", lojas: "/stores", trending: "/trending", prefs: "/preferences", conta: "/subscription" };
+  const ROTAS = { hoje: "/today", arquivo: "/library", guardadas: "/saved", lojas: "/stores", trending: "/trending", prefs: "/preferences", conta: "/subscription" };
   const TAB_DA_ROTA = Object.fromEntries(Object.entries(ROTAS).map(([t, r]) => [r.slice(1), t]));
   const tabDoCaminho = p => TAB_DA_ROTA[String(p || "").replace(/^\/+|\/+$/g, "").toLowerCase()] || null;
   let tabPedida = tabDoCaminho(location.pathname), tabAtual = null;
@@ -266,6 +266,7 @@
     /* Someone arriving from a /c/<id> link came for that collection: the guide waits for a normal visit. */
     if(!sub.guia_visto && !cPedido) abrirGuia(); else mostrarDica();
     /* The Library loads right after the list, so "From your library" can say how many collections it has. */
+    carregarGuardadas();
     carregarHoje().then(async ok => { if(!ok) return; await abrirColecao(); if(!verdes && !emTeste()) carregarArquivo(); });
   }
 
@@ -328,7 +329,7 @@
   }
 
   /* ── tabs ───────────────────────────────────────────────────────── */
-  const paineis = { hoje:"#tHoje", arquivo:"#tArquivo", lojas:"#tLojas", trending:"#tTrending", prefs:"#tPrefs", conta:"#tConta" };
+  const paineis = { hoje:"#tHoje", arquivo:"#tArquivo", guardadas:"#tGuardadas", lojas:"#tLojas", trending:"#tTrending", prefs:"#tPrefs", conta:"#tConta" };
   function go(tab, historico = "push"){
     if(!paineis[tab]) tab = "hoje";
     const rota = ROTAS[tab];
@@ -342,6 +343,7 @@
     document.querySelectorAll("#tabs [data-tab]").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === tab));
     if(tab === "lojas") carregarRanking();
     if(tab === "trending") carregarTrending();
+    if(tab === "guardadas") abrirGuardadas();
     if(tab === "arquivo"){ const t = emTeste(); $("#libTeste").hidden = !t; $("#libCorpo").hidden = t; $("#barLib").hidden = t; if(!t && !verdes) carregarArquivo(); }
     scrollTo({ top: 0 });
   }
@@ -367,12 +369,14 @@
     /* One query serves the latest list, "Earlier this week" and the Library: every sending, newest first
        (PostgREST returns at most 1000 rows, i.e. the most recent ones; enough for many months of lists). */
     const [{ data, error }] = await Promise.all([sb.from("feed_dia").select(COLS_FEED).order("dia", { ascending: false }).order("ordem"), lerUltimoEnvio()]);
-    if(error){ feed.innerHTML = '<div class="empty">The collections could not be loaded right now.</div>'; return false; }
+    feedLido = true;
+    if(error){ feed.innerHTML = '<div class="empty">The collections could not be loaded right now.</div>'; pintarGuardadasSeAberto(); return false; }
     feedTodos = data || [];
     if(lojaAtual && lojaDados) pintarLoja();   // "View in ProvenDrop" needs the feed
     renderRecebidas(); renderPrefsForm();
     retiradas = new Set(); { const vistas = new Set(); for(const r of feedTodos){ const k = chave(r); if(vistas.has(k)) continue; vistas.add(k); if(r.retirada === true) retiradas.add(k); } }
     if(tabAtual === "trending") pintarTrDetalhe();   // "In ProvenDrop" (Trending) needs the feed and the withdrawn ones
+    pintarGuardadasSeAberto();
     if(!feedTodos.length){ diaLista = ""; renderTopo([]); feed.innerHTML = '<div class="empty">No collections published yet. ' + (HORA ? "They arrive every day at " + esc(HORA) + "." : "") + '</div>'; return true; }
     const d = feedTodos[0].dia;
     feedRows = feedTodos.filter(r => r.dia === d && visivel(r));
@@ -380,7 +384,7 @@
     renderFeed(); renderSemana(d);
     if(verdes) renderArquivo();
     /* the trend badges arrive on their own: the cards never wait for the history */
-    carregarHistorico().then(ok => { if(ok && (historico.size || terminadas.size) && feedRows.length) renderFeed(); });
+    carregarHistorico().then(ok => { if(ok && (historico.size || terminadas.size) && feedRows.length) renderFeed(); pintarGuardadasSeAberto(); });
     return true;
   }
 
@@ -615,7 +619,7 @@
         <div class="cc-meta">${ponto(ok ? "ok" : "obs", rotulo(r, "Observing"))}${chipMercado(r)}${adsEstado(r)}</div>${seloResto(r, "cc-selo")}
         <dl class="cc-kpis"><div${adsT ? ` title="${esc(adsT)}"` : ""}><dt>${adsL}</dt><dd>${adsV}</dd></div><div><dt>Days live</dt><dd>${kpiDias(r)}</dd></div>${Number(r.alcance_eu) > 0 ? `<div><dt>Reach</dt>${kpiAlcance(r)}</div>` : ""}${temScore(r) ? `<div title="Score ${score(r.score)} out of 10"><dt>Score</dt><dd>${score(r.score)}</dd></div>` : ""}</dl>
         ${ok ? "" : `<p class="cc-note">Test with a small budget, or wait for tomorrow’s re-check.</p>`}
-        <div class="cc-acts">${kit}${lk ? `<a class="cc-btn bl" href="${esc(lk.href)}" target="_blank" rel="noopener" title="Opens the collection on the store, in a new tab">Store ${SETA}</a>` : ""}</div>
+        <div class="cc-acts">${kit}${lk ? `<a class="cc-btn bl" href="${esc(lk.href)}" target="_blank" rel="noopener" title="Opens the collection on the store, in a new tab">Store ${SETA}</a>` : ""}${botaoGuardar(r, "cc-btn bl")}</div>
       </div>
     </article>`;
   }
@@ -940,7 +944,7 @@
     box.innerHTML = `<div class="cp-page" data-c="${esc(id)}">${voltar}
       <header class="cp-head">
         <div class="cp-id"><div class="cp-tit"><h1>${esc(t)}</h1>${seloTitulo(r)}</div>${metaLinha(r)}</div>
-        <div class="cp-acts">${lk ? `<a class="cc-btn bl" href="${esc(lk.href)}" target="_blank" rel="noopener" data-ev="colecao_aberta">Open store collection ${SETA}</a>` : ""}${pagina ? `<a class="cc-btn bl" href="${esc(ADLIB(pagina))}" target="_blank" rel="noopener noreferrer" data-ev="anuncios_abertos">See their ads ${SETA}</a>` : ""}${kit("cc-btn bd cp-kit-top")}</div>
+        <div class="cp-acts"><span class="cp-sv" data-sv-pag="${esc(linkDe(r))}">${botaoGuardar(r, "cc-btn bl")}</span>${lk ? `<a class="cc-btn bl" href="${esc(lk.href)}" target="_blank" rel="noopener" data-ev="colecao_aberta">Open store collection ${SETA}</a>` : ""}${pagina ? `<a class="cc-btn bl" href="${esc(ADLIB(pagina))}" target="_blank" rel="noopener noreferrer" data-ev="anuncios_abertos">See their ads ${SETA}</a>` : ""}${kit("cc-btn bd cp-kit-top")}</div>
       </header>
       ${faixa(r)}
       ${porqueT ? `<p class="cp-whyline cp-o-why"><b>Why it’s working</b><span class="cp-why">${esc(porqueT)}</span>${r.ainda_a_anunciar === false ? ' <span class="cp-why-s">The store has stopped advertising since then.</span>' : ""}<span class="cp-why-d">${analise(r)}</span></p>` : ""}
@@ -1058,11 +1062,11 @@
   }
   function fecharPagina(){ colAtual = null; $("#tColecao").hidden = true; document.title = TITULO_PAGINA; }
   /* Click anywhere on a card/row except its buttons, links and form fields. */
-  const ABRE = ".cc[data-c], .lrow[data-c], #arqBox tr[data-c]";
+  const ABRE = ".cc[data-c], .lrow[data-c], #arqBox tr[data-c], .sv-card[data-c]";
   document.addEventListener("click", e => {
     if($("#vApp").hidden) return;
     const el = e.target.closest(ABRE); if(!el || el.closest("#tColecao")) return;
-    if(e.target.closest("a, button, input, select, label, summary")) return;
+    if(e.target.closest("a, button, input, textarea, select, label, summary")) return;
     if(window.getSelection && String(window.getSelection()).length) return;   // selecting text, not opening
     e.preventDefault(); abrirPagina(el.dataset.c);
   });
@@ -1498,7 +1502,8 @@
     arquivoACarregar = (async () => {
       const box = $("#arqBox"); box.innerHTML = '<div class="empty">Loading…</div>';
       const { data, error } = await sb.from("verdes").select(COLS_VERDES).order("data_aprovacao", { ascending: false });
-      if(error){ box.innerHTML = '<div class="empty">The library could not be loaded right now.</div>'; return; }
+      arquivoLido = true;
+      if(error){ box.innerHTML = '<div class="empty">The library could not be loaded right now.</div>'; pintarGuardadasSeAberto(); return; }
       verdes = data || [];
       if(feedRows.length) renderFeed();   // the cards can now say "Still active"
       renderPrefsForm();
@@ -1507,9 +1512,9 @@
       const nichos = [...new Set(rows.map(r => r.nicho).filter(Boolean))], paises = [...new Set(rows.map(r => String(r.mercado_destaque||"").toUpperCase()).filter(Boolean))].sort();
       $("#fNicho").innerHTML = '<option value="">All niches</option>' + nichos.map(n => `<option value="${esc(n)}">${esc(nicho(n))}</option>`).join("");
       $("#fPais").innerHTML = '<option value="">All markets</option>' + paises.map(p => `<option value="${esc(p)}">${esc(pais(p))}</option>`).join("");
-      renderArquivo();
+      renderArquivo(); pintarGuardadasSeAberto();
       /* the trend badges and the "stopped advertising" days arrive on their own: the table never waits for them */
-      carregarHistorico().then(ok => { if(ok && (historico.size || terminadas.size) && verdes) renderArquivo(); });
+      carregarHistorico().then(ok => { if(ok && (historico.size || terminadas.size) && verdes) renderArquivo(); pintarGuardadasSeAberto(); });
     })().finally(() => { arquivoACarregar = null; });
     return arquivoACarregar;
   }
@@ -1593,7 +1598,7 @@
     $("#fOrdem").value = ordemLib ? `${ordemLib.col}:${ordemLib.dir}` : "";
     if(!rows.length){ $("#arqBox").innerHTML = `<div class="empty">${temPref && !todos ? "No collections in your niches match these filters. Tick “Show all” to see the other niches." : "No collections match these filters."}</div>`; return; }
     /* A dense table (2026-12-05): photo, name and "niche · sent <day>" | market | ads | trend badge | days | score |
-       status (a dot and a text) | Kit and Open. On a phone it is a compact list: photo, name, market, ads and badge.
+       status (a dot and a text) | Save, Kit and Open. On a phone it is a compact list: photo, name, market, ads and badge.
        A Growing badge is not in its column: it is the first thing of the row, above the name (2026-12-07). */
     $("#arqBox").innerHTML = `<table class="lib"><thead><tr>${cab("collection", "Collection")}<th>Market</th>${cab("ads", "Ads", "r", "Active ads at the last check (or when sent)")}<th>Trend</th>${cab("days", "Days", "r", "Days advertising")}${cab("score", "Score", "r")}${cab("status", "Status", "lib-hst")}<th><span class="sr-only">Kit and collection page</span></th></tr></thead><tbody>${rows.map(r => {
       const n = r.ainda_a_anunciar === false ? r.dias_ativo : (diasAgora(r) ?? r.dias_ativo), id = C_RE.test(String(r.id_curto || "")) ? String(r.id_curto) : "";
@@ -1609,11 +1614,174 @@
         <td class="n lib-d r">${n != null && n !== "" ? fmt(n) : ""}</td>
         <td class="n lib-sc r"><b>${score(r.score)}</b></td>
         <td class="lib-st">${st}</td>
-        <td class="lib-k">${kit}${id ? `<a class="lopen" href="/app.html?c=${esc(id)}" data-abrir="${esc(id)}" aria-label="Open ${esc(titulo(r))}">Open</a>` : ""}</td>
+        <td class="lib-k">${botaoGuardar(r, "lkit")}${kit}${id ? `<a class="lopen" href="/app.html?c=${esc(id)}" data-abrir="${esc(id)}" aria-label="Open ${esc(titulo(r))}">Open</a>` : ""}</td>
       </tr>`; }).join("")}</tbody></table>`;
   }
   /* "Open" at the end of a row: the collection page (the row itself opens it too). */
   document.addEventListener("click", e => { const a = e.target.closest("[data-abrir]"); if(!a || e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); abrirPagina(a.dataset.abrir); });
+
+  /* ── saved (2026-12-07; migration 0041) ─────────────────────────── */
+  /* Each member saves collections ("☆ Save" on a card of the daily list, on a row of the Library and on the collection
+     page) and follows them in the "Saved" tab: the trend badge, "<base> → <last> ads in <N> days", a small chart of
+     the last 14 days and what changed since the day it was saved. colecoes_guardadas holds only the choice (the
+     link, the day, an optional private note); RLS gives each member their own rows, and only with access. Every
+     number comes from the real measurements of colecao_historico made with the current method (pdSelo.comparaveis,
+     the same ones the badge compares): nothing is estimated, and a figure that is not known is left out.
+     Before the migration (or on an error) there is no Save button anywhere and the tab says it could not load. */
+  const SV_MAX = 50, SV_COLS = "id,link_colecao,guardada_em,nota", SV_NOTA = 200;
+  const SV_VAZIO = "Save collections to track how their ads grow day by day.";
+  const SV_CHEIO = `You can save up to ${SV_MAX} collections. Remove one to save another.`;
+  let guardadas = null, guardadasACarregar = null, guardadasFalhou = false, feedLido = false, arquivoLido = false;
+  const svPendentes = new Set();   /* links with a save or a removal still running: their buttons stay disabled */
+  function carregarGuardadas(){
+    if(guardadas) return Promise.resolve(true);
+    if(guardadasACarregar) return guardadasACarregar;
+    guardadasACarregar = (async () => {
+      try {
+        const { data, error } = await sb.from("colecoes_guardadas").select(SV_COLS).order("guardada_em", { ascending: false });
+        if(error) throw error;
+        guardadas = new Map((data || []).map(x => [String(x.link_colecao), x])); guardadasFalhou = false;
+      } catch { guardadas = null; guardadasFalhou = true; /* table not there yet (before 0041) or network */ }
+      /* the buttons appear where the collections are already painted */
+      if(guardadas){ if(feedRows.length) renderFeed(); if(verdes) renderArquivo(); pintarBotaoPagina(); }
+      pintarGuardadasSeAberto();
+      return !!guardadas;
+    })().finally(() => { guardadasACarregar = null; });
+    return guardadasACarregar;
+  }
+  /* The button. Its state is read here on every paint, so a list repainted while a request runs keeps it disabled. */
+  const rotuloGuardar = on => `<span aria-hidden="true">${on ? "★" : "☆"}</span> <span class="sv-tx">${on ? "Saved" : "Save"}</span>`;
+  const dicaGuardar = on => on ? "Remove from Saved" : "Save it to follow its ads day by day";
+  function botaoLink(lk, cls, fixo){
+    if(!guardadas || !lk) return "";
+    const on = guardadas.has(lk);
+    return `<button class="sv-btn${cls ? " " + cls : ""}" type="button" data-guardar="${esc(lk)}" aria-pressed="${on}" title="${dicaGuardar(on)}"${fixo ? ` data-fixo="1"` : ""}${svPendentes.has(lk) ? " disabled" : ""}>${fixo ? esc(fixo) : rotuloGuardar(on)}</button>`;
+  }
+  const botaoGuardar = (r, cls) => botaoLink(linkDe(r), cls);
+  function atualizarBotoes(lk){
+    const on = !!guardadas?.has(lk);
+    document.querySelectorAll("[data-guardar]").forEach(b => { if(b.dataset.guardar !== lk) return;
+      b.disabled = svPendentes.has(lk); b.setAttribute("aria-pressed", String(on)); b.title = dicaGuardar(on); if(!b.dataset.fixo) b.innerHTML = rotuloGuardar(on); });
+  }
+  function pintarBotaoPagina(){ const el = document.querySelector("#colBox [data-sv-pag]"); if(el) el.innerHTML = botaoLink(el.dataset.svPag, "cc-btn bl"); }
+  let avisoTimer = null;
+  function avisoGuardar(t){ const a = $("#svAviso"); a.textContent = t; a.hidden = false; clearTimeout(avisoTimer); avisoTimer = setTimeout(() => { a.hidden = true; }, 6000); }
+  /* Save / remove. One request per collection at a time: a second click while it runs does nothing (and the unique
+     (user_id, link_colecao) of the table refuses a second row anyway). */
+  document.addEventListener("click", async e => {
+    const b = e.target.closest("[data-guardar]"); if(!b) return;
+    e.preventDefault();
+    const lk = b.dataset.guardar; if(!guardadas || !lk || svPendentes.has(lk)) return;
+    const tirar = guardadas.has(lk), id = b.closest("[data-c]")?.dataset.c || "";
+    if(!tirar && guardadas.size >= SV_MAX) return avisoGuardar(SV_CHEIO);
+    svPendentes.add(lk); atualizarBotoes(lk);
+    let erro = "";
+    try {
+      if(tirar){
+        const { error } = await sb.from("colecoes_guardadas").delete().eq("link_colecao", lk);
+        if(error) throw error;
+        guardadas.delete(lk);
+      } else {
+        let { data, error } = await sb.from("colecoes_guardadas").insert({ link_colecao: lk }).select(SV_COLS).single();
+        /* 23505: already saved (in another window): take the row that is there */
+        if(error && error.code === "23505") ({ data, error } = await sb.from("colecoes_guardadas").select(SV_COLS).eq("link_colecao", lk).maybeSingle());
+        if(error || !data) throw error || new Error("no row");
+        guardadas.set(lk, data);
+      }
+      window.pdTrack(tirar ? "colecao_removida_das_guardadas" : "colecao_guardada", { id_curto: id });
+    } catch(err){
+      erro = /colecoes_guardadas_limite/.test(String(err?.message || "")) ? SV_CHEIO : tirar ? "The collection could not be removed. Please try again." : "The collection could not be saved. Please try again.";
+    }
+    svPendentes.delete(lk); atualizarBotoes(lk);
+    if(erro) avisoGuardar(erro);
+    if(tabAtual === "guardadas") renderGuardadas(true);
+  });
+  /* The private note: written when the member leaves the field (or presses Enter), cut to 200 characters. */
+  document.addEventListener("change", async e => {
+    const c = e.target; if(!c.matches?.(".sv-nota") || !guardadas) return;
+    const lk = c.dataset.nota, g = guardadas.get(lk); if(!g) return;
+    const v = c.value.replace(/\s+/g, " ").trim().slice(0, SV_NOTA), st = c.closest(".sv-card")?.querySelector(".sv-nota-st");
+    c.value = v; if(v === (g.nota || "")) return;
+    const { error } = await sb.from("colecoes_guardadas").update({ nota: v || null }).eq("link_colecao", lk).then(r => r, () => ({ error: true }));
+    if(!error) g.nota = v || null;
+    if(st){ st.textContent = error ? "Not saved. Try again." : "Saved ✓"; st.hidden = false; setTimeout(() => { st.hidden = true; }, 2500); }
+  });
+  document.addEventListener("keydown", e => { if(e.key === "Enter" && e.target.matches?.(".sv-nota")) e.target.blur(); });
+
+  /* The day (Lisbon calendar) of a moment: guardada_em is a timestamp, the measurements are Lisbon days. */
+  const diaLisboa = v => { const d = new Date(v); if(isNaN(d)) return ""; const p = emLisboa(d, { year: "numeric", month: "2-digit", day: "2-digit" }); return `${p.year}-${p.month}-${p.day}`; };
+  const nAds = n => `${fmt(n)} ${Number(n) === 1 ? "ad" : "ads"}`;
+  /* What the card of a saved collection shows. rows: biblioteca(). → { g, r, selo, janela, era, agora, varia, pontos, … }
+     r: the collection as the Library has it, or null when it is not there (withdrawn after it was saved, or outside
+     what this member can see).
+     era: the ads on the day it was saved = the last real measurement on or before that day; null when there is none
+     (saved before its first measurement of the current method). agora: the latest measurement; null once the
+     collection stopped advertising (the badge says so) or was never measured. varia: (agora − era) / era. */
+  function dadosGuardada(g, rows){
+    const lk = String(g.link_colecao);
+    let r = rows.find(x => linkDe(x) === lk) || null;
+    if(!r){ const f = feedTodos.find(x => linkDe(x) === lk && visivel(x)); if(f) r = rows.find(x => chave(x) === chave(f)) || null; }
+    if(!r) return { g, lk, r: null };
+    const lkH = historico?.has(lk) ? lk : linkDe(r), med = historico?.get(lkH) || [], hoje = hojeLisboa(), fim = terminadas.get(lkH) || terminadas.get(lk) || "";
+    const comp = SELO ? SELO.comparaveis(med) : [], selo = SELO ? SELO.tendencia(med, fim || null, hoje) : null;
+    const diaG = diaLisboa(g.guardada_em), antes = comp.filter(x => diaG && x.dia <= diaG).at(-1) || null, ult = comp.at(-1) || null;
+    const era = antes ? antes.valor : null, agora = fim || !ult ? null : ult.valor;
+    const n1 = EV ? EV.nDia(hoje) : 0;
+    return { g, lk, r, selo, janela: !selo && SELO ? SELO.janela(med, hoje) : null, diaG, era, agora, ult, fim,
+      varia: era > 0 && agora != null ? (agora - era) / era : null,
+      pontos: EV ? comp.filter(x => { const n = EV.nDia(x.dia); return n <= n1 && n >= n1 - 13; }) : [] };
+  }
+  /* The small chart of a card: the real measurements of the last 14 days, each one a dot on its own day (a day that
+     was not measured has no dot), joined by a line. The 14 days are always the same width, today on the right. */
+  function miniGuardada(d){
+    const p = d.pontos;
+    if(!p.length) return `<p class="sv-semgraf">${d.ult ? "No measurements in the last 14 days" : "No measurements yet"}</p>`;
+    const W = 148, H = 40, n1 = EV.nDia(hojeLisboa()), max = Math.max(1, ...p.map(x => x.valor));
+    const X = x => 5 + (EV.nDia(x.dia) - (n1 - 13)) / 13 * (W - 10), Y = x => H - 6 - x.valor / max * (H - 12);
+    const linha = p.length > 1 ? `<path d="${p.map((x, i) => `${i ? "L" : "M"}${X(x).toFixed(1)} ${Y(x).toFixed(1)}`).join(" ")}"/>` : "";
+    return `<svg class="sv-mini" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Meta ads in the last 14 days: ${esc(p.map(x => `${diaMes(x.dia)}, ${fmt(x.valor)}`).join("; "))}">${linha}${p.map(x => `<circle cx="${X(x).toFixed(1)}" cy="${Y(x).toFixed(1)}" r="2.3"><title>${esc(diaMes(x.dia))} · ${esc(nAds(x.valor))}</title></circle>`).join("")}</svg>`;
+  }
+  function cartaoGuardada(d){
+    const g = d.g, rem = t => botaoLink(d.lk, "lkit", t);
+    if(!d.r) return `<article class="sv-card sv-off"><div class="min-w-0"><p class="sv-off-t">${emTeste() ? "This collection is from an earlier list" : "This collection is no longer available"}</p><p class="sv-off-s">${emTeste() ? "Earlier collections open when your plan starts." : "It may have been withdrawn after you saved it."}</p></div>${rem("Remove")}</article>`;
+    const r = d.r, t = titulo(r), mk = chipMercado(r), tipo = d.selo?.tipo || "";
+    const tendencia = d.selo ? htmlSelo(d.selo, tipo === "growing" ? "selo-top" : "") : d.janela ? `<p class="sv-evo">${esc(SELO.textoJanela(d.janela))}</p>` : "";
+    const partes = [d.diaG ? `Saved ${esc(diaMes(d.diaG))}` : "Saved"];
+    if(d.era != null) partes.push(`was ${nAds(d.era)}${d.agora != null ? `, now ${fmt(d.agora)}` : ""}`);
+    else if(d.agora != null) partes.push(`now ${nAds(d.agora)}`);
+    return `<article class="sv-card${tipo ? " " + tipo : ""}"${attrC(r)}>
+      <div class="sv-top"><span class="lthumb">${iconeNicho(r)}${imagem(r)}</span><div class="sv-id"><h3 title="${esc(t)}">${esc(t)}</h3><p class="sv-mk">${mk}${mk ? " " : ""}<span>${esc(nicho(r.nicho))}</span></p></div>${rem()}</div>
+      ${tendencia ? `<div class="sv-trend">${tendencia}</div>` : ""}
+      <div class="sv-graf">${miniGuardada(d)}${d.ult ? `<p class="sv-ult"><b>${fmt(d.ult.valor)}</b> ${Number(d.ult.valor) === 1 ? "ad" : "ads"} on ${esc(diaMes(d.ult.dia))}</p>` : ""}</div>
+      <p class="sv-was">${partes.join(" · ")}</p>
+      <div class="sv-nota-w"><input class="field sv-nota" type="text" maxlength="${SV_NOTA}" data-nota="${esc(d.lk)}" value="${esc(g.nota || "")}" placeholder="Add a private note" aria-label="Private note for ${esc(t)}" autocomplete="off"><span class="sv-nota-st" role="status" hidden></span></div>
+    </article>`;
+  }
+  /* Order: Growing first, then by the change since it was saved (biggest growth first; the ones without it after,
+     newest saved first); a collection that is no longer available goes last. */
+  function renderGuardadas(forcar){
+    const box = $("#svBox"); if(!box) return;
+    /* a list arriving in the background never takes the note out of the member's hands */
+    if(!forcar && box.contains(document.activeElement) && document.activeElement.matches(".sv-nota")) return;
+    const pronto = feedLido && historico && (emTeste() || arquivoLido);
+    if(guardadasFalhou && !guardadas){ box.innerHTML = '<div class="empty">Your saved collections could not be loaded right now.</div>'; return; }
+    if(!guardadas || (guardadas.size && !pronto)){ box.innerHTML = '<div class="empty">Loading…</div>'; return; }
+    $("#svSub").textContent = guardadas.size ? `${guardadas.size} of ${SV_MAX} saved · the collections you follow, and how their ads change day by day.` : "The collections you follow, and how their ads change day by day.";
+    if(!guardadas.size){ box.innerHTML = `<div class="empty">${SV_VAZIO}</div>`; return; }
+    const rows = biblioteca(), ds = [...guardadas.values()].map(g => dadosGuardada(g, rows));
+    const cres = d => d.selo?.tipo === "growing" ? 1 : 0;
+    ds.sort((a, b) => (!!b.r - !!a.r) || (a.r ? (cres(b) - cres(a)) || ((b.varia != null) - (a.varia != null)) || ((b.varia ?? 0) - (a.varia ?? 0)) : 0) || String(b.g.guardada_em).localeCompare(String(a.g.guardada_em)));
+    box.innerHTML = `<div class="sv-grid">${ds.map(cartaoGuardada).join("")}</div>`;
+  }
+  function pintarGuardadasSeAberto(){ if(tabAtual === "guardadas" && !colAtual && !lojaAtual) renderGuardadas(); }
+  /* The tab needs the saved rows, the lists, the Library (not in the free trial) and the history; each one repaints
+     the tab when it arrives (and a failed read of the saved rows is tried again on the next visit). */
+  function abrirGuardadas(){
+    renderGuardadas();
+    carregarGuardadas();
+    if(!emTeste() && !verdes) carregarArquivo();
+    carregarHistorico().then(pintarGuardadasSeAberto);
+  }
 
   /* ── preferences ────────────────────────────────────────────────── */
   /* Niches only, and optional (2026-11-08). "Countries you sell in" was removed: subscritores.paises stays in the

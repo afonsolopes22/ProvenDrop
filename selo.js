@@ -58,16 +58,12 @@
       .sort(function (a, b) { return a.dia < b.dia ? -1 : a.dia > b.dia ? 1 : 0; });
   }
 
-  /* tendencia(medicoes, terminada_em, hoje) → null (no badge) or
-       { tipo: "growing" | "slowing" | "stopped", icone, rotulo, texto [, base, ultima, dias] }
-     medicoes: rows with { dia, anuncios_meta, metodo } (other fields are ignored). terminada_em: "AAAA-MM-DD" or empty.
-     hoje: today as "AAAA-MM-DD" (the member area gives the day in Lisbon). Without a valid day there is no way to
-     know how old the data is, so only "stopped" can be shown. */
-  function tendencia(medicoes, terminada_em, hoje) {
-    if (terminada_em != null && terminada_em !== "") {
-      var fim = diaDe(terminada_em);
-      return selo("stopped", fim ? "Stopped advertising on " + diaMes(fim) : "");
-    }
+  /* janela(medicoes, hoje) → null or { base, ultima, dias, diaBase, diaUltima }: the two measurements the badge
+     compares (the last one and the one about 7 days before it), whatever the change between them. null when there
+     is nothing to compare: fewer than 3 measurements, a last one more than 3 days old (or no valid today), no
+     measurement 5 to 9 days before it, or a base of 0. The Saved tab shows it as "<base> → <last> ads in <N> days"
+     on a collection without a badge (2026-12-07). */
+  function janela(medicoes, hoje) {
     var p = comparaveis(medicoes).map(function (x) { return { dia: x.dia, v: x.valor }; });
     if (p.length < MIN_MEDICOES) return null;
     var ult = p[p.length - 1], nu = nDia(ult.dia), base = null, dias = 0, h = diaDe(hoje);
@@ -79,13 +75,29 @@
       if (!base || Math.abs(d - JANELA) < Math.abs(dias - JANELA) || (Math.abs(d - JANELA) === Math.abs(dias - JANELA) && d > dias)) { base = p[i]; dias = d; }
     }
     if (!base || !(base.v > 0)) return null;
+    return { base: base.v, ultima: ult.v, dias: dias, diaBase: base.dia, diaUltima: ult.dia };
+  }
+  /* "20 → 30 ads in 7 days"; a last measurement of 0 reads "0 active ads at last check". */
+  function textoJanela(j) { return j.ultima === 0 ? "0 active ads at last check" : fmt(j.base) + " → " + fmt(j.ultima) + " ads in " + j.dias + (j.dias === 1 ? " day" : " days"); }
+
+  /* tendencia(medicoes, terminada_em, hoje) → null (no badge) or
+       { tipo: "growing" | "slowing" | "stopped", icone, rotulo, texto [, base, ultima, dias] }
+     medicoes: rows with { dia, anuncios_meta, metodo } (other fields are ignored). terminada_em: "AAAA-MM-DD" or empty.
+     hoje: today as "AAAA-MM-DD" (the member area gives the day in Lisbon). Without a valid day there is no way to
+     know how old the data is, so only "stopped" can be shown. */
+  function tendencia(medicoes, terminada_em, hoje) {
+    if (terminada_em != null && terminada_em !== "") {
+      var fim = diaDe(terminada_em);
+      return selo("stopped", fim ? "Stopped advertising on " + diaMes(fim) : "");
+    }
+    var j = janela(medicoes, hoje);
+    if (!j) return null;
     /* (last − base) / base against ±LIMIAR, in whole numbers so that exactly 30% is 30% (20 → 26, 20 → 14) */
-    var dif = (ult.v - base.v) * 100, lim = Math.round(LIMIAR * 100) * base.v;
+    var dif = (j.ultima - j.base) * 100, lim = Math.round(LIMIAR * 100) * j.base;
     var tipo = dif >= lim ? "growing" : dif <= -lim ? "slowing" : "";
     if (!tipo) return null;
-    var texto = ult.v === 0 ? "0 active ads at last check" : fmt(base.v) + " → " + fmt(ult.v) + " ads in " + dias + (dias === 1 ? " day" : " days");
-    return selo(tipo, texto, { base: base.v, ultima: ult.v, dias: dias });
+    return selo(tipo, textoJanela(j), { base: j.base, ultima: j.ultima, dias: j.dias });
   }
 
-  g.pdSelo = { tendencia: tendencia, comparaveis: comparaveis, METODO: METODO, CONST: { LIMIAR: LIMIAR, JANELA: JANELA, MIN: MIN, MAX: MAX, MIN_MEDICOES: MIN_MEDICOES, MAX_IDADE: MAX_IDADE } };
+  g.pdSelo = { tendencia: tendencia, comparaveis: comparaveis, janela: janela, textoJanela: textoJanela, METODO: METODO, CONST: { LIMIAR: LIMIAR, JANELA: JANELA, MIN: MIN, MAX: MAX, MIN_MEDICOES: MIN_MEDICOES, MAX_IDADE: MAX_IDADE } };
 })(typeof globalThis !== "undefined" ? globalThis : window);

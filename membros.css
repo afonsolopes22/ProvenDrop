@@ -73,11 +73,13 @@
   .side-help { margin-top: auto; border-top: 1px solid var(--line); padding: 14px 12px 0; font-size: 13px; color: var(--tx-3); }
   .side-help b { display: block; font-weight: 600; color: var(--tx); }
   @media (max-width: 1023px) {
-    .side-link { min-height: 0; flex-direction: column; gap: 3px; padding: 8px 6px; font-size: 11px; }
+    /* each tab as wide as its label plus an equal share of what is left (seven tabs since Saved, 2026-12-07) */
+    .side-link { width: auto; min-height: 0; flex: 1 1 auto; flex-direction: column; gap: 3px; padding: 8px 6px; font-size: 11px; white-space: nowrap; }
     .side-link[aria-selected="true"] { background: none; color: var(--accent); }
   }
-  /* six tabs since Trending (2026-12-06): on the narrowest phones the labels get a little more room */
-  @media (max-width: 359px) { .side-link { padding-inline: 1px; font-size: 10.5px; letter-spacing: -0.01em; } }
+  /* seven tabs since Saved (2026-12-07): on phones the labels get a little more room, and smaller on the narrowest */
+  @media (max-width: 419px) { .side-link { padding-inline: 1px; font-size: 10px; letter-spacing: -0.015em; } }
+  @media (max-width: 349px) { .side-link { font-size: 9.5px; letter-spacing: -0.02em; } }
   /* signed out: no side menu, a compact footer */
 
   /* ── page title ── */
@@ -158,6 +160,44 @@
   .selo-mini path { fill: none; stroke: var(--tx-3); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
   .selo.growing .selo-mini path { stroke: var(--ok); }
   .selo.slowing .selo-mini path { stroke: var(--bad); }
+  /* ── Saved (2026-12-07): the "☆ Save" / "★ Saved" button and the cards of the Saved tab ── */
+  .sv-btn { white-space: nowrap; }
+  .sv-btn[aria-pressed="true"], .sv-btn[aria-pressed="true"]:hover { border-color: var(--accent); color: var(--accent); }
+  .sv-btn[disabled] { cursor: default; opacity: 0.55; }
+  .cp-sv { display: contents; }
+  .sv-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 16px; }
+  .sv-card { display: flex; min-width: 0; flex-direction: column; gap: 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); padding: 14px; }
+  .sv-card[data-c] { cursor: pointer; }
+  .sv-card[data-c]:hover { border-color: var(--line-2); }
+  .sv-card[data-c]:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .sv-top { display: flex; min-width: 0; align-items: flex-start; gap: 12px; }
+  .sv-id { min-width: 0; flex: 1; }
+  .sv-id h3 { font-size: 15px; font-weight: 600; line-height: 1.35; color: var(--tx); overflow-wrap: anywhere; }
+  .sv-mk { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; margin-top: 2px; font-size: 13px; color: var(--tx-3); }
+  .sv-mk .pd-chip { font-weight: 500; color: var(--tx); }
+  .sv-evo { font-size: 13px; color: var(--tx-2); }
+  .sv-graf { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 14px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 10px 0; }
+  .sv-mini { flex: none; overflow: visible; }
+  .sv-mini path { fill: none; stroke: var(--tx-3); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+  .sv-mini circle { fill: var(--tx-2); }
+  .sv-card.growing .sv-mini path { stroke: var(--ok); }
+  .sv-card.growing .sv-mini circle { fill: var(--ok); }
+  .sv-card.slowing .sv-mini path { stroke: var(--bad); }
+  .sv-card.slowing .sv-mini circle { fill: var(--bad); }
+  .sv-semgraf, .sv-ult { font-size: 13px; color: var(--tx-3); }
+  .sv-ult { white-space: nowrap; }
+  .sv-ult b { font-size: 15px; font-weight: 600; color: var(--tx); }
+  .sv-was { font-size: 13px; color: var(--tx-2); }
+  .sv-nota-w { position: relative; margin-top: auto; }
+  .sv-nota { min-height: 34px; font-size: 13px; }
+  .sv-nota-st { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); background: var(--bg); padding: 0 4px 0 8px; font-size: 12px; color: var(--ok); }
+  .sv-nota-st[hidden] { display: none; }
+  .sv-off { flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; }
+  .sv-off-t { font-size: 14px; font-weight: 500; color: var(--tx); }
+  .sv-off-s { font-size: 13px; color: var(--tx-3); }
+  .sv-toast { position: fixed; left: 50%; bottom: 24px; z-index: 40; width: max-content; max-width: min(92vw, 460px); transform: translateX(-50%); border-radius: 8px; background: var(--tx); padding: 10px 14px; font-size: 14px; color: var(--bg); }
+  .sv-toast[hidden] { display: none; }
+  @media (max-width: 1023px) { .sv-toast { bottom: calc(76px + env(safe-area-inset-bottom)); } }
   .cp-flag { display: block; flex-shrink: 0; width: 20px; height: 14px; overflow: hidden; border-radius: 2px; background: var(--s2); outline: 1px solid var(--line-2); outline-offset: -1px; }
   .cp-flag svg { display: block; width: 100%; height: 100%; }
 
@@ -206,9 +246,11 @@
   .cc-kpis dt { font-size: 12px; color: var(--tx-3); white-space: nowrap; }
   .cc-kpis dd { font-size: 15px; line-height: 1.35; font-weight: 600; color: var(--tx); }
   .cc-note, .cc-sub { font-size: 12.5px; line-height: 1.4; color: var(--tx-3); }
-  .cc-acts { display: flex; gap: 8px; margin-top: auto; }
-  .cc-acts .cc-btn { flex: 1; }
+  /* kit, Store and Save on one row of a 3-column card; when the kit button is the long "Kit being prepared", Save drops to a row of its own */
+  .cc-acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; }
+  .cc-acts .cc-btn { flex: 4 1 auto; padding: 0 10px; white-space: nowrap; }
   .cc-acts .cc-btn.bl { flex: 0 0 auto; }
+  .cc-acts .cc-btn.sv-btn { flex: 1 0 auto; }
   /* "Why it's working" on a card (public preview) */
   .why { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
   .why-l { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--tx-3); }
@@ -270,6 +312,11 @@
   .lib-u { display: none; }
   .lib-k { white-space: nowrap; text-align: right; }
   .lib-k > * + * { margin-left: 6px; }
+  /* in the table the Save button is the star alone (the word stays for screen readers); on phones the row is a card and the word fits */
+  @media (min-width: 768px) {
+    .lib .sv-btn { padding: 0 8px; }
+    .lib .sv-btn .sv-tx { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  }
   .lopen { display: inline-flex; min-height: 30px; align-items: center; padding: 0 4px; font-size: 13px; font-weight: 500; color: var(--accent); text-decoration: none; }
   .lopen:hover { text-decoration: underline; text-underline-offset: 3px; }
   .th-ord { display: inline-flex; align-items: center; gap: 3px; border: 0; background: none; padding: 0; font: inherit; color: inherit; cursor: pointer; }
@@ -287,7 +334,7 @@
     .lib th:nth-child(5) { width: 62px; }
     .lib th:nth-child(6) { width: 66px; }
     .lib th:nth-child(7) { width: 116px; }
-    .lib th:nth-child(8) { width: 112px; }
+    .lib th:nth-child(8) { width: 150px; }
     .lib .lib-mk { overflow: hidden; text-overflow: ellipsis; }
   }
   @media (max-width: 767px) {
