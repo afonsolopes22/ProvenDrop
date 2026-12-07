@@ -1111,7 +1111,7 @@
 
   /* ── stores (2026-12-05; migration 0032) ────────────────────────── */
   /* "Stores": per country, the generic stores verified by ProvenDrop with the most active Meta ads (ranking_lojas():
-     top 20 of the last measured day, the change against the real measurement of about 7 days before, the weekly
+     top 20 of the last measured day (40 are asked, so that 20 are left after hiding the testing ones), the change against the real measurement of about 7 days before, the weekly
      Google count and the store's top collection), and one page per store (app.html?store=<domain>) with its
      description, its ads over time and its top collections. Read-only; RLS decides who reads (as for the lists).
      Before the migration, or on any error, the tab just says there is nothing measured yet.
@@ -1129,6 +1129,7 @@
   const TAG_PROVEN = '<span class="lj-tag ok" title="Has ads that have been running for 14 days or more">Proven</span>';
   const LJ_PAIS_KEY = "pd_lojas_pais";
   let ljPais = (() => { try { const v = localStorage.getItem(LJ_PAIS_KEY); return MARKETS.includes(v) ? v : MARKETS[0]; } catch { return MARKETS[0]; } })();
+  const LJ_TOP = 20, LJ_PEDIR = 40;   /* stores listed · stores asked from the server (room for the hidden testing ones) */
   const ljCache = new Map();   /* country → rows of ranking_lojas (kept for this visit) */
   const ADS_LOJA = (id, cc) => `https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=${cc && MARKETS.includes(cc) ? cc : "ALL"}&view_all_page_id=${encodeURIComponent(id)}&search_type=page&media_type=all`;
   const paginaMeta = v => /^\d{5,20}$/.test(String(v || "")) ? String(v) : "";
@@ -1168,7 +1169,7 @@
     if(!ljCache.has(cc)){
       box.innerHTML = '<div class="empty">Loading…</div>'; $("#ljRodape").hidden = true;
       let rows = null;
-      try { const { data, error } = await sb.rpc("ranking_lojas", { p_pais: cc }); if(!error && Array.isArray(data)) rows = data; } catch { /* network: same as nothing measured */ }
+      try { const { data, error } = await sb.rpc("ranking_lojas", { p_pais: cc, p_limite: LJ_PEDIR }); if(!error && Array.isArray(data)) rows = data; } catch { /* network: same as nothing measured */ }
       if(rows) ljCache.set(cc, rows);
       if(ljPais !== cc) return;   // another country was chosen meanwhile
       return pintarRanking(cc, rows || []);
@@ -1183,9 +1184,13 @@
     const dia0 = rows.map(r => String(r.dia || "").slice(0, 10)).filter(Boolean).sort().at(-1);
     rod.textContent = dia0 ? "updated " + diaMes(dia0) : ""; rod.hidden = !dia0;
     const qual = new Map(rows.map(r => [r, qualidadeLoja(r.qualidade, { pais: cc, anuncios_meta: r.anuncios_meta, anuncios_maduros: r.anuncios_maduros, pct_novos_7d: r.pct_novos_7d, alcance_top: r.alcance_top })]));
-    const nTesting = rows.filter(r => qual.get(r) === "testing").length;
+    /* The server sends up to LJ_PEDIR stores; the list is the first LJ_TOP of them, after the filter. The note counts the
+       testing stores that were skipped to get there (the ones ranked above the last store shown). */
+    const ultima = (ljEsconder ? rows.filter(r => qual.get(r) !== "testing") : rows).slice(0, LJ_TOP).at(-1);
+    const nTesting = ljEsconder ? rows.slice(0, ultima ? rows.indexOf(ultima) : rows.length).filter(r => qual.get(r) === "testing").length : 0;
     nota.textContent = ljEsconder && nTesting ? `${nTesting} testing ${nTesting === 1 ? "store" : "stores"} hidden` : ""; nota.hidden = !nota.textContent;
     if(ljEsconder) rows = rows.filter(r => qual.get(r) !== "testing");
+    rows = rows.slice(0, LJ_TOP);
     if(!rows.length){ box.innerHTML = `<div class="empty">Every store measured in ${esc(pais(cc))} is mostly testing new ads. Untick “Hide testing stores” to see ${nTesting === 1 ? "it" : "them"}.</div>`; return; }
     const comGoogle = rows.some(r => inteiro(r.anuncios_google) != null);
     box.innerHTML = `<table class="ljt"><thead><tr><th class="n">#</th><th>Store</th><th class="n q lj-ord" aria-sort="descending" title="Active Meta ads that started 14 or more days ago. The ranking goes by this number.">Proven ads (14d+)</th><th class="n" title="Active Meta ads on the last check and, below, the change against the check of about 7 days before">Active ads</th><th class="n q" title="Share of the active ads that started in the last 7 days">New this week %</th><th class="n q" title="People reached in the EU by the store’s main ads. Reach is only public in the EU.">Top ads reach</th><th>Niche</th><th>Top collection</th>${comGoogle ? '<th class="n">Google ads</th>' : ""}<th><span class="sr-only">Ads library</span></th></tr></thead><tbody>${rows.map((r, i) => {

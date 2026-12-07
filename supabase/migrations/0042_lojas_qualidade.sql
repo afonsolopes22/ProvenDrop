@@ -12,6 +12,8 @@
 --
 -- ranking_lojas(p_pais) passa a ordenar pelos anúncios maduros (mais primeiro; as lojas sem essa medição vêm depois,
 -- pelos anúncios ativos, como antes) e devolve também anuncios_maduros, pct_novos_7d, qualidade e o alcance.
+-- Passa também a aceitar p_limite (20 por omissão, como sempre; no máximo 40): a área de membros pede 40, esconde as
+-- lojas "testing" e mostra as 20 primeiras das que sobram. Quem chama só com o país (a app antiga) recebe 20, como antes.
 -- A REGRA da qualidade não está aqui: vive num só sítio, /qualidade.js (com testes), e a área de membros só a usa
 -- quando lojas.qualidade está vazia. Aqui a qualidade é devolvida tal como a rotina a gravou.
 --
@@ -43,13 +45,15 @@ comment on column public.lojas.alcance_top_pais is 'País da UE onde alcance_top
 comment on column public.lojas.alcance_em is 'Dia em que alcance_top foi medido.';
 comment on column public.lojas.qualidade is 'proven (a escalar) | testing (muitos anúncios novos com pouco alcance) | unknown, calculada pela rotina. Vazia: a área de membros calcula-a com a mesma regra (/qualidade.js).';
 
--- Top 20 de um país no último dia medido (como na 0032), agora por anúncios maduros.
+-- Top de um país no último dia medido (como na 0032), agora por anúncios maduros: 20 lojas por omissão, até 40 a pedido.
 --   * dia, lojas que entram, variacao_7d e Google: iguais aos da 0032.
 --   * ordem: anúncios maduros do dia (mais primeiro; sem medição depois de todas as medidas, e o valor vem vazio),
 --     depois anúncios Meta, depois anúncios Google, depois o domínio.
--- O tipo devolvido muda (colunas novas no fim): a função tem de ser apagada e criada de novo, e as permissões repostas.
+--   * p_limite: quantas lojas devolver (vazio = 20; menos de 1 = 1; mais de 40 = 40).
+-- O tipo devolvido e os argumentos mudam: a função tem de ser apagada e criada de novo, e as permissões repostas.
 drop function if exists public.ranking_lojas(text);
-create or replace function public.ranking_lojas(p_pais text)
+drop function if exists public.ranking_lojas(text, integer);
+create or replace function public.ranking_lojas(p_pais text, p_limite integer default 20)
 returns table (
   posicao integer, dominio text, anuncios_meta integer, variacao_7d integer, anuncios_google integer,
   nichos text[], meta_page_id text, top_colecao text, top_colecao_anuncios integer, dia date, logo_url text,
@@ -91,8 +95,8 @@ language sql stable security invoker set search_path = public as $$
     join public.lojas l on l.dominio = x.dominio
     left join public.loja_top_colecoes t on t.dominio = x.dominio and t.ordem = 1
    order by 1
-   limit 20;
+   limit least(greatest(coalesce(p_limite, 20), 1), 40);
 $$;
-comment on function public.ranking_lojas(text) is 'Store research: top 20 de um país no último dia medido, por anúncios maduros (14 dias ou mais) e depois por anúncios Meta ativos; devolve também a variação a ~7 dias, Google semanal, nichos, top coleção, % de anúncios novos, qualidade e alcance dos anúncios principais. Corre com as permissões de quem chama.';
-revoke all on function public.ranking_lojas(text) from public, anon;
-grant execute on function public.ranking_lojas(text) to authenticated, service_role;
+comment on function public.ranking_lojas(text, integer) is 'Store research: top de um país (20 lojas por omissão, até 40 com p_limite) no último dia medido, por anúncios maduros (14 dias ou mais) e depois por anúncios Meta ativos; devolve também a variação a ~7 dias, Google semanal, nichos, top coleção, % de anúncios novos, qualidade e alcance dos anúncios principais. Corre com as permissões de quem chama.';
+revoke all on function public.ranking_lojas(text, integer) from public, anon;
+grant execute on function public.ranking_lojas(text, integer) to authenticated, service_role;
