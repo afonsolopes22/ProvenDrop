@@ -291,7 +291,16 @@
      (2026-11-09: a second entrar() re-rendered the tables and lost the /c/<id> highlight). */
   const mesmoUser = session => !!session?.user?.id && session.user.id === user?.id;
   sb.auth.onAuthStateChange((_ev, session) => { if(session?.user?.id !== user?.id) entrar(session); });
-  entrarPorTokenHash().then(ok => { if(!ok) sb.auth.getSession().then(({ data }) => { if(!mesmoUser(data.session)) entrar(data.session); }); });
+  /* Google's ?code=… is exchanged and removed by supabase-js before getSession() answers. One it could not exchange
+     (expired, used twice, or opened in another browser) stays in the address with nobody signed in: take it out and say so. */
+  const tinhaCode = new URLSearchParams(location.search).has("code");
+  function codigoPorTrocar(session){
+    if(!tinhaCode) return;
+    const q = new URLSearchParams(location.search);
+    if(q.has("code")){ q.delete("code"); const qs = q.toString(); history.replaceState(history.state, "", location.pathname + (qs ? "?" + qs : "") + location.hash); }
+    if(!session) avisoGoogle(ERRO_GOOGLE);
+  }
+  entrarPorTokenHash().then(ok => { if(!ok) sb.auth.getSession().then(({ data }) => { codigoPorTrocar(data.session); if(!mesmoUser(data.session)) entrar(data.session); }); });
 
   const CAMPOS_BASE = "email,origem,estado,estado_click,nichos,paises,guia_visto,criado_em,em_atraso_desde,acesso_fim,bloqueado_em,boas_vindas_em,teste_fim";
   /* periodo_fim (migration 0025): end of the paid period = day of the next payment. Without the column the page works as before. */
