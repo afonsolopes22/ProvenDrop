@@ -91,7 +91,21 @@
      shows "Kit being prepared" (cards) or no kit button (lists). A new column of feed_dia or verdes that the page
      needs has to be added here. */
   const temKit = r => !!r.zip_path;
-  const COLS_FEED = "dia,ordem,nicho,colecao,loja,link_colecao,score,veredito,mercado_destaque,mercados_verdes,paises_ads,estado,alcance_eu,anuncios_ativos,dias_ativo,trends_validados,keyword_en,keyword_it,zip_path,nota,atualizado_em,data_inicio,anuncios_meta,anuncios_google,plataformas,anunciante_google,kit_pronto,retirada,retirada_motivo,id_curto,trends_total,imagem_url,porque_funciona,scores_mercado,preco_min,preco_max,moeda,meta_page_id,data_analise,data_confirmacao,procura_mercado";
+  const COLS_FEED = "dia,ordem,nicho,colecao,loja,link_colecao,score,veredito,mercado_destaque,mercados_verdes,paises_ads,estado,alcance_eu,anuncios_ativos,dias_ativo,trends_validados,keyword_en,keyword_it,zip_path,nota,atualizado_em,data_inicio,anuncios_meta,anuncios_google,plataformas,anunciante_google,kit_pronto,retirada,retirada_motivo,id_curto,trends_total,imagem_url,porque_funciona,scores_mercado,preco_min,preco_max,moeda,meta_page_id,data_analise,data_confirmacao,procura_mercado,orcamento";
+  /* orcamento (migration 0043): the budget label of the strongest market. Before the migration the column does not
+     exist (or cannot be read yet): the list is then read without it and nothing shows a label. */
+  const COLS_FEED_SEM_ORC = COLS_FEED.replace(",orcamento", "");
+  const lerFeed = async () => {
+    const pedir = cols => sb.from("feed_dia").select(cols).order("dia", { ascending: false }).order("ordem");
+    let r = await pedir(COLS_FEED);
+    if(r.error && (/orcamento/.test(String(r.error.message || "")) || r.error.code === "42703" || r.error.code === "42501")) r = await pedir(COLS_FEED_SEM_ORC);
+    return r;
+  };
+  /* Budget label (Low / Mid / High budget), on collections and products. No label: nothing is shown, and the item
+     only appears under "Budget: All". */
+  const ORC = { low: "Low budget", mid: "Mid budget", high: "High budget" };
+  const orcDe = r => { const k = String(r?.orcamento || "").trim().toLowerCase(); return ORC[k] ? k : ""; };
+  const chipOrc = r => { const k = orcDe(r); return k ? `<span class="orc" data-orc="${k}">${ORC[k]}</span>` : ""; };
   const COLS_VERDES = "loja,colecao,nicho,link_colecao,score,veredito,mercado_destaque,mercados_verdes,paises_ads,trends_validados,alcance_eu,anuncios_ativos,dias_ativo,data_aprovacao,ainda_a_anunciar,anuncios_ultima_verificacao,ultima_verificacao,zip_path,nota,atualizado_em,data_inicio,anuncios_google,plataformas,trends_total";
   /* Days advertising: counted up to today when data_inicio exists; otherwise the value measured at analysis. */
   /* Whole calendar days between two days (YYYY-MM-DD). */
@@ -147,13 +161,23 @@
     else { try { const v = sessionStorage.getItem(LOJA_KEY); if(DOM_RE.test(v || "")) lojaPedida = v; } catch { /* private mode */ } }
     if(q.has("store")){ q.delete("store"); const qs = q.toString(); history.replaceState(null, "", location.pathname + (qs ? "?" + qs : "") + location.hash); } }
   const esquecerLoja = () => { lojaPedida = null; try { sessionStorage.removeItem(LOJA_KEY); } catch { /* private mode */ } };
+  /* A shared product page, app.html?produto=<id_grupo> (Products, 2026-12-11): same handling as ?store=<domain>.
+     id_grupo is "store.com/products/handle" (with "/" and "."): it is written with encodeURIComponent and read with
+     URLSearchParams, which decodes it once (never decoded a second time). */
+  const PROD_OK = v => typeof v === "string" && v.length > 0 && v.length <= 400 && !/[\u0000-\u001f\u007f]/.test(v), PROD_KEY = "pd_produto";
+  let produtoPedido = null;
+  { const q = new URLSearchParams(location.search), v = String(q.get("produto") || "").trim();
+    if(PROD_OK(v)){ produtoPedido = v; try { sessionStorage.setItem(PROD_KEY, v); } catch { /* private mode */ } }
+    else { try { const g = sessionStorage.getItem(PROD_KEY); if(PROD_OK(g)) produtoPedido = g; } catch { /* private mode */ } }
+    if(q.has("produto")){ q.delete("produto"); const qs = q.toString(); history.replaceState(null, "", location.pathname + (qs ? "?" + qs : "") + location.hash); } }
+  const esquecerProduto = () => { produtoPedido = null; try { sessionStorage.removeItem(PROD_KEY); } catch { /* private mode */ } };
 
   /* ── addresses per tab (2026-11-28) ─────────────────────────────── */
-  /* Each tab has its own address, named like the menu: provendrop.com/today, /library, /saved, /stores, /trending, /preferences, /subscription.
+  /* Each tab has its own address, named like the menu: provendrop.com/today, /library, /products, /saved, /stores, /trending, /preferences, /subscription.
      GitHub Pages has no rewrites, so opening one of these directly lands on 404.html, which sends it here as
      app.html?tab=<name>; the tab is read once, kept for after sign-in, and the address is set back with
      history.pushState/replaceState in go(). The page itself is still app.html (sign-in links keep using it). */
-  const ROTAS = { hoje: "/today", arquivo: "/library", guardadas: "/saved", lojas: "/stores", trending: "/trending", prefs: "/preferences", conta: "/subscription" };
+  const ROTAS = { hoje: "/today", arquivo: "/library", produtos: "/products", guardadas: "/saved", lojas: "/stores", trending: "/trending", prefs: "/preferences", conta: "/subscription" };
   const TAB_DA_ROTA = Object.fromEntries(Object.entries(ROTAS).map(([t, r]) => [r.slice(1), t]));
   const tabDoCaminho = p => TAB_DA_ROTA[String(p || "").replace(/^\/+|\/+$/g, "").toLowerCase()] || null;
   let tabPedida = tabDoCaminho(location.pathname), tabAtual = null;
@@ -185,7 +209,7 @@
      "ok" (neutral: the same whether or not the e-mail has an account, S11), "limite" (too many requests) or "erro". */
   async function pedirLink(email){
     /* A pending /c/<id> rides along in the redirect so the magic link comes back to that collection. */
-    const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + "/app.html" + (cPedido ? "?c=" + cPedido : lojaPedida ? "?store=" + encodeURIComponent(lojaPedida) : (tabPedida && tabPedida !== "hoje" ? "?tab=" + ROTAS[tabPedida].slice(1) : "")), shouldCreateUser: false } });
+    const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + "/app.html" + (cPedido ? "?c=" + cPedido : lojaPedida ? "?store=" + encodeURIComponent(lojaPedida) : produtoPedido ? "?produto=" + encodeURIComponent(produtoPedido) : (tabPedida && tabPedida !== "hoje" ? "?tab=" + ROTAS[tabPedida].slice(1) : "")), shouldCreateUser: false } });
     if(!error || /signup|not allowed|not found|user/i.test(error.message)) return "ok";
     return error.status === 429 || /rate limit|too many|security purposes/i.test(error.message) ? "limite" : "erro";
   }
@@ -260,7 +284,8 @@
     if(!temAcesso(sub)) return semAcesso();
     show("vApp");
     go(tabPedida || "hoje", "replace"); tabPedida = null;
-    if(lojaPedida && !cPedido){ const d = lojaPedida; esquecerLoja(); abrirLoja(d, "replace"); } else esquecerLoja();
+    { const lj = lojaPedida, pr = produtoPedido; esquecerLoja(); esquecerProduto();
+      if(lj && !cPedido) abrirLoja(lj, "replace"); else if(pr && !cPedido) abrirProduto(pr, "replace"); }
     window.pdIdentify(user.id, { origem: sub?.origem || "" }); window.pdTrack("area_membros_entrada", { via_link_c: !!cPedido });
     renderPlano(); renderConta(); renderPrefsForm(); renderBarras(); renderAvisos(); renderCaixaClick(); renderTeste(); iniciarContagem();
     /* Someone arriving from a /c/<id> link came for that collection: the guide waits for a normal visit. */
@@ -329,19 +354,21 @@
   }
 
   /* ── tabs ───────────────────────────────────────────────────────── */
-  const paineis = { hoje:"#tHoje", arquivo:"#tArquivo", guardadas:"#tGuardadas", lojas:"#tLojas", trending:"#tTrending", prefs:"#tPrefs", conta:"#tConta" };
+  const paineis = { hoje:"#tHoje", arquivo:"#tArquivo", produtos:"#tProdutos", guardadas:"#tGuardadas", lojas:"#tLojas", trending:"#tTrending", prefs:"#tPrefs", conta:"#tConta" };
   function go(tab, historico = "push"){
     if(!paineis[tab]) tab = "hoje";
     const rota = ROTAS[tab];
-    /* ?c=<id> and ?store=<domain> belong to the collection and store pages only: a tab address never keeps them. */
-    if(historico){ const q = new URLSearchParams(location.search); q.delete("c"); q.delete("store"); const destino = rota + (q.toString() ? "?" + q : "") + location.hash;
+    /* ?c=<id>, ?store=<domain> and ?produto=<id> belong to the collection, store and product pages only: a tab address never keeps them. */
+    if(historico){ const q = new URLSearchParams(location.search); q.delete("c"); q.delete("store"); q.delete("produto"); const destino = rota + (q.toString() ? "?" + q : "") + location.hash;
       if(location.pathname + location.search + location.hash !== destino) history[historico === "replace" || !tabAtual ? "replaceState" : "pushState"](null, "", destino); }
     if(colAtual) fecharPagina();
     if(lojaAtual) fecharLoja();
+    if(produtoAtual) fecharProduto();
     tabAtual = tab;
     Object.entries(paineis).forEach(([k, s]) => { $(s).hidden = k !== tab; });
     document.querySelectorAll("#tabs [data-tab]").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === tab));
     if(tab === "lojas") carregarRanking();
+    if(tab === "produtos") carregarProdutos();
     if(tab === "trending") carregarTrending();
     if(tab === "guardadas") abrirGuardadas();
     if(tab === "arquivo"){ const t = emTeste(); $("#libTeste").hidden = !t; $("#libCorpo").hidden = t; $("#barLib").hidden = t; if(!t && !verdes) carregarArquivo(); }
@@ -357,6 +384,8 @@
     if(C_RE.test(c)) return abrirPagina(c, false);
     const lj = String(new URLSearchParams(location.search).get("store") || "").toLowerCase();
     if(DOM_RE.test(lj)) return abrirLoja(lj, false);
+    const pr = String(new URLSearchParams(location.search).get("produto") || "").trim();
+    if(PROD_OK(pr)) return abrirProduto(pr, false);
     const t = tabDoCaminho(location.pathname); if(t) go(t, false);
   });
   document.addEventListener("click", e => { const a = e.target.closest("[data-go]"); if(a){ e.preventDefault(); go(a.dataset.go); } });
@@ -368,7 +397,7 @@
     feed.innerHTML = '<div class="empty">Loading…</div>';
     /* One query serves the latest list, "Earlier this week" and the Library: every sending, newest first
        (PostgREST returns at most 1000 rows, i.e. the most recent ones; enough for many months of lists). */
-    const [{ data, error }] = await Promise.all([sb.from("feed_dia").select(COLS_FEED).order("dia", { ascending: false }).order("ordem"), lerUltimoEnvio()]);
+    const [{ data, error }] = await Promise.all([lerFeed(), lerUltimoEnvio()]);
     feedLido = true;
     if(error){ feed.innerHTML = '<div class="empty">The collections could not be loaded right now.</div>'; pintarGuardadasSeAberto(); return false; }
     feedTodos = data || [];
@@ -616,7 +645,7 @@
       <div class="cc-photo"><span class="cc-ph">${iconeNicho(r)}</span>${imagem(r)}</div>
       <div class="cc-body">
         ${seloTopo(r, "cc-selo")}<div class="cc-title"><h3>${esc(titulo(r))}</h3><span>${esc(nicho(r.nicho))} · ${platTexto(r)}</span></div>
-        <div class="cc-meta">${ponto(ok ? "ok" : "obs", rotulo(r, "Observing"))}${chipMercado(r)}${adsEstado(r)}</div>${seloResto(r, "cc-selo")}
+        <div class="cc-meta">${ponto(ok ? "ok" : "obs", rotulo(r, "Observing"))}${chipMercado(r)}${chipOrc(r)}${adsEstado(r)}</div>${seloResto(r, "cc-selo")}
         <dl class="cc-kpis"><div${adsT ? ` title="${esc(adsT)}"` : ""}><dt>${adsL}</dt><dd>${adsV}</dd></div><div><dt>Days live</dt><dd>${kpiDias(r)}</dd></div>${Number(r.alcance_eu) > 0 ? `<div><dt>Reach</dt>${kpiAlcance(r)}</div>` : ""}${temScore(r) ? `<div title="Score ${score(r.score)} out of 10"><dt>Score</dt><dd>${score(r.score)}</dd></div>` : ""}</dl>
         ${ok ? "" : `<p class="cc-note">Test with a small budget, or wait for tomorrow’s re-check.</p>`}
         <div class="cc-acts">${kit}${lk ? `<a class="cc-btn bl" href="${esc(lk.href)}" target="_blank" rel="noopener" title="Opens the collection on the store, in a new tab">Store ${SETA}</a>` : ""}${botaoGuardar(r, "cc-btn bl")}</div>
@@ -890,7 +919,7 @@
   function metaLinha(r){
     const sm = scoreMercado(r), parou = r.ainda_a_anunciar === false;
     const anuncia = parouSelo(r) ? "" : parou ? ponto("off", "No longer advertising", r.terminada_em ? `Stopped advertising on ${diaMes(r.terminada_em)}` : "") : r.ainda_a_anunciar === true ? ponto("ok", "Still active") : "";
-    return `<p class="cp-meta">${[ponto(aprovada(r) ? "ok" : "obs", rotulo(r, "Observing")), anuncia, `<span>${esc(nicho(r.nicho))}</span>`, sm.mk ? `<span>Best market ${esc(pais(sm.mk))}</span>` : ""].filter(Boolean).join("")}</p>`;
+    return `<p class="cp-meta">${[ponto(aprovada(r) ? "ok" : "obs", rotulo(r, "Observing")), anuncia, `<span>${esc(nicho(r.nicho))}</span>`, sm.mk ? `<span>Best market ${esc(pais(sm.mk))}</span>` : "", chipOrc(r)].filter(Boolean).join("")}</p>`;
   }
   /* One row of numbers: Score · ads · Days running · EU reach · Store prices · Demand. A number without data has no cell. */
   function faixa(r){
@@ -1051,6 +1080,7 @@
     colAberta = colAberta || historico === "push";
     colAtual = id;
     if(lojaAtual) fecharLoja();
+    if(produtoAtual) fecharProduto();
     Object.values(paineis).forEach(s => { $(s).hidden = true; });
     document.querySelectorAll("#tabs [data-tab]").forEach(b => b.setAttribute("aria-selected", "false"));
     $("#tColecao").hidden = false;
@@ -1197,6 +1227,7 @@
     if(historico && location.pathname + location.search !== destino) history[historico === "replace" ? "replaceState" : "pushState"]({ store: d }, "", destino);
     lojaAberta = lojaAberta || historico === "push";
     if(colAtual) fecharPagina();
+    if(produtoAtual) fecharProduto();
     lojaAtual = d; lojaDados = null; tabAtual = "lojas";
     Object.values(paineis).forEach(s => { $(s).hidden = true; });
     document.querySelectorAll("#tabs [data-tab]").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === "lojas"));
@@ -1494,6 +1525,209 @@
       <p class="tr-leg"><span><i class="l"></i>Google Trends, last 12 months</span><span><i class="b"></i>Meta ads, last 12 weeks</span></p>`;
   }
 
+  /* ── products (2026-12-11; migration 0043) ───────────────────────── */
+  /* "Products": single products that generic stores are advertising now, ONE card per product (the routine groups the
+     same product across stores; id_grupo is its key, "store.com/products/handle"), with its stores inside the product
+     page (app.html?produto=<id_grupo>, always through encodeURIComponent). Read-only; RLS decides who reads.
+     One request for the whole list: the stores and the last week of measurements come embedded, never one request per
+     product. Only the store's domain and the product's title are ever shown: no advertiser or company names.
+     A number that was not measured is null and shows as "—" or is left out: never a 0. */
+  const PD_COLS = "id_grupo,titulo,nicho,mercado_destaque,orcamento,estado,anuncios,dias_ativo,data_inicio,alcance_eu,alcance_n,referencia,preco_min,preco_max,moeda,imagem_url,atualizado_em";
+  const PD_LOJAS = "produto_lojas(link_produto,loja,anuncios,data_inicio,alcance_eu,meta_page_id)";
+  const PD_ESTADOS = ["a bater", "watching"];
+  let produtos = null, produtosACarregar = null;
+  let produtoAtual = null, produtoAberto = false, produtoDados = null;
+  const pdNum = v => { if(v == null || v === "") return null; const n = Number(v); return Number.isFinite(n) && n >= 0 ? n : null; };
+  const pdTitulo = p => String(p?.titulo || "").replace(/\s+/g, " ").trim() || "Product";
+  const pdMk = p => { const c = String(p?.mercado_destaque || "").trim().toUpperCase(); return /^[A-Z]{2}$/.test(c) ? c : ""; };
+  /* Products also come from markets outside the eight of the lists (SE, AT, NL, CH, IE…): their English name. */
+  const pdRegioes = (() => { try { return new Intl.DisplayNames(["en"], { type: "region" }); } catch { return null; } })();
+  const pdPais = c => { if(PAIS[c]) return PAIS[c]; try { return (pdRegioes && pdRegioes.of(c)) || c; } catch { return c; } };
+  const pdChipMk = p => { const c = pdMk(p); return c ? `<span class="pd-chip" title="Strongest market: ${esc(pdPais(c))}">${BANDEIRA[c] ? `<span class="cp-flag">${BANDEIRA[c]}</span>` : ""}${esc(pdPais(c))}</span>` : ""; };
+  const pdWatch = p => p?.estado === "watching" ? '<span class="pc-watch" title="Reach between 50% and 99% of our reference for this market">Watching</span>' : "";
+  /* A store of a product: its domain only (lower case, no "www."), and its product link only when it is https. */
+  const pdDominio = l => { const d = String(l?.loja || "").trim().toLowerCase().replace(/^www\./, ""); if(DOM_RE.test(d)) return d;
+    try { const h = new URL(String(l?.link_produto || "")).hostname.toLowerCase().replace(/^www\./, ""); return DOM_RE.test(h) ? h : ""; } catch { return ""; } };
+  const pdLink = l => /^https:\/\/[^\s"'<>\\]+$/i.test(String(l?.link_produto || "")) ? String(l.link_produto) : "";
+  const pdPagina = v => /^\d{5,20}$/.test(String(v ?? "")) ? String(v) : "";
+  /* The stores of a product, the one with the most ads first (no count goes last; a tie goes by domain). */
+  const pdLojas = p => (Array.isArray(p?.produto_lojas) ? p.produto_lojas : []).filter(l => l && pdDominio(l))
+    .sort((a, b) => ((pdNum(b.anuncios) ?? -1) - (pdNum(a.anuncios) ?? -1)) || pdDominio(a).localeCompare(pdDominio(b)));
+  /* "See their ads": the Ad Library of that store's page in the product's strongest market. No page id: no button.
+     "Open product": that store's product page, in a new tab. */
+  const PD_ADS = (id, cc) => `https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=${/^[A-Z]{2}$/.test(cc) ? cc : "ALL"}&view_all_page_id=${encodeURIComponent(id)}`;
+  const pdBotoes = (l, cc, cls) => { if(!l) return ""; const id = pdPagina(l.meta_page_id), lk = pdLink(l);
+    return (id ? `<a class="${cls}" href="${esc(PD_ADS(id, cc))}" target="_blank" rel="noopener noreferrer" data-pd-ads>See their ads ${SETA}</a>` : "")
+      + (lk ? `<a class="${cls}" href="${esc(lk)}" target="_blank" rel="noopener noreferrer" data-pd-open>Open product ${SETA}</a>` : ""); };
+  /* Price: "€55–60", one value when both are equal, nothing without a price. EUR, USD and GBP show their symbol, any
+     other currency its code ("SEK 550–600"); no currency: the numbers alone. */
+  const pdSimbolo = m => { m = String(m || "").trim().toUpperCase(); if(!/^[A-Z]{3}$/.test(m)) return "";
+    try { const curto = m === "EUR" || m === "USD" || m === "GBP", p = new Intl.NumberFormat("en-GB", { style: "currency", currency: m, currencyDisplay: curto ? "narrowSymbol" : "code" }).formatToParts(1).find(x => x.type === "currency");
+      return p ? (curto ? p.value : p.value + " ") : ""; } catch { return ""; } };
+  const pdValor = n => new Intl.NumberFormat("en-GB", { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 }).format(n);
+  const pdPreco = p => { const a = pdNum(p.preco_min), b = pdNum(p.preco_max), lo = a > 0 ? a : null, hi = b > 0 ? b : null; if(lo == null && hi == null) return "";
+    const x = Math.min(lo ?? hi, hi ?? lo), y = Math.max(lo ?? hi, hi ?? lo); return pdSimbolo(p.moeda) + (x === y ? pdValor(x) : `${pdValor(x)}–${pdValor(y)}`); };
+  const pdDias = p => { const n = diasAgora(p); return n != null ? n : pdNum(p.dias_ativo); };
+  /* "22 ads · 18 days · 61k reached (ref. 50k → above)". Reach not measured (or 0, which Meta never publishes): "Reach —".
+     Without a reference the brackets are left out. "watching" = between 50% and 99% of the reference. */
+  function pdFactos(p){
+    const an = pdNum(p.anuncios), d = pdDias(p), a = pdNum(p.alcance_eu), ref = pdNum(p.referencia), partes = [];
+    if(an != null) partes.push(`<span>${fmt(an)} ${an === 1 ? "ad" : "ads"}</span>`);
+    if(d != null) partes.push(`<span>${fmt(d)} ${d === 1 ? "day" : "days"}</span>`);
+    partes.push(a > 0 ? `<span title="${fmt(a)} people reached by its Meta ads in the EU">${compacto(a)} reached${ref > 0 ? ` (ref. ${compacto(ref)} → ${p.estado === "watching" ? "watching" : "above"})` : ""}</span>` : `<span ${REACH_TIP}>Reach —</span>`);
+    return partes.join(" · ");
+  }
+  /* In how many of the product's ads the reach was measured. */
+  const pdDeN = p => { const k = pdNum(p.alcance_n), m = pdNum(p.anuncios); return k > 0 && pdNum(p.alcance_eu) > 0 ? `<p class="pc-n">from ${fmt(k)}${m != null ? ` of ${fmt(m)}` : ""} ads</p>` : ""; };
+  /* Small trend sign: the first against the last real measurement of the last 7 days (two different days at least).
+     Its own simple rule: not the badge of the collections (selo.js). */
+  const pdHaDias = n => new Date(Date.parse(hojeLisboa() + "T12:00:00Z") - n * 864e5).toISOString().slice(0, 10);
+  function pdTendencia(hist){
+    const de = pdHaDias(7), ate = hojeLisboa();
+    const m = (Array.isArray(hist) ? hist : []).map(x => ({ dia: String(x?.dia || "").slice(0, 10), v: pdNum(x?.anuncios_ativos) }))
+      .filter(x => /^\d{4}-\d{2}-\d{2}$/.test(x.dia) && x.v != null && x.dia >= de && x.dia <= ate).sort((a, b) => a.dia < b.dia ? -1 : a.dia > b.dia ? 1 : 0);
+    if(m.length < 2 || m[0].dia === m.at(-1).dia) return null;
+    const a = m[0].v, b = m.at(-1).v;
+    return { tipo: b > a ? "growing" : b < a ? "dropping" : "flat", de: a, para: b };
+  }
+  const PD_SETA = { growing: "▲", flat: "→", dropping: "▼" };
+  const pdTrend = hist => { const t = pdTendencia(hist); return t ? `<span class="pc-trend ${t.tipo}" data-trend="${t.tipo}" title="Active ads in the last 7 days: ${fmt(t.de)} → ${fmt(t.para)}"><span aria-hidden="true">${PD_SETA[t.tipo]}</span> ${t.tipo}</span>` : ""; };
+  /* The product's own photo from our public bucket (same rule as the collection photos); without one, a plain square. */
+  const pdFoto = (p, cls) => `<div class="${cls}">${imagem(p)}</div>`;
+  const pdNLojas = n => n ? `<span class="pc-lojas">${fmt(n)} ${n === 1 ? "store" : "stores"}</span>` : "";
+  const pdEndereco = id => "/app.html?produto=" + encodeURIComponent(id);
+
+  function cartaoProduto(p){
+    const id = String(p.id_grupo), lojas = pdLojas(p), nc = nicho(p.nicho), pr = pdPreco(p);
+    const sub = [pdNLojas(lojas.length), nc ? `<span>${esc(nc)}</span>` : "", pr ? `<b class="pc-preco">${esc(pr)}</b>` : ""].filter(Boolean).join(" · ");
+    return `<article class="pc" data-produto="${esc(id)}" tabindex="0">
+      ${pdFoto(p, "pc-photo")}
+      <div class="pc-body">
+        <div class="pc-title"><h3><a href="${esc(pdEndereco(id))}" data-abrir-produto="${esc(id)}">${esc(pdTitulo(p))}</a></h3>${sub ? `<p class="pc-sub">${sub}</p>` : ""}</div>
+        <div class="pc-meta">${pdChipMk(p)}${chipOrc(p)}${pdWatch(p)}${pdTrend(p.produto_historico)}</div>
+        <p class="pc-facts">${pdFactos(p)}</p>${pdDeN(p)}
+        <div class="pc-acts">${pdBotoes(lojas[0], pdMk(p), "cc-btn bl")}</div>
+      </div>
+    </article>`;
+  }
+  function pintarProdutos(){
+    const box = $("#pdBox"); if(!produtos) return;
+    if(!produtos.length){ box.innerHTML = '<div class="empty">No products yet.</div>'; return; }
+    const n = $("#pdNicho").value, c = $("#pdPais").value, o = $("#pdOrc").value;
+    const rows = produtos.filter(p => (!n || p.nicho === n) && (!c || pdMk(p) === c) && (!o || orcDe(p) === o));
+    box.innerHTML = rows.length ? `<div class="pc-grid">${rows.map(cartaoProduto).join("")}</div>` : '<div class="empty">No products match these filters.</div>';
+  }
+  ["#pdNicho", "#pdPais", "#pdOrc"].forEach(s => $(s).addEventListener("change", pintarProdutos));
+  /* One load per visit (a failed one is tried again the next time the tab opens). Before the migration, or on any
+     error, the tab just says there are no products yet. Default order: most ads first. */
+  function carregarProdutos(){
+    if(produtos){ pintarProdutos(); return Promise.resolve(); }
+    if(produtosACarregar) return produtosACarregar;
+    $("#pdBox").innerHTML = '<div class="empty">Loading…</div>';
+    produtosACarregar = (async () => {
+      let rows = null;
+      try {
+        const { data, error } = await sb.from("produtos").select(`${PD_COLS},${PD_LOJAS},produto_historico(dia,anuncios_ativos)`)
+          .in("estado", PD_ESTADOS).gte("produto_historico.dia", pdHaDias(7)).order("anuncios", { ascending: false, nullsFirst: false }).order("id_grupo");
+        if(!error && Array.isArray(data)) rows = data;
+      } catch { /* network: same as nothing published */ }
+      if(!rows){ $("#pdBox").innerHTML = '<div class="empty">No products yet.</div>'; return; }
+      produtos = rows.filter(p => p && typeof p.id_grupo === "string" && PROD_OK(p.id_grupo) && PD_ESTADOS.includes(p.estado))
+        .map((p, i) => ({ p, i })).sort((a, b) => ((pdNum(b.p.anuncios) ?? -1) - (pdNum(a.p.anuncios) ?? -1)) || a.i - b.i).map(x => x.p);
+      const nichos = NICHOS.map(([v]) => v).filter(v => produtos.some(p => p.nicho === v));
+      const paises = [...new Set(produtos.map(pdMk).filter(Boolean))].sort((a, b) => pdPais(a).localeCompare(pdPais(b)));
+      const manter = (sel, html) => { const el = $(sel), v = el.value; el.innerHTML = html; el.value = [...el.options].some(o => o.value === v) ? v : ""; };
+      manter("#pdNicho", '<option value="">All niches</option>' + nichos.map(v => `<option value="${esc(v)}">${esc(nicho(v))}</option>`).join(""));
+      manter("#pdPais", '<option value="">All countries</option>' + paises.map(c => `<option value="${esc(c)}">${esc(pdPais(c))}</option>`).join(""));
+      pintarProdutos();
+    })().finally(() => { produtosACarregar = null; });
+    return produtosACarregar;
+  }
+  /* Opening a product: its title, or anywhere on its card except the buttons (as for a collection). */
+  document.addEventListener("click", e => {
+    if($("#vApp").hidden) return;
+    const a = e.target.closest("[data-abrir-produto]");
+    if(a){ if(e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); abrirProduto(a.dataset.abrirProduto); return; }
+    const c = e.target.closest("#pdBox .pc[data-produto]");
+    if(c && !e.target.closest("a, button, input, select, label") && !(window.getSelection && String(window.getSelection()).length)){ abrirProduto(c.dataset.produto); return; }
+    const v = e.target.closest("[data-voltar-produto]");
+    if(v){ e.preventDefault(); if(produtoAberto && history.state && history.state.produto){ history.back(); } else { fecharProduto(); go("produtos", "replace"); } return; }
+    const ad = e.target.closest("[data-pd-ads], [data-pd-open]");
+    if(ad) window.pdTrack(ad.hasAttribute("data-pd-ads") ? "produto_anuncios_abertos" : "produto_aberto_na_loja", { produto: produtoAtual || ad.closest("[data-produto]")?.dataset.produto || "" });
+  });
+  document.addEventListener("keydown", e => { if(e.key !== "Enter" || !e.target.matches?.("#pdBox .pc[data-produto]")) return; e.preventDefault(); abrirProduto(e.target.dataset.produto); });
+
+  /* Product page. historico: "push" (from a click), "replace" (from a shared link) or false (back/forward). */
+  function fecharProduto(){ produtoAtual = null; produtoDados = null; $("#tProduto").hidden = true; document.title = TITULO_PAGINA; }
+  const VOLTAR_PROD = '<a class="cp-back" href="/products" data-voltar-produto>← Back</a>';
+  async function abrirProduto(id, historico = "push"){
+    id = String(id ?? "").trim(); if(!PROD_OK(id)) return;
+    const destino = pdEndereco(id);
+    if(historico && location.pathname + location.search !== destino) history[historico === "replace" ? "replaceState" : "pushState"]({ produto: id }, "", destino);
+    produtoAberto = produtoAberto || historico === "push";
+    if(colAtual) fecharPagina();
+    if(lojaAtual) fecharLoja();
+    produtoAtual = id; produtoDados = null; tabAtual = "produtos";
+    Object.values(paineis).forEach(s => { $(s).hidden = true; });
+    document.querySelectorAll("#tabs [data-tab]").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === "produtos"));
+    $("#tProduto").hidden = false;
+    const visto = (produtos || []).find(p => p.id_grupo === id), t0 = visto ? pdTitulo(visto) : "Product";
+    document.title = `${t0} · ProvenDrop`;
+    $("#prodBox").innerHTML = `<div class="cp-page">${VOLTAR_PROD}<header class="cp-head"><div class="cp-id pp-id">${pdFoto(visto || {}, "pp-photo")}<div class="min-w-0"><h1>${esc(t0)}</h1></div></div></header><div class="cp-card cp-sec"><p class="text-[13.5px] text-ink-3">Loading…</p></div></div>`;
+    scrollTo({ top: 0 });
+    window.pdTrack("pagina_produto_aberta", { produto: id });
+    let p = null;
+    try {
+      const { data, error } = await sb.from("produtos").select(`${PD_COLS},${PD_LOJAS},produto_historico(dia,anuncios_ativos,alcance_eu)`).eq("id_grupo", id).in("estado", PD_ESTADOS).maybeSingle();
+      if(!error && data && data.id_grupo === id) p = data;
+    } catch { p = null; /* network, or the tables are not there yet: the "not available" notice below */ }
+    if(produtoAtual !== id) return;   // the member already left this page
+    if(!p){ document.title = TITULO_PAGINA; $("#prodBox").innerHTML = `<div class="cp-page">${VOLTAR_PROD}<div class="cp-card cp-sec"><p class="text-[15px] font-semibold text-ink">This product is not available</p><p class="mt-1 text-[14px] text-ink-2">It may have left the list of products we follow.</p></div></div>`; return; }
+    produtoDados = p;
+    pintarProduto();
+  }
+  /* "Active ads over time": the same chart as the collections (painelGrafico), on the product's real measurements
+     only (a day without one has no dot; nothing is interpolated). With two reach measurements or more, a second tab
+     shows the reach. Fewer than two measurements of the ads: "Not enough data yet". */
+  function graficoProduto(p){
+    const s = (Array.isArray(p.produto_historico) ? p.produto_historico : []).map(h => { const a = pdNum(h?.alcance_eu); return { dia: String(h?.dia || "").slice(0, 10), ads: pdNum(h?.anuncios_ativos), alc: a > 0 ? a : null }; })
+      .filter(x => /^\d{4}-\d{2}-\d{2}$/.test(x.dia) && (x.ads != null || x.alc != null)).sort((a, b) => a.dia < b.dia ? -1 : a.dia > b.dia ? 1 : 0);
+    const ads = s.filter(x => x.ads != null).map(x => ({ dia: x.dia, valor: x.ads })), alc = s.filter(x => x.alc != null).map(x => ({ dia: x.dia, valor: x.alc }));
+    const topo = tabs => `<div class="cp-chart-top"><h2 class="cp-lbl">Active ads over time</h2>${tabs}</div>`;
+    if(!EV || ads.length < 2) return `<section class="cp-card cp-sec cp-chart" data-hist id="ppGraf">${topo("")}<p class="cp-chart-vazio">Not enough data yet</p></section>`;
+    const doDia = new Map(s.map(x => [x.dia, x]));
+    const dica = d => { const x = doDia.get(d) || {}, t = [diaMes(d)]; if(x.ads != null) t.push(`${fmt(x.ads)} ${x.ads === 1 ? "ad" : "ads"}`); if(x.alc != null) t.push(`reach ${compacto(x.alc)}`); return t.join(" · "); };
+    const u = ads.at(-1), ua = alc.at(-1), comAlc = alc.length >= 2;
+    const tab = (k, t, on) => `<button type="button" role="tab" class="cp-tab" aria-selected="${on}" data-gtab="${k}">${t}</button>`;
+    return `<section class="cp-card cp-sec cp-chart" data-hist id="ppGraf">${topo(comAlc ? `<div class="cp-tabs" role="tablist" aria-label="What the chart shows">${tab("ads", "Ads", true)}${tab("reach", "Reach", false)}</div>` : "")}
+      <div data-gpainel="ads"><div class="cp-chart-h"><b>${fmt(u.valor)}<small>${u.valor === 1 ? "ad" : "ads"} on ${esc(diaMes(u.dia))}</small></b></div>${painelGrafico(ads, [], dica)}</div>
+      ${comAlc ? `<div data-gpainel="reach" hidden><div class="cp-chart-h"><b>${compacto(ua.valor)}<small>reach on ${esc(diaMes(ua.dia))}</small></b></div>${painelGrafico(alc, [], dica)}</div>` : ""}
+      <div class="cp-chart-x"><span>First check ${esc(diaMes(ads[0].dia))} · ${ads.length} checks · last check ${esc(diaMes(u.dia))}</span></div></section>`;
+  }
+  function pintarProduto(){
+    const p = produtoDados; if(!produtoAtual || !p) return;
+    const lojas = pdLojas(p), cc = pdMk(p), t = pdTitulo(p), nc = nicho(p.nicho), pr = pdPreco(p);
+    document.title = `${t} · ProvenDrop`;
+    const linhas = lojas.map(l => { const an = pdNum(l.anuncios), a = pdNum(l.alcance_eu), desde = diaMes(l.data_inicio);
+      return `<tr data-pp-loja><td class="pp-dom">${esc(pdDominio(l))}</td>
+        <td data-l="Ads" class="n">${an == null ? "—" : `${fmt(an)} ${an === 1 ? "ad" : "ads"}`}</td>
+        <td data-l="Running">${desde ? `since ${esc(desde)}` : "—"}</td>
+        <td data-l="Reach" class="n">${a > 0 ? `<span title="${fmt(a)} people reached by its Meta ads in the EU">${compacto(a)}</span>` : `<span ${REACH_TIP}>—</span>`}</td>
+        <td class="pp-a">${pdBotoes(l, cc, "btn btn-sm")}</td></tr>`; }).join("");
+    const sub = [pdNLojas(lojas.length), pr ? `<b class="pc-preco">${esc(pr)}</b>` : ""].filter(Boolean).join(" · ");
+    $("#prodBox").innerHTML = `<div class="cp-page" data-produto-pag>${VOLTAR_PROD}
+      <header class="cp-head">
+        <div class="cp-id pp-id">${pdFoto(p, "pp-photo")}<div class="min-w-0"><h1>${esc(t)}</h1>
+          <div class="pp-meta">${nc ? `<span class="pp-nicho">${esc(nc)}</span>` : ""}${pdChipMk(p)}${chipOrc(p)}${pdWatch(p)}${pdTrend(p.produto_historico)}</div>
+          <p class="pp-facts">${pdFactos(p)}</p>${pdDeN(p)}${sub ? `<p class="pc-sub">${sub}</p>` : ""}</div></div>
+        <div class="cp-acts">${pdBotoes(lojas[0], cc, "btn")}</div>
+      </header>
+      ${graficoProduto(p)}
+      <section class="cp-card cp-sec" id="ppLojas"><h2 class="cp-lbl">Stores selling this product</h2>${linhas ? `<table class="ppt"><thead><tr><th>Store</th><th class="n">Ads</th><th>Running</th><th class="n">Reach</th><th><span class="sr-only">Links</span></th></tr></thead><tbody>${linhas}</tbody></table>` : '<p class="text-[13.5px] text-ink-2">No stores listed for this product yet.</p>'}</section>
+    </div>`;
+    ligarGrafico($("#ppGraf"));
+  }
+
   /* ── library (was "Archive" until 2026-11-08) ───────────────────── */
   /* One load at a time (go("arquivo") and abrirColecao() may both ask for it); a failed load can be retried. */
   let arquivoACarregar = null;
@@ -1535,7 +1769,7 @@
     if(terminadas.size) for(const r of porChave.values()){ const fim = terminadas.get(linkDe(r)); if(fim) Object.assign(r, { ainda_a_anunciar: false, terminada_em: fim }); }
     return [...porChave.values()].sort((a, b) => ((b.ainda_a_anunciar === true) - (a.ainda_a_anunciar === true)) || ((Number(b.score) || 0) - (Number(a.score) || 0)) || String(b.enviado_em||"").localeCompare(String(a.enviado_em||"")));
   }
-  ["#fNicho","#fPais","#fPlat","#fAtivas","#fGrowing","#fTodos"].forEach(s => $(s).addEventListener("change", renderArquivo));
+  ["#fNicho","#fPais","#fOrc","#fPlat","#fAtivas","#fGrowing","#fTodos"].forEach(s => $(s).addEventListener("change", renderArquivo));
   /* Search (2026-12-05): by collection name and niche, on the rows already loaded. */
   $("#fBusca").addEventListener("input", renderArquivo);
 
@@ -1589,10 +1823,10 @@
      plats() reads plataformas / anuncios_meta / anuncios_google, so a Google-only store is never shown as Meta. */
   const plataformaOk = (r, pl) => !pl || (pl === "both" ? plats(r).length === 2 : plats(r).includes(pl));
   function renderArquivo(){
-    const n = $("#fNicho").value, p = $("#fPais").value, pl = $("#fPlat").value, so = $("#fAtivas").checked, sg = $("#fGrowing").checked, q = $("#fBusca").value.trim().toLowerCase();
+    const n = $("#fNicho").value, p = $("#fPais").value, orc = $("#fOrc").value, pl = $("#fPlat").value, so = $("#fAtivas").checked, sg = $("#fGrowing").checked, q = $("#fBusca").value.trim().toLowerCase();
     const temPref = prefNichos().size > 0, todos = !temPref || $("#fTodos").checked;
     $("#fTodosWrap").hidden = !temPref;
-    const filtradas = biblioteca().filter(r => (todos || ehPref(r)) && (!q || (titulo(r) + " " + nicho(r.nicho)).toLowerCase().includes(q)) && (!n || r.nicho === n) && (!p || String(r.mercado_destaque||"").toUpperCase() === p) && plataformaOk(r, pl) && (!so || r.ainda_a_anunciar === true) && (!sg || seloDe(r)?.tipo === "growing"));
+    const filtradas = biblioteca().filter(r => (todos || ehPref(r)) && (!q || (titulo(r) + " " + nicho(r.nicho)).toLowerCase().includes(q)) && (!n || r.nicho === n) && (!p || String(r.mercado_destaque||"").toUpperCase() === p) && (!orc || orcDe(r) === orc) && plataformaOk(r, pl) && (!so || r.ainda_a_anunciar === true) && (!sg || seloDe(r)?.tipo === "growing"));
     /* A chosen column replaces the default order; otherwise your niches first (stable: keeps "still advertising, then score"). */
     const rows = ordemLib ? ordenarLib(filtradas) : filtradas.sort((a, b) => ehPref(b) - ehPref(a));
     $("#fOrdem").value = ordemLib ? `${ordemLib.col}:${ordemLib.dir}` : "";
@@ -1607,7 +1841,7 @@
       /* the badge already says "No longer advertising": the status is the short "Ended", not the same words twice */
       const st = parouSelo(r) ? ponto("off", "Ended", r.terminada_em ? `Stopped advertising on ${diaMes(r.terminada_em)}` : "") : chipEstado(r, false);
       return `<tr${attrC(r)}>
-        <td class="lib-c"><span class="lib-col"><span class="lthumb">${iconeNicho(r)}${imagem(r)}</span><span class="min-w-0">${seloTopo(r, "lib-selo")}<b class="lib-n" title="${esc(titulo(r))}">${esc(titulo(r))}</b><span class="sub">${esc(nicho(r.nicho))}${enviado ? ` · sent ${esc(enviado)}` : ""}</span></span></span></td>
+        <td class="lib-c"><span class="lib-col"><span class="lthumb">${iconeNicho(r)}${imagem(r)}</span><span class="min-w-0">${seloTopo(r, "lib-selo")}<b class="lib-n" title="${esc(titulo(r))}">${esc(titulo(r))}</b><span class="sub">${esc(nicho(r.nicho))}${enviado ? ` · sent ${esc(enviado)}` : ""}${orcDe(r) ? " · " + chipOrc(r) : ""}</span></span></span></td>
         <td class="lib-mk">${chipMercado(r)}</td>
         <td class="n lib-a r"${r.anuncios_ultima_verificacao != null ? ` title="At the last check, on ${esc(diaMes(r.ultima_verificacao) || "")}"` : ""}>${ads}${ads ? '<span class="lib-u"> ads</span>' : ""}</td>
         <td class="lib-t">${seloResto(r, "lib-selo")}</td>
