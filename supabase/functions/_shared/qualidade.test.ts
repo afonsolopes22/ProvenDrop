@@ -84,7 +84,7 @@ Deno.test("the low-reach rule is only for EU countries", () => {
 Deno.test("testing wins over proven", () => {
   assertEquals(q({ pais: "DE", anuncios_meta: 200, alcance_top: 2000, anuncios_maduros: 25 }), "testing");
   assertEquals(q({ pais: "US", anuncios_maduros: 15, pct_novos_7d: 80 }), "testing");
-  assertEquals(q({ pais: "DE", anuncios_maduros: 25, alcance_top: 120000, pct_novos_7d: 75 }), "testing");
+  assertEquals(q({ pais: "DE", anuncios_maduros: 25, alcance_top: 49999, anuncios_meta: 20, pct_novos_7d: 75 }), "testing");
 });
 
 Deno.test("numbers that arrive as text (PostgREST numeric) count", () => {
@@ -122,4 +122,20 @@ Deno.test("partes(): the routine's \"N de M\" → { n, m }", () => {
   assertEquals(Q.partes("dois de três"), null);
   assertEquals(Q.partes(""), null);
   assertEquals(Q.partes(null), null);
+});
+
+// 2026-12-11: many new ads with a high reach is a store that is SCALING, not testing.
+Deno.test("70% new ads only means testing with a top reach under 50 000, or not measured yet", () => {
+  assertEquals(q({ pais: "DE", anuncios_meta: 30, pct_novos_7d: 80, alcance_top: 49999 }), "testing");
+  assertEquals(q({ pais: "DE", anuncios_meta: 30, pct_novos_7d: 80, alcance_top: 50000 }), "unknown");
+  assertEquals(q({ pais: "DE", anuncios_meta: 30, pct_novos_7d: 80 }), "testing", "reach not measured yet");
+  assertEquals(q({ pais: "DE", anuncios_meta: 30, pct_novos_7d: 80, alcance_top: 0 }), "testing", "a reach of 0 is not measured");
+  assertEquals(q({ pais: "US", anuncios_meta: 30, pct_novos_7d: 80 }), "testing", "outside the EU there is no reach");
+  assertEquals(q({ pais: "US", anuncios_meta: 30, pct_novos_7d: 80, alcance_top: 543073 }), "unknown", "the reach is the store's, measured in the EU");
+});
+Deno.test("many new ads with a high reach: proven or unknown by the rest of the rule", () => {
+  assertEquals(q({ pais: "DE", anuncios_meta: 57, anuncios_maduros: 13, pct_novos_7d: 70, alcance_top: 543073 }), "proven");
+  assertEquals(q({ pais: "FR", anuncios_meta: 69, anuncios_maduros: null, pct_novos_7d: 71, alcance_top: 144724 }), "unknown");
+  assertEquals(q({ pais: "DE", anuncios_maduros: 25, alcance_top: 120000, pct_novos_7d: 75 }), "proven");
+  assertEquals(q({ pais: "US", anuncios_maduros: 15, alcance_top: 120000, pct_novos_7d: 75 }), "proven");
 });

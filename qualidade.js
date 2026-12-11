@@ -12,7 +12,9 @@
    it is missing: de(saved, data).
 
    Rule, for a store seen in one country (testing is checked first):
-     testing  if (the country is in the EU and alcance_top < 10 000 with anuncios_meta ≥ 50) or pct_novos_7d ≥ 70;
+     testing  if (the country is in the EU and alcance_top < 10 000 with anuncios_meta ≥ 50) or (pct_novos_7d ≥ 70
+              and alcance_top < 50 000 or not measured yet). Since 2026-12-11: many new ads with a high reach is a
+              store that is scaling, not testing;
      proven   if anuncios_maduros ≥ 10 and (alcance_top ≥ 50 000 or the country is outside the EU, where Meta
               publishes no reach);
      unknown  otherwise.
@@ -37,7 +39,7 @@
     var pais = cc(d.pais), ue = eUE(pais), fora = /^[A-Z]{2}$/.test(pais) && !ue;
     var ativos = num(d.anuncios_meta), maduros = num(d.anuncios_maduros), novos = num(d.pct_novos_7d);
     var alcance = num(d.alcance_top); if (alcance === 0) alcance = null;
-    if ((ue && alcance != null && alcance < ALCANCE_BAIXO && ativos != null && ativos >= ANUNCIOS_MUITOS) || (novos != null && novos >= PCT_NOVOS)) return "testing";
+    if ((ue && alcance != null && alcance < ALCANCE_BAIXO && ativos != null && ativos >= ANUNCIOS_MUITOS) || (novos != null && novos >= PCT_NOVOS && (alcance == null || alcance < ALCANCE_ALTO))) return "testing";
     if (maduros != null && maduros >= MADUROS_MIN && ((alcance != null && alcance >= ALCANCE_ALTO) || fora)) return "proven";
     return "unknown";
   }
