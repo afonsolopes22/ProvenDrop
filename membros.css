@@ -630,6 +630,28 @@
   .lj-var.up { font-weight: 500; color: var(--ok); }
   .lj-var.down { font-weight: 500; color: var(--bad); }
   .lj-pd { border-color: var(--accent); color: var(--accent); }
+  /* 2026-12-07: stores that scale vs stores that test. The label is grey on purpose (a note, not an alarm). */
+  .lj-tag { display: inline-flex; flex-shrink: 0; align-items: center; border: 1px solid var(--line-2); border-radius: 4px; background: var(--s2); padding: 0 6px; font-size: 11.5px; font-weight: 500; line-height: 18px; color: var(--tx-3); white-space: nowrap; cursor: help; }
+  .lj-tag.ok { color: var(--ok); }
+  .lj-hid { font-size: 12.5px; color: var(--tx-3); }
+  .ljt th.lj-ord { color: var(--tx); }
+  .ljt th { vertical-align: bottom; }
+  .ljt th.q { min-width: 70px; white-space: normal; line-height: 1.3; }   /* the three new headers take two lines */
+  .ljt th.lj-ord { min-width: 92px; }
+  @media (min-width: 768px) { .ljt th, .ljt td { padding-inline: 7px; } }   /* ten columns have to fit in 1280 px */
+  .ljt .sub .lj-var { font-size: 12px; }
+  .lj-nm { display: flex; min-width: 0; flex-direction: column; align-items: flex-start; gap: 3px; }
+  @media (min-width: 768px) { #ljBox { overflow-x: auto; } }   /* a wide table scrolls inside its box, never the page */
+  .ljt th.lj-ord::after { content: " ↓"; }
+  .lj-esc { margin-bottom: 16px; }
+  .lj-esc-top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+  .lj-esc-top .cp-lbl { margin-bottom: 0; }
+  .lj-esc-onde { margin-top: 2px; font-size: 12.5px; color: var(--tx-3); }
+  .lj-esc-n { margin-top: 12px; }
+  .lj-esc-n dt, .lj-esc-n dd { white-space: normal; }
+  @media (max-width: 639px) { .lj-esc-n > * { flex-basis: 100%; } }
+  .lj-esc-n dd small { display: block; margin: 0; overflow-wrap: anywhere; }
+  .lj-esc-vazio { margin-top: 10px; font-size: 13px; color: var(--tx-2); }
   .lj-desc { margin-top: 8px; max-width: 76ch; font-size: 14px; line-height: 1.55; color: var(--tx-2); }
   .lj-cols { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); align-items: start; gap: 16px; }
   .lj-cols .cp-chart { grid-column: auto; }
@@ -653,7 +675,8 @@
     .ljt .lj-pos { width: auto; align-self: center; }
     .ljt .lj-nome { grid-column: 2 / -1; }
     .ljt td[data-l] { grid-column: 2; }
-    .ljt td[data-l="7 days"] { grid-column: 3; }
+    .ljt td[data-l="Active ads"], .ljt td[data-l="Top ads reach"] { grid-column: 3; }
+    .ljt td[data-l="Active ads"] .sub { display: inline; margin-left: 6px; }
     .ljt td[data-l="Niche"], .ljt td[data-l="Top collection"], .ljt td[data-l="Google ads"], .ljt .lj-a { grid-column: 2 / -1; width: auto; text-align: left; }
     .ljt td.lj-a:empty { display: none; }
     .lj-logo.g { width: 44px; height: 44px; font-size: 18px; }
