@@ -556,6 +556,13 @@
   .lg .field[aria-invalid="true"] { border-color: var(--bad); }
   .lg .msg { margin-top: 6px; border: 0; padding: 0; font-size: 13px; }
   .lg-btn { display: flex; width: 100%; min-height: 40px; margin-top: 12px; }
+  /* "Continue with Google": Google's light button (white, #747775 line, #1F1F1F text) in both themes, as its brand rules ask. */
+  .lg-g { display: flex; width: 100%; min-height: 40px; margin-top: 20px; cursor: pointer; align-items: center; justify-content: center; gap: 10px; border: 1px solid #747775; border-radius: 6px; background: #FFFFFF; padding: 0 14px; font-family: inherit; font-size: 14px; font-weight: 500; line-height: 20px; white-space: nowrap; color: #1F1F1F; }
+  .lg-g:hover { background: #F2F2F2; }
+  .lg-g[disabled] { cursor: default; opacity: 0.55; }
+  .lg-g svg { flex: none; }
+  .lg-or { display: flex; align-items: center; gap: 12px; margin-top: 16px; font-size: 13px; color: var(--tx-3); }
+  .lg-or::before, .lg-or::after { content: ""; flex: 1; height: 1px; background: var(--line); }
   .lg-btn-2 { border-color: var(--line-2); background: var(--bg); font-weight: 500; color: var(--tx); }
   .lg-btn-2:hover { border-color: var(--tx-3); background: var(--bg); color: var(--tx); }
   .lg-hint { margin-top: 12px; font-size: 13px; color: var(--tx-3); }
