@@ -79,7 +79,8 @@
   }
   /* seven tabs since Saved (2026-12-07): on phones the labels get a little more room, and smaller on the narrowest */
   @media (max-width: 419px) { .side-link { padding-inline: 1px; font-size: 10px; letter-spacing: -0.015em; } }
-  @media (max-width: 349px) { .side-link { font-size: 9.5px; letter-spacing: -0.02em; } }
+  /* eight tabs since Products (2026-12-11): at 320 px the labels need the last pixels */
+  @media (max-width: 349px) { .side-link { padding-inline: 0; font-size: 8.8px; letter-spacing: -0.03em; } }
   /* signed out: no side menu, a compact footer */
 
   /* ── page title ── */
@@ -728,6 +729,71 @@
   .gd-l li > span:first-child { color: var(--tx-3); }
   .gd-l b { font-weight: 600; color: var(--tx); }
   .gd-l li > span:last-child { grid-column: 2; margin-top: 2px; color: var(--tx-2); }
+  /* ── Products tab and product page; the Budget label (2026-12-11) ── */
+  .orc { display: inline-flex; align-items: center; border: 1px solid var(--line-2); border-radius: 999px; padding: 1px 8px; font-size: 12px; font-weight: 500; line-height: 1.5; white-space: nowrap; color: var(--tx-2); }
+  .sub .orc { border: 0; padding: 0; font-size: inherit; font-weight: inherit; line-height: inherit; color: inherit; }
+  /* the Library filters stay on one row on a laptop now that Budget is one of them */
+  @media (min-width: 1024px) and (max-width: 1499px) { #tArquivo .lf { gap: 6px; } #tArquivo .lf select.field { max-width: 116px; } #tArquivo .lf .lf-q { max-width: 130px; } #tArquivo .lf .check { margin: 0 2px; } }
+  .pc-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  @media (min-width: 1500px) { .pc-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  @media (max-width: 1279px) { .pc-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .pc { display: flex; min-width: 0; cursor: pointer; flex-direction: column; overflow: hidden; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+  .pc:hover { border-color: var(--line-2); }
+  .pc:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .pc-photo, .pp-photo { position: relative; overflow: hidden; background: var(--s2); }
+  .pc-photo { aspect-ratio: 1 / 1; }
+  .pc-photo img, .pp-photo img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; }
+  .pc-body { display: flex; min-width: 0; flex: 1; flex-direction: column; gap: 8px; padding: 14px; }
+  .pc-title { display: flex; flex-direction: column; gap: 2px; }
+  .pc-title h3 { font-size: 15px; line-height: 1.35; font-weight: 600; color: var(--tx); text-wrap: wrap; overflow-wrap: anywhere; }
+  .pc-title h3 a { color: inherit; text-decoration: none; }
+  .pc-title h3 a:hover { text-decoration: underline; text-underline-offset: 3px; }
+  .pc-sub { font-size: 13px; color: var(--tx-3); }
+  .pc-preco { font-weight: 600; color: var(--tx); }
+  .pc-meta, .pp-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 13px; color: var(--tx-2); }
+  .pc-facts, .pp-facts { font-size: 13px; line-height: 1.45; color: var(--tx-2); overflow-wrap: anywhere; }
+  .pc-n { margin-top: -6px; font-size: 12px; color: var(--tx-3); }
+  .pc-watch { display: inline-flex; align-items: center; border-radius: 999px; background: var(--s2); padding: 1px 8px; font-size: 12px; font-weight: 500; line-height: 1.5; white-space: nowrap; color: var(--warn); }
+  .pc-trend { font-size: 12px; white-space: nowrap; color: var(--tx-3); }
+  .pc-trend.growing { color: var(--ok); }
+  .pc-trend.dropping { color: var(--bad); }
+  .pc-acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; }
+  .pc-acts .cc-btn { flex: 1 1 auto; padding: 0 10px; }
+  .pp-id { display: flex; align-items: flex-start; gap: 16px; }
+  .pp-photo { flex: 0 0 96px; width: 96px; height: 96px; border: 1px solid var(--line); border-radius: 8px; }
+  .pp-meta { margin-top: 8px; }
+  .pp-facts { margin-top: 8px; font-size: 14px; }
+  .pp-id .pc-n { margin-top: 2px; }
+  .pp-id .pc-sub { margin-top: 6px; }
+  .ppt { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .ppt th { border-bottom: 1px solid var(--line); padding: 8px 10px; text-align: left; font-size: 12px; font-weight: 500; color: var(--tx-3); white-space: nowrap; }
+  .ppt td { border-top: 1px solid var(--line); padding: 8px 10px; vertical-align: middle; color: var(--tx); }
+  .ppt tbody tr:first-child td { border-top: 0; }
+  .ppt tr > :first-child { padding-left: 0; }
+  .ppt tr > :last-child { padding-right: 0; }
+  .ppt .n { text-align: right; font-variant-numeric: tabular-nums; }
+  .ppt .pp-dom { font-weight: 500; overflow-wrap: anywhere; }
+  .ppt .pp-a { width: 1%; text-align: right; white-space: nowrap; }
+  .ppt .pp-a .btn + .btn { margin-left: 6px; }
+  @media (max-width: 767px) {
+    .pc-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+    .pc { flex-direction: row; }
+    .pc-photo { flex: 0 0 112px; aspect-ratio: auto; min-height: 150px; }
+    .pc-body { padding: 12px; }
+    .pc-acts .cc-btn { min-height: 40px; }
+    .pp-photo { flex-basis: 72px; width: 72px; height: 72px; }
+    /* the stores of a product as cards: the domain, then its numbers side by side, then its buttons */
+    .ppt thead { display: none; }
+    .ppt, .ppt tbody { display: block; }
+    .ppt tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 12px; border-top: 1px solid var(--line); padding: 12px 0; }
+    .ppt tbody tr:first-child { border-top: 0; padding-top: 0; }
+    .ppt td, .ppt td.n { display: block; border: 0; padding: 0; text-align: left; }
+    .ppt td[data-l]::before { content: attr(data-l); display: block; font-size: 12px; font-weight: 400; color: var(--tx-3); }
+    .ppt .pp-dom, .ppt .pp-a { grid-column: 1 / -1; width: auto; text-align: left; white-space: normal; }
+    .ppt .pp-a { display: flex; flex-wrap: wrap; gap: 6px; }
+    .ppt .pp-a:empty { display: none; }
+    .ppt .pp-a .btn { flex: 1 1 auto; min-height: 40px; margin-left: 0; }
+  }
 }
 
 /* Signed out or payment overdue: no side menu (app.js toggles #tabs[hidden]). Outside the layers on purpose, so
