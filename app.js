@@ -1252,6 +1252,7 @@
     if(v){ e.preventDefault(); if(lojaAberta && history.state && history.state.store){ history.back(); } else { fecharLoja(); go("lojas", "replace"); } return; }
     const c = e.target.closest("[data-ver-c]");
     if(c){ abrirPagina(c.dataset.verC); return; }
+    if(e.target.closest("#lojaBox [data-loja-site]") && lojaAtual){ window.pdTrack("loja_site_aberta", { loja: lojaAtual }); return; }
     const ads = e.target.closest("[data-lj-ads]");
     if(ads) window.pdTrack("loja_anuncios_abertos", { loja: lojaAtual || ads.closest("tr[data-loja]")?.dataset.loja || "" });
   });
@@ -1261,6 +1262,9 @@
   let lojaAtual = null, lojaAberta = false, lojaDados = null, lojaMercado = "";
   function fecharLoja(){ lojaAtual = null; lojaDados = null; $("#tLoja").hidden = true; document.title = TITULO_PAGINA; }
   const VOLTAR_LOJA = '<a class="cp-back" href="/stores" data-voltar-loja>← Back</a>';
+  /* Title of the store page: the domain is a link that opens the store itself. d is the domain already checked by DOM_RE
+     (never another field). No space before the arrow: the text of the title stays the domain alone. */
+  const tituloLoja = d => `<h1><a class="lj-site" href="https://${esc(d)}" target="_blank" rel="noopener noreferrer" aria-label="Open ${esc(d)} in a new tab" data-loja-site>${esc(d)}${SETA}</a></h1>`;
   async function abrirLoja(d, historico = "push"){
     d = String(d || "").trim().toLowerCase(); if(!DOM_RE.test(d)) return;
     const destino = "/app.html?store=" + encodeURIComponent(d);
@@ -1273,7 +1277,7 @@
     document.querySelectorAll("#tabs [data-tab]").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === "lojas"));
     $("#tLoja").hidden = false;
     document.title = `${d} · ProvenDrop`;
-    $("#lojaBox").innerHTML = `<div class="cp-page">${VOLTAR_LOJA}<header class="cp-head"><div class="cp-id lj-id">${logoLoja(d, "", true)}<div class="min-w-0"><h1>${esc(d)}</h1></div></div></header><div class="cp-card cp-sec"><p class="text-[13.5px] text-ink-3">Loading…</p></div></div>`;
+    $("#lojaBox").innerHTML = `<div class="cp-page">${VOLTAR_LOJA}<header class="cp-head"><div class="cp-id lj-id">${logoLoja(d, "", true)}<div class="min-w-0">${tituloLoja(d)}</div></div></header><div class="cp-card cp-sec"><p class="text-[13.5px] text-ink-3">Loading…</p></div></div>`;
     scrollTo({ top: 0 });
     window.pdTrack("pagina_loja_aberta", { loja: d });
     let loja = null, hist = [], tops = [];
@@ -1364,7 +1368,7 @@
         <div class="lj-top-a"><a class="btn btn-sm" href="${esc(url(t.link_colecao))}" target="_blank" rel="noopener noreferrer" data-lj-col>Open store collection ${SETA}</a>${id ? `<button class="btn btn-sm lj-pd" type="button" data-ver-c="${esc(id)}">View in ProvenDrop</button>` : ""}</div></li>`; }).join("");
     $("#lojaBox").innerHTML = `<div class="cp-page" data-loja-pag="${esc(d)}">${VOLTAR_LOJA}
       <header class="cp-head">
-        <div class="cp-id lj-id">${logoLoja(d, loja.logo_url, true)}<div class="min-w-0"><h1>${esc(d)}</h1>${nt ? `<p class="cp-meta"><span>${esc(nt)}</span></p>` : ""}${desc ? `<p class="lj-desc">${esc(desc)}</p>` : ""}</div></div>
+        <div class="cp-id lj-id">${logoLoja(d, loja.logo_url, true)}<div class="min-w-0">${tituloLoja(d)}${nt ? `<p class="cp-meta"><span>${esc(nt)}</span></p>` : ""}${desc ? `<p class="lj-desc">${esc(desc)}</p>` : ""}</div></div>
         <div class="cp-acts" id="ljAds">${botaoAds(loja.meta_page_id, lojaMercado, "btn")}</div>
       </header>
       ${escalaLoja()}

@@ -626,6 +626,11 @@
   .lj-logo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #fff; }
   .lj-logo.g { width: 52px; height: 52px; border-radius: 8px; font-size: 22px; }
   .lj-id { display: flex; align-items: flex-start; gap: 14px; }
+  /* the domain in the title opens the store: looks like the title, underlined on hover and keyboard focus */
+  .lj-site { color: inherit; text-decoration: none; border-radius: 3px; }
+  .lj-site:hover, .lj-site:focus-visible { text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 4px; }
+  .lj-site:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  .lj-site svg { display: inline-block; width: 14px; height: 14px; flex-shrink: 0; margin-left: 7px; vertical-align: 0; }
   .lj-var { white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--tx-3); }
   .lj-var.up { font-weight: 500; color: var(--ok); }
   .lj-var.down { font-weight: 500; color: var(--bad); }
