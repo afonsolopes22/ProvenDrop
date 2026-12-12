@@ -703,6 +703,25 @@
   .lj-top-t span { font-size: 12px; color: var(--tx-3); }
   .lj-top-a { display: flex; flex-wrap: wrap; gap: 8px; }
   @media (max-width: 1023px) { .lj-cols { grid-template-columns: minmax(0, 1fr); } }
+  /* Best-sellers of a store (2026-12-12; migration 0046): up to 10 products, 5 per row; 2 per row on phones */
+  .lj-best-top { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; margin-bottom: 12px; }
+  .lj-best-top .cp-lbl { margin-bottom: 0; }
+  .lj-best-sub { font-size: 12px; color: var(--tx-3); }
+  .lj-bs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px 12px; margin: 0; padding: 0; list-style: none; }
+  .bs { position: relative; display: flex; min-width: 0; flex-direction: column; gap: 8px; }
+  .bs-foto { position: relative; display: block; overflow: hidden; aspect-ratio: 1 / 1; border: 1px solid var(--line); border-radius: 8px; background: var(--s2); }
+  .bs-foto img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; }
+  .bs-pos { position: absolute; top: 8px; left: 8px; display: inline-flex; min-width: 24px; height: 24px; align-items: center; justify-content: center; border: 1px solid var(--line); border-radius: 999px; background: var(--bg); padding: 0 6px; font-size: 12px; font-weight: 600; line-height: 1; color: var(--tx); pointer-events: none; }
+  .bs-body { display: flex; min-width: 0; flex-direction: column; align-items: flex-start; gap: 4px; }
+  .bs-t { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: 13.5px; font-weight: 500; line-height: 1.35; color: var(--tx); text-decoration: none; overflow-wrap: anywhere; }
+  .bs-t:hover { text-decoration: underline; text-underline-offset: 3px; }
+  .bs-preco { font-size: 13px; color: var(--tx-2); }
+  .bs-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
+  .bs-novo, .bs-up { display: inline-flex; align-items: center; border-radius: 999px; background: var(--s2); padding: 1px 8px; font-size: 12px; font-weight: 500; line-height: 1.5; white-space: nowrap; color: var(--tx); }
+  .bs-up { color: var(--ok); }
+  .bs-pd { font-size: 12.5px; font-weight: 500; color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+  @media (max-width: 1023px) { .lj-bs { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @media (max-width: 639px) { .lj-bs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   @media (max-width: 767px) {
     /* phones: one card per store (position, logo and name on top; each number under its label) */
     .ljt thead { display: none; }
