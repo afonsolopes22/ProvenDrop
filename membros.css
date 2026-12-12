@@ -77,10 +77,11 @@
     .side-link { width: auto; min-height: 0; flex: 1 1 auto; flex-direction: column; gap: 3px; padding: 8px 6px; font-size: 11px; white-space: nowrap; }
     .side-link[aria-selected="true"] { background: none; color: var(--accent); }
   }
-  /* seven tabs since Saved (2026-12-07): on phones the labels get a little more room, and smaller on the narrowest */
-  @media (max-width: 419px) { .side-link { padding-inline: 1px; font-size: 10px; letter-spacing: -0.015em; } }
+  /* seven tabs since Saved (2026-12-07): on phones the labels get a little more room, and smaller on the narrowest.
+     Up to 559 px since eight tabs (2026-12-12): between 420 and 559 px the eighth tab was cut at the edge */
+  @media (max-width: 559px) { .side-link { padding-inline: 1px; font-size: 10px; letter-spacing: -0.015em; } }
   /* eight tabs since Products (2026-12-11): at 320 px the labels need the last pixels */
-  @media (max-width: 349px) { .side-link { padding-inline: 0; font-size: 8.8px; letter-spacing: -0.03em; } }
+  @media (max-width: 369px) { .side-link { padding-inline: 0; font-size: 8.8px; letter-spacing: -0.03em; } }   /* up to 369 px (2026-12-12): at 360 px the bar was 5 px too wide */
   /* signed out: no side menu, a compact footer */
 
   /* ── page title ── */
@@ -336,6 +337,9 @@
   .lib-n, .lib .lib-c .sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .lib-col > .min-w-0 { width: 0; flex: 1 1 0; }
   .lib .lib-mk, .lib .lib-st { white-space: nowrap; }
+  /* a long status ("No longer advertising", "Under observation") takes two lines instead of running under the buttons */
+  .lib .lib-st > * { align-items: flex-start; white-space: normal; }
+  .lib .lib-st > * > i, .lib .lib-st > .lst::before { margin-top: 6px; }
   .lib-u { display: none; }
   .lib-k { white-space: nowrap; text-align: right; }
   .lib-k > * + * { margin-left: 6px; }
