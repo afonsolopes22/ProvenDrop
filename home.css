@@ -129,6 +129,7 @@ img,video{max-width:100%}
 .chip-1{left:-44px;top:64px}
 .chip-2{right:-28px;top:46%}
 .chip-3{right:38px;top:-30px}
+.chip-4{left:-34px;bottom:64px}
 
 /* Bento */
 .bento-in{padding-top:40px;padding-bottom:170px}
@@ -281,6 +282,7 @@ img,video{max-width:100%}
   .chip{animation:bob 7s ease-in-out infinite}
   .chip-2{animation-delay:-2.3s}
   .chip-3{animation-delay:-4.6s}
+  .chip-4{animation-delay:-3.4s}
  }
 }
 @keyframes slide{to{transform:translateX(-50%)}}
@@ -301,6 +303,7 @@ img,video{max-width:100%}
  .navl{display:none}
  .chip-1{left:-18px}
  .chip-2{right:-14px}
+ .chip-4{left:-14px}
 }
 @media (max-width:960px){
  .wrap{padding-left:20px;padding-right:20px}
@@ -333,6 +336,7 @@ img,video{max-width:100%}
  .chip-1{left:-14px;top:auto;bottom:-22px}
  .chip-2{right:-14px;top:auto;bottom:46px}
  .chip-3{right:-10px;top:-30px}
+ .chip-4{left:-10px;top:-30px;bottom:auto}
  .bcard{border-radius:24px}
  .bcard-t{padding:24px 22px 0}
  .bcard h3{font-size:22px}
@@ -346,8 +350,8 @@ img,video{max-width:100%}
  .cols2{grid-template-columns:minmax(0,1fr)}
  .plan{padding:26px 22px}
  .big64{font-size:52px}
- .tabs{display:flex}
- .tab{flex:1;padding:0 6px;font-size:13.5px}
+ .tabs{display:grid;grid-template-columns:1fr 1fr}
+ .tab{padding:0 6px;font-size:13.5px}
  .foot-in{padding-top:40px;padding-bottom:104px}
  .sample,.site-foot{border-radius:28px 28px 0 0}
  .sample{margin-top:-28px}

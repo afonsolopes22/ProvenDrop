@@ -82,11 +82,12 @@
 <div class="stage">
 <div class="frame">
 <div class="frame-bar" aria-hidden="true"><i></i><i></i><i></i></div>
-<span class="screen"><picture><source media="(max-width:640px)" srcset="/assets/home/video/hero-m.webp"><img src="/assets/home/video/hero.webp" alt="A área de membros: a lista de hoje e a página de uma coleção de exemplo, com as fotos, a nota e os mercados." decoding="async"></picture><video muted loop playsinline preload="none" data-video="hero" aria-hidden="true" tabindex="-1"></video></span>
+<span class="screen"><picture><source media="(max-width:640px)" srcset="/assets/home/video/hero-m.webp"><img src="/assets/home/video/hero.webp" alt="A área de membros: a lista de hoje e a página de uma coleção de exemplo, com os selos de tendência e de concorrência, a nota e os mercados." decoding="async"></picture><video muted loop playsinline preload="none" data-video="hero" aria-hidden="true" tabindex="-1"></video></span>
 </div>
 <div class="chip chip-1" aria-hidden="true"><span><small>Nota</small><span class="n">7.4</span></span></div>
 <div class="chip chip-2" aria-hidden="true"><span class="tick"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.4l3 2.8 6-6.4"/></svg></span><span><small>Estado</small>Aprovada · Itália</span></div>
-<div class="chip chip-3" aria-hidden="true"><span><small>Anúncios ativos</small>há 38 dias</span></div>
+<div class="chip chip-3" aria-hidden="true"><span><small>🌍 Em expansão</small>DE, FR</span></div>
+<div class="chip chip-4" aria-hidden="true"><span><small>🧭 Concorrência</small>Baixa · 2 lojas em IT</span></div>
 <span class="exnote">Coleção e dados de exemplo. A área de membros é em inglês.</span>
 </div>
 </div>
@@ -139,7 +140,7 @@
 </section>
 </div>
 
-<!-- Launch Kit: the three steps of the welcome guide, the sample form again, and the app videos in tabs -->
+<!-- Launch Kit: the three steps of the welcome guide, the sample form again, and the app videos in tabs (one per part of the member area) -->
 <section id="kit" class="sample light" aria-labelledby="sampleH">
 <div class="wrap sample-in">
 <div class="sample-text">
@@ -160,13 +161,14 @@
 </div>
 <div class="stage">
 <div class="tabs" role="tablist" aria-label="Vídeos da área de membros">
-<button class="tab" type="button" role="tab" aria-selected="true" data-tab-video="kit">Launch Kit</button>
-<button class="tab" type="button" role="tab" aria-selected="false" data-tab-video="mercados">Notas por mercado</button>
-<button class="tab" type="button" role="tab" aria-selected="false" data-tab-video="library">Library</button>
+<button class="tab" type="button" role="tab" aria-selected="true" data-tab-video="today" data-alt="O Today na área de membros: os cartões das coleções de exemplo do dia, com os selos de tendência, de concorrência e de queda rápida e a etiqueta de orçamento.">Today</button>
+<button class="tab" type="button" role="tab" aria-selected="false" data-tab-video="colecao" data-alt="A página de uma coleção de exemplo: os botões Download kit e Store, a nota, o próximo mercado a testar, as notas por mercado e os winning ads.">Página da coleção</button>
+<button class="tab" type="button" role="tab" aria-selected="false" data-tab-video="produtos" data-alt="Os Products na área de membros: produtos individuais de exemplo com a etiqueta de orçamento Low, Mid ou High, e a página de um deles.">Products</button>
+<button class="tab" type="button" role="tab" aria-selected="false" data-tab-video="lojas" data-alt="As Stores e o Trending na área de membros: um ranking de lojas de exemplo, a página de uma loja e as pesquisas que vêm aí.">Stores e Trending</button>
 </div>
 <div class="frame">
 <div class="frame-bar" aria-hidden="true"><i></i><i></i><i></i></div>
-<span class="screen"><picture><source media="(max-width:640px)" srcset="/assets/home/video/kit-m.webp"><img src="/assets/home/video/kit.webp" alt="A página de uma coleção de exemplo na área de membros: os prompts com o botão Copy e o botão Download kit." loading="lazy" decoding="async"></picture><video muted loop playsinline preload="none" data-video="kit" aria-hidden="true" tabindex="-1"></video></span>
+<span class="screen"><picture><source media="(max-width:640px)" srcset="/assets/home/video/today-m.webp"><img src="/assets/home/video/today.webp" alt="O Today na área de membros: os cartões das coleções de exemplo do dia, com os selos de tendência, de concorrência e de queda rápida e a etiqueta de orçamento." loading="lazy" decoding="async"></picture><video muted loop playsinline preload="none" data-video="today" aria-hidden="true" tabindex="-1"></video></span>
 </div>
 <span class="exnote">Coleção e dados de exemplo. A área de membros é em inglês.</span>
 </div>
@@ -277,7 +279,7 @@
     b.addEventListener("click",function(){
       var box=b.closest(".stage"), v=box.querySelector("video"), img=box.querySelector("img"), src=box.querySelector("source"), n=b.getAttribute("data-tab-video");
       [].forEach.call(box.querySelectorAll("[data-tab-video]"),function(x){ x.setAttribute("aria-selected",String(x===b)); });
-      img.src=base+n+".webp"; if(src) src.srcset=base+n+"-m.webp";
+      img.src=base+n+".webp"; if(src) src.srcset=base+n+"-m.webp"; if(b.getAttribute("data-alt")) img.alt=b.getAttribute("data-alt");
       v.setAttribute("data-video",n); v.classList.remove("is-on"); if(!rm) carrega(v);
       window.pdTrack&&window.pdTrack("home_video_tab",{video:n});
     });
