@@ -21,6 +21,7 @@
  *   --only hero,today   only these scenes (hero, today, colecao, produtos, lojas)
  *   --size d|m          only the desktop (d) or the phone (m) recording
  *   --keep              keep the raw frames (to debug)
+ *   --width <px>        with --shots --size m: the width of the phone (default 390)
  *   --shots <dir>       no recording: full-page pictures of every screen (Today, Collections, a collection, Products,
  *                       Stores, a store, Trending, Saved), light and dark; with --size m at 390 px wide
  *
@@ -451,7 +452,7 @@ async function gravar(browser, base, dados, nome, perfil){
 /* ── --shots <dir>: still pictures of every screen of the member area (same demo mode, no recording) ─────── */
 const ECRAS = [
   ["today", "", p => p.waitForSelector(CARTAO)],
-  ["collections", "?tab=library", p => p.waitForSelector("#arqBox tr[data-c]")],
+  ["collections", "?tab=collections", p => p.waitForSelector("#arqBox tr[data-c]")],
   ["collection", "?c=" + ESTRELA, p => painelPronto(p)],
   ["products", "?tab=products", p => p.waitForSelector("#pdBox [data-produto], #pdBox a[href*='produto=']")],
   ["stores", "?tab=stores", p => p.waitForSelector("#ljBox [data-loja], #ljBox a[href*='store=']")],
@@ -461,7 +462,8 @@ const ECRAS = [
 ];
 async function capturar(browser, base, dados, dir, perfil){
   fs.mkdirSync(dir, { recursive: true });
-  const m = perfil.telemovel, vp = m ? { width: 390, height: 844 } : perfil.viewport;
+  const cortes = [];
+  const m = perfil.telemovel, larg = m ? Number(arg("width", "390")) : 0, vp = m ? { width: larg, height: 844 } : perfil.viewport;
   for(const esquema of ["light", "dark"]){
     const ctx = await browser.newContext({ viewport: vp, deviceScaleFactor: m ? 2 : 1, ...(m ? { isMobile: true, hasTouch: true, userAgent: UA_TELEMOVEL } : {}), locale: "en-GB", timezoneId: "Europe/Lisbon", colorScheme: esquema, reducedMotion: "reduce" });
     await modoDemo(ctx, base, dados);
@@ -470,13 +472,17 @@ async function capturar(browser, base, dados, dir, perfil){
     for(const [nome, query, pronto] of ECRAS){
       await p.goto(base + "/app.html" + query, { waitUntil: "networkidle" });
       await pronto(p); await a.pronto(); await espera(p, 500);
-      const ficheiro = path.join(dir, `${nome}-${m ? 390 : vp.width}${esquema === "dark" ? "-dark" : ""}.png`);
+      const ficheiro = path.join(dir, `${nome}-${m ? larg : vp.width}${esquema === "dark" ? "-dark" : ""}.png`);
       await p.screenshot({ path: ficheiro, fullPage: true });
       if(flag("keep")) fs.writeFileSync(ficheiro.replace(/\.png$/, ".html"), await p.evaluate(() => document.querySelector("main, #vApp").outerHTML));
       console.log("shot", path.basename(ficheiro));
+      /* the bar of tabs must show every tab whole: nothing past the edge of the screen, no label cut */
+      const fora = await p.evaluate(() => { const n = document.getElementById("tabs"); if(!n || n.hidden) return 0; let d = n.scrollWidth - n.clientWidth; for(const b of n.children){ const r = b.getBoundingClientRect(); d = Math.max(d, r.right - innerWidth, -r.left, b.scrollWidth - b.clientWidth); } return Math.round(d); });
+      if(fora > 0) cortes.push(path.basename(ficheiro) + ": the bar of tabs is cut by " + fora + " px");
     }
     await ctx.close();
   }
+  if(cortes.length) throw new Error(cortes.join(" | "));
 }
 
 (async () => {

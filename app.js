@@ -173,12 +173,13 @@
   const esquecerProduto = () => { produtoPedido = null; try { sessionStorage.removeItem(PROD_KEY); } catch { /* private mode */ } };
 
   /* ── addresses per tab (2026-11-28) ─────────────────────────────── */
-  /* Each tab has its own address, named like the menu: provendrop.com/today, /library, /products, /saved, /stores, /trending, /preferences, /subscription.
+  /* Each tab has its own address, named like the menu: provendrop.com/today, /collections, /products, /saved, /stores, /trending, /preferences, /subscription.
      GitHub Pages has no rewrites, so opening one of these directly lands on 404.html, which sends it here as
      app.html?tab=<name>; the tab is read once, kept for after sign-in, and the address is set back with
-     history.pushState/replaceState in go(). The page itself is still app.html (sign-in links keep using it). */
-  const ROTAS = { hoje: "/today", arquivo: "/library", produtos: "/products", guardadas: "/saved", lojas: "/stores", trending: "/trending", prefs: "/preferences", conta: "/subscription" };
-  const TAB_DA_ROTA = Object.fromEntries(Object.entries(ROTAS).map(([t, r]) => [r.slice(1), t]));
+     history.pushState/replaceState in go(). The page itself is still app.html (sign-in links keep using it).
+     /library was the address of Collections until 2026-12-12: it still opens that tab, and go() then shows /collections. */
+  const ROTAS = { hoje: "/today", arquivo: "/collections", produtos: "/products", guardadas: "/saved", lojas: "/stores", trending: "/trending", prefs: "/preferences", conta: "/subscription" };
+  const TAB_DA_ROTA = { ...Object.fromEntries(Object.entries(ROTAS).map(([t, r]) => [r.slice(1), t])), library: "arquivo" };
   const tabDoCaminho = p => TAB_DA_ROTA[String(p || "").replace(/^\/+|\/+$/g, "").toLowerCase()] || null;
   let tabPedida = tabDoCaminho(location.pathname), tabAtual = null;
   { const q = new URLSearchParams(location.search), t = tabDoCaminho(q.get("tab"));
@@ -1974,7 +1975,7 @@
       const box = $("#arqBox"); box.innerHTML = '<div class="empty">Loading…</div>';
       const { data, error } = await sb.from("verdes").select(COLS_VERDES).order("data_aprovacao", { ascending: false });
       arquivoLido = true;
-      if(error){ box.innerHTML = '<div class="empty">The library could not be loaded right now.</div>'; pintarGuardadasSeAberto(); return; }
+      if(error){ box.innerHTML = '<div class="empty">The collections could not be loaded right now.</div>'; pintarGuardadasSeAberto(); return; }
       verdes = data || [];
       if(feedRows.length) renderFeed();   // the cards can now say "Still active"
       renderPrefsForm();
@@ -2339,7 +2340,7 @@
     $("#testeTitulo").textContent = "Free trial" + (n == null ? "" : ` · ${n} ${n === 1 ? "day" : "days"} left`);
     $("#testeTexto").textContent = cancelado
       ? `You cancelled: your access ends on ${dia(sub.acesso_fim)} and you won’t be charged.`
-      : `Then €${PRECO_MES}/month${sub.teste_fim ? ", from " + dia(sub.teste_fim) : ""}. During the trial: the full daily list and one kit download a day. The Library opens when your plan starts.`;
+      : `Then €${PRECO_MES}/month${sub.teste_fim ? ", from " + dia(sub.teste_fim) : ""}. During the trial: the full daily list and one kit download a day. Collections opens when your plan starts.`;
     $("#testeAcoes").hidden = cancelado; $("#testeConfirmar").hidden = true;
   }
   const PRECO_MES = String(C.PRICE_MONTHLY || "15").replace(/[^\d.,]/g, "") || "15";

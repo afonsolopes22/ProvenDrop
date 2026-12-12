@@ -135,7 +135,7 @@ O e-mail do dia 0 é a amostra que já existe (função `pedir-amostra`).
 >
 > If the sample was useful, this is what you get every morning at 09:00 with **ProvenDrop Platform**:
 > - New validated collections, in your inbox and your member area
-> - A Launch Kit with every collection, and the full library with filters
+> - A Launch Kit with every collection, and all collections and products with filters
 >
 > **The price:** €40 the first month (it includes the €25 joining fee), then €15 a month. That's €0.50 a day after the first month.
 >
@@ -152,7 +152,7 @@ O e-mail do dia 0 é a amostra que já existe (função `pedir-amostra`).
 >
 > Se a amostra te foi útil, é isto que recebes todas as manhãs às 09:00 com a **ProvenDrop Platform**:
 > - Novas coleções validadas, no teu e-mail e na tua área de membros
-> - Um Launch Kit em cada coleção, e a biblioteca completa com filtros
+> - Um Launch Kit em cada coleção, e todas as coleções e produtos com filtros
 >
 > **O preço:** 40 € no primeiro mês (inclui a taxa de adesão de 25 €), depois 15 € por mês. Ou seja, 0,50 € por dia depois do primeiro mês.
 >
