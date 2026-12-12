@@ -1418,6 +1418,7 @@
     const c = e.target.closest("[data-ver-c]");
     if(c){ abrirPagina(c.dataset.verC); return; }
     if(e.target.closest("#lojaBox [data-loja-site]") && lojaAtual){ window.pdTrack("loja_site_aberta", { loja: lojaAtual }); return; }
+    if(e.target.closest("#ljBest [data-bs-open]") && lojaAtual){ window.pdTrack("loja_best_seller_aberto", { loja: lojaAtual }); return; }
     const ads = e.target.closest("[data-lj-ads]");
     if(ads) window.pdTrack("loja_anuncios_abertos", { loja: lojaAtual || ads.closest("tr[data-loja]")?.dataset.loja || "" });
   });
@@ -1445,21 +1446,31 @@
     $("#lojaBox").innerHTML = `<div class="cp-page">${VOLTAR_LOJA}<header class="cp-head"><div class="cp-id lj-id">${logoLoja(d, "", true)}<div class="min-w-0">${tituloLoja(d)}</div></div></header><div class="cp-card cp-sec"><p class="text-[13.5px] text-ink-3">Loading…</p></div></div>`;
     scrollTo({ top: 0 });
     window.pdTrack("pagina_loja_aberta", { loja: d });
-    let loja = null, hist = [], tops = [];
+    let loja = null, hist = [], tops = [], best = [], naProd = new Map();
     try {
       const PAG = 1000;
-      const [l, t] = await Promise.all([
+      const [l, t, b] = await Promise.all([
         sb.from("lojas").select("dominio,nichos,meta_page_id,so_google,descricao,logo_url,alcance_top,alcance_top_n,alcance_top_pais,alcance_em,qualidade").eq("dominio", d).maybeSingle(),
-        sb.from("loja_top_colecoes").select("ordem,link_colecao,anuncios,desde,visto_em").eq("dominio", d).order("ordem")]);
+        sb.from("loja_top_colecoes").select("ordem,link_colecao,anuncios,desde,visto_em").eq("dominio", d).order("ordem"),
+        sb.from("loja_best_sellers").select("pos,handle,titulo,preco,moeda,imagem_url,novo,subiu,visto_em").eq("dominio", d).order("pos")]);
       if(!l.error) loja = l.data; if(!t.error) tops = t.data || [];
+      if(loja && !b.error) best = bsLinhas(b.data);
       for(let de = 0; loja && de < 20 * PAG; de += PAG){
         const { data, error } = await sb.from("loja_historico").select("dia,pais,anuncios_meta,anuncios_google,anuncios_maduros,pct_novos_7d").eq("dominio", d).order("dia").order("pais").range(de, de + PAG - 1);
         if(error) break; hist.push(...(data || [])); if(!data || data.length < PAG) break;
       }
     } catch { loja = null; /* network, or the tables are not there yet: the "not available" notice below */ }
+    /* "View in Products": the products of the Products tab sold by this store (one request, only when there are
+       best-sellers). Any error here just leaves the links out. */
+    if(loja && best.length){
+      try {
+        const { data, error } = await sb.from("produto_lojas").select("id_grupo,link_produto,produtos!inner(estado)").ilike("link_produto", `%${d}/products/%`).in("produtos.estado", PD_ESTADOS);
+        if(!error) for(const x of data || []){ const k = bsChave(x?.link_produto); if(k && PROD_OK(x.id_grupo) && !naProd.has(k)) naProd.set(k, x.id_grupo); }
+      } catch { /* no links */ }
+    }
     if(lojaAtual !== d) return;   // the member already left this page
     if(!loja){ $("#lojaBox").innerHTML = `<div class="cp-page">${VOLTAR_LOJA}<div class="cp-card cp-sec"><p class="text-[15px] font-semibold text-ink">This store is not available</p><p class="mt-1 text-[14px] text-ink-2">It may have left the list of stores we follow.</p></div></div>`; return; }
-    lojaDados = { loja, hist, tops };
+    lojaDados = { loja, hist, tops, best, naProd };
     /* The chart starts on the country of the ranking when the store was measured there; otherwise on all markets. */
     lojaMercado = hist.some(h => h.pais === ljPais) ? ljPais : "";
     pintarLoja();
@@ -1524,6 +1535,35 @@
         ${cel("Top ads reach", at == null ? "—" : compacto(at), at == null ? "" : onde, at == null ? "Reach is only public in the EU" : `${fmt(at)} people reached in the EU by its top ads${loja.alcance_em ? " · checked " + diaMes(loja.alcance_em) : ""}`)}
       </dl>${ma == null && pn == null && at == null ? '<p class="lj-esc-vazio">Not measured yet.</p>' : ""}</section>`;
   }
+  /* Best-sellers (2026-12-12; migration 0046): the top 10 the store itself shows when its catalogue is sorted by best
+     selling, checked once a week. Only the product's title (or its handle), photo from our bucket, price and the link to
+     the store's own product page. What was not collected is left out: no title → the handle made readable, no photo →
+     a plain square, no price → nothing. No rows: no section. */
+  const bsHandle = v => { const h = String(v ?? "").trim(); return h && h.length <= 300 && !/[\s\/?#"'<>\\\u0000-\u001f\u007f]/.test(h) ? h : ""; };
+  const bsLinhas = rows => { const vistos = new Set();
+    return (Array.isArray(rows) ? rows : []).map(r => ({ r, pos: inteiro(r?.pos), handle: bsHandle(r?.handle) }))
+      .filter(x => x.handle && x.pos >= 1 && x.pos <= 10 && !vistos.has(x.pos) && vistos.add(x.pos))
+      .sort((a, b) => a.pos - b.pos).map(x => Object.assign({}, x.r, { pos: x.pos, handle: x.handle })); };
+  const bsLink = (d, h) => `https://${d}/products/${encodeURIComponent(h)}`;
+  /* The key that says two product addresses are the same: host without "www." and the path without the final slash. */
+  const bsChave = u => { try { const x = new URL(String(u || "")); if(x.protocol !== "https:") return ""; return x.hostname.toLowerCase().replace(/^www\./, "") + x.pathname.replace(/\/+$/, ""); } catch { return ""; } };
+  const bsTitulo = b => { const t = String(b.titulo || "").replace(/\s+/g, " ").trim(); if(t) return t;
+    let h = b.handle; try { h = decodeURIComponent(h); } catch { /* as it is */ }
+    h = h.replace(/[-_]+/g, " ").replace(/\s+/g, " ").trim(); return h ? h.charAt(0).toUpperCase() + h.slice(1) : b.handle; };
+  /* "€18.00": always two decimals; EUR, USD and GBP show their symbol, another currency its code, none: the number alone. */
+  const bsPreco = b => { const n = pdNum(b.preco); if(n == null || n <= 0) return "";
+    return pdSimbolo(b.moeda) + new Intl.NumberFormat("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n); };
+  function bestSellersLoja(){
+    const { best, naProd } = lojaDados, d = lojaAtual; if(!best || !best.length) return "";
+    const visto = best.map(b => String(b.visto_em || "").slice(0, 10)).filter(v => /^\d{4}-\d{2}-\d{2}$/.test(v)).sort().at(-1), quando = visto ? diaMes(visto) : "";
+    const itens = best.map(b => {
+      const lk = bsLink(d, b.handle), t = bsTitulo(b), pr = bsPreco(b), sub = inteiro(b.subiu), id = naProd.get(bsChave(lk));
+      const tags = (b.novo === true ? '<span class="bs-novo">🆕 New in top 10</span>' : "") + (sub > 0 ? `<span class="bs-up" title="Up ${fmt(sub)} ${sub === 1 ? "place" : "places"} since the last check">↑${fmt(sub)}</span>` : "");
+      return `<li class="bs" data-bs="${b.pos}">
+        <a class="bs-foto" href="${esc(lk)}" target="_blank" rel="noopener nofollow" tabindex="-1" aria-hidden="true" data-bs-open>${imagem(b)}</a><span class="bs-pos" aria-label="Position ${b.pos}">${b.pos}</span>
+        <div class="bs-body"><a class="bs-t" href="${esc(lk)}" target="_blank" rel="noopener nofollow" data-bs-open>${esc(t)}</a>${pr ? `<p class="bs-preco">${esc(pr)}</p>` : ""}${tags ? `<p class="bs-tags">${tags}</p>` : ""}${id ? `<a class="bs-pd" href="${esc(pdEndereco(id))}" data-abrir-produto="${esc(id)}">View in Products</a>` : ""}</div></li>`; }).join("");
+    return `<section class="cp-card cp-sec lj-best" id="ljBest"><div class="lj-best-top"><h2 class="cp-lbl">Best-sellers</h2><p class="lj-best-sub">Store ranking${quando ? ` · checked ${esc(quando)}` : ""}</p></div><ol class="lj-bs">${itens}</ol></section>`;
+  }
   function pintarLoja(){
     if(!lojaAtual || !lojaDados) return;
     const { loja, tops } = lojaDados, d = lojaAtual, nt = nichosTexto(loja.nichos), desc = String(loja.descricao || "").trim();
@@ -1539,7 +1579,7 @@
       ${escalaLoja()}
       <div class="lj-cols">${graficoLoja()}
         <section class="cp-card cp-sec" id="ljTops"><h2 class="cp-lbl">Top collections</h2>${lista ? `<ol class="lj-tops">${lista}</ol>` : '<p class="text-[13.5px] text-ink-2">No collections measured for this store yet.</p>'}</section>
-      </div></div>`;
+      </div>${bestSellersLoja()}</div>`;
     ligarGrafico($("#ljGraf"));
   }
   /* Another market: only the chart, "Is it really scaling?" and the "See their ads" link change. */
