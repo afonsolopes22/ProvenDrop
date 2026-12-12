@@ -1,8 +1,8 @@
 {
- "_nota": "Invented example data for the demo recordings (scripts/demo/gravar-videos.js). No real collection, store or metric. Every date is relative to \"hoje\": the recorder shifts all dates so that \"hoje\" becomes the Lisbon date of the recording.",
+ "_nota": "Invented example data for the demo recordings and screenshots (scripts/demo/gravar-videos.js). No real collection, store, product, advertiser, keyword figure or metric: every store is a .example domain. Every date is relative to \"hoje\": the recorder shifts all dates so that \"hoje\" becomes the Lisbon date of the recording.",
  "hoje": "2026-12-01",
  "sub": {
-  "user_id": "11111111-1111-1111-1111-111111111111",
+  "user_id": "demo-user-0001",
   "email": "member@example.com",
   "estado": "ativo",
   "origem": "direto",
@@ -19,55 +19,3700 @@
   "periodo_fim": "2026-12-14"
  },
  "feed": [
-  { "dia": "2026-12-01", "ordem": 1, "nicho": "Roupa Masculina", "colecao": "Camel wool coats", "loja": "atelier-nord.example", "link_colecao": "https://atelier-nord.example/collections/camel-wool-coats", "score": 7.4, "veredito": "🟢 Approved (IT)", "mercado_destaque": "IT", "mercados_verdes": [ "IT", "DE" ], "paises_ads": [ "IT", "DE" ], "estado": "aprovada", "alcance_eu": 412000, "anuncios_ativos": 16, "anuncios_meta": 16, "anuncios_google": 0, "plataformas": [ "meta" ], "dias_ativo": 38, "data_inicio": "2026-10-24", "trends_validados": 5, "trends_total": 8, "zip_path": "demo/camel-wool-coats.zip", "kit_pronto": true, "retirada": false, "id_curto": "CAMEL2", "imagem_url": "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s1.webp", "porque_funciona": "Sixteen ads live for over five weeks, steady reach in Italy and Germany, and winter-coat searches still climbing.", "scores_mercado": { "GB": 5.2, "US": 4.6, "CA": 4.4, "DE": 7.1, "DK": 4.1, "FR": 6.4, "IT": 7.9, "ES": 5.8 }, "preco_min": 79, "preco_max": 129, "moeda": "EUR", "meta_page_id": null, "data_analise": "2026-11-12", "data_confirmacao": "2026-11-13" },
-  { "dia": "2026-12-01", "ordem": 2, "nicho": "Roupa Feminina", "colecao": "Chunky cable knits", "loja": "maison-brume.example", "link_colecao": "https://maison-brume.example/collections/chunky-cable-knits", "score": 7.1, "veredito": "🟢 Approved (GB)", "mercado_destaque": "GB", "mercados_verdes": [ "GB", "DE" ], "paises_ads": [ "GB", "DE" ], "estado": "aprovada", "alcance_eu": null, "anuncios_ativos": 15, "anuncios_meta": 11, "anuncios_google": 4, "plataformas": [ "meta", "google" ], "dias_ativo": 27, "data_inicio": "2026-11-04", "trends_validados": 4, "trends_total": 8, "zip_path": "demo/chunky-cable-knits.zip", "kit_pronto": true, "retirada": false, "id_curto": "CABLE2", "imagem_url": "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s0.webp", "porque_funciona": "New creatives every week for a month, on Meta and Google at once, and knitwear demand at its seasonal peak.", "scores_mercado": { "GB": 7.6, "US": 6.2, "CA": 5.9, "DE": 6.6, "DK": 5.1, "FR": 5.7, "IT": 4.8, "ES": 4.3 }, "preco_min": 49, "preco_max": 89, "moeda": "GBP", "meta_page_id": null, "data_analise": "2026-11-30", "data_confirmacao": "2026-12-01" },
-  { "dia": "2026-12-01", "ordem": 3, "nicho": "Roupa Masculina", "colecao": "Quilted puffer vests", "loja": "north-harbour.example", "link_colecao": "https://north-harbour.example/collections/quilted-puffer-vests", "score": 6.8, "veredito": "🟢 Approved (DE)", "mercado_destaque": "DE", "mercados_verdes": [ "DE", "DK" ], "paises_ads": [ "DE", "DK" ], "estado": "aprovada", "alcance_eu": 188000, "anuncios_ativos": 9, "anuncios_meta": 9, "anuncios_google": 0, "plataformas": [ "meta" ], "dias_ativo": 21, "data_inicio": "2026-11-10", "trends_validados": 4, "trends_total": 8, "zip_path": "demo/quilted-puffer-vests.zip", "kit_pronto": true, "retirada": false, "id_curto": "PUFFR2", "imagem_url": "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s7.webp", "porque_funciona": "Three weeks of ads without a pause and the same two creatives scaled into Germany and Denmark.", "scores_mercado": { "GB": 5.6, "US": 6.1, "CA": 5.8, "DE": 7.2, "DK": 6.3, "FR": 5.1, "IT": 4.9, "ES": 4.2 }, "preco_min": 59, "preco_max": 99, "moeda": "EUR", "meta_page_id": null, "data_analise": "2026-11-30", "data_confirmacao": "2026-12-01" },
-  { "dia": "2026-12-01", "ordem": 4, "nicho": "House Decor", "colecao": "Knitted floor poufs", "loja": "casa-lumen.example", "link_colecao": "https://casa-lumen.example/collections/knitted-floor-poufs", "score": 5.6, "veredito": "🟡 Under observation", "mercado_destaque": "FR", "mercados_verdes": [], "paises_ads": [ "FR" ], "estado": "a observar", "alcance_eu": 46000, "anuncios_ativos": 5, "anuncios_meta": 5, "anuncios_google": 0, "plataformas": [ "meta" ], "dias_ativo": 9, "data_inicio": "2026-11-22", "trends_validados": 2, "trends_total": 8, "zip_path": "demo/knitted-floor-poufs.zip", "kit_pronto": true, "retirada": false, "id_curto": "FLRPF2", "imagem_url": "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s6.webp", "porque_funciona": "A young campaign with rising reach in France; not enough days yet to call it proven.", "scores_mercado": { "GB": 4.9, "US": 4.4, "CA": 4.1, "DE": 5.3, "DK": 4.6, "FR": 5.9, "IT": 5, "ES": 4.7 }, "preco_min": 39, "preco_max": 69, "moeda": "EUR", "meta_page_id": null, "data_analise": "2026-11-30", "data_confirmacao": null },
-  { "dia": "2026-11-30", "ordem": 1, "nicho": "Roupa Feminina", "colecao": "Ribbed turtlenecks", "loja": "studio-alba.example", "link_colecao": "https://studio-alba.example/collections/ribbed-turtlenecks", "score": 7, "veredito": "🟢 Approved (FR)", "mercado_destaque": "FR", "mercados_verdes": [ "FR", "DE" ], "paises_ads": [ "FR", "DE" ], "estado": "aprovada", "alcance_eu": 301000, "anuncios_ativos": 12, "anuncios_meta": 12, "anuncios_google": 0, "plataformas": [ "meta" ], "dias_ativo": 33, "data_inicio": "2026-10-29", "trends_validados": 5, "trends_total": 8, "zip_path": "demo/ribbed-turtlenecks.zip", "kit_pronto": true, "retirada": false, "id_curto": "TURTL2", "imagem_url": "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s2.webp", "porque_funciona": "Twelve ads kept live for a month and strong reach in France, where turtleneck searches are at a yearly high.", "scores_mercado": { "GB": 5.9, "US": 5, "CA": 4.8, "DE": 6.5, "DK": 5.2, "FR": 7.4, "IT": 6.1, "ES": 5.5 }, "preco_min": 35, "preco_max": 59, "moeda": "EUR", "meta_page_id": null, "data_analise": "2026-11-29", "data_confirmacao": "2026-11-30" },
-  { "dia": "2026-11-29", "ordem": 1, "nicho": "Roupa Masculina", "colecao": "Suede chelsea boots", "loja": "holm-and-vale.example", "link_colecao": "https://holm-and-vale.example/collections/suede-chelsea-boots", "score": 6.9, "veredito": "🟢 Approved (GB)", "mercado_destaque": "GB", "mercados_verdes": [ "GB" ], "paises_ads": [ "GB" ], "estado": "aprovada", "alcance_eu": null, "anuncios_ativos": 14, "anuncios_meta": 8, "anuncios_google": 6, "plataformas": [ "meta", "google" ], "dias_ativo": 44, "data_inicio": "2026-10-18", "trends_validados": 4, "trends_total": 8, "zip_path": "demo/suede-chelsea-boots.zip", "kit_pronto": true, "retirada": false, "id_curto": "CHELS2", "imagem_url": "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s5.webp", "porque_funciona": "Over six weeks of ads on Meta and Google, with the store adding new colours instead of cutting spend.", "scores_mercado": { "GB": 7.3, "US": 6, "CA": 5.5, "DE": 6.2, "DK": 5, "FR": 5.4, "IT": 5.8, "ES": 4.6 }, "preco_min": 95, "preco_max": 149, "moeda": "GBP", "meta_page_id": null, "data_analise": "2026-11-28", "data_confirmacao": "2026-11-29" },
-  { "dia": "2026-11-28", "ordem": 1, "nicho": "Roupa Feminina", "colecao": "Wool cardigans", "loja": "lune-atelier.example", "link_colecao": "https://lune-atelier.example/collections/wool-cardigans", "score": 6.7, "veredito": "🟢 Approved (DE)", "mercado_destaque": "DE", "mercados_verdes": [ "DE", "DK" ], "paises_ads": [ "DE", "DK" ], "estado": "aprovada", "alcance_eu": 233000, "anuncios_ativos": 10, "anuncios_meta": 10, "anuncios_google": 0, "plataformas": [ "meta" ], "dias_ativo": 29, "data_inicio": "2026-11-02", "trends_validados": 4, "trends_total": 8, "zip_path": "demo/wool-cardigans.zip", "kit_pronto": true, "retirada": false, "id_curto": "CARDG2", "imagem_url": "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s4.webp", "porque_funciona": "Ten ads running for four weeks and a second wave of creatives launched in Germany last week.", "scores_mercado": { "GB": 5.8, "US": 4.9, "CA": 4.7, "DE": 7, "DK": 6.1, "FR": 5.6, "IT": 5.2, "ES": 4.4 }, "preco_min": 55, "preco_max": 85, "moeda": "EUR", "meta_page_id": null, "data_analise": "2026-11-27", "data_confirmacao": "2026-11-28" },
-  { "dia": "2026-11-27", "ordem": 1, "nicho": "Roupa Masculina", "colecao": "Merino crew sweaters", "loja": "fjord-supply.example", "link_colecao": "https://fjord-supply.example/collections/merino-crew-sweaters", "score": 6.6, "veredito": "🟢 Approved (DE)", "mercado_destaque": "DE", "mercados_verdes": [ "DE", "DK" ], "paises_ads": [ "DE", "DK" ], "estado": "aprovada", "alcance_eu": 154000, "anuncios_ativos": 7, "anuncios_meta": 7, "anuncios_google": 0, "plataformas": [ "meta" ], "dias_ativo": 24, "data_inicio": "2026-11-07", "trends_validados": 3, "trends_total": 8, "zip_path": "demo/merino-crew-sweaters.zip", "kit_pronto": true, "retirada": false, "id_curto": "MERNS2", "imagem_url": "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s0.webp", "porque_funciona": "A small set of ads kept live for more than three weeks, with reach growing every week in Germany.", "scores_mercado": { "GB": 5.5, "US": 5.2, "CA": 5, "DE": 6.9, "DK": 6.4, "FR": 5, "IT": 4.7, "ES": 4.1 }, "preco_min": 65, "preco_max": 110, "moeda": "EUR", "meta_page_id": null, "data_analise": "2026-11-26", "data_confirmacao": "2026-11-27" },
-  { "dia": "2026-11-27", "ordem": 2, "nicho": "Roupa Masculina", "colecao": "Camel wool coats", "loja": "atelier-nord.example", "link_colecao": "https://atelier-nord.example/collections/camel-wool-coats", "score": 7.4, "veredito": "🟢 Approved (IT)", "mercado_destaque": "IT", "mercados_verdes": [ "IT", "DE" ], "paises_ads": [ "IT", "DE" ], "estado": "aprovada", "alcance_eu": 361000, "anuncios_ativos": 14, "anuncios_meta": 14, "anuncios_google": 0, "plataformas": [ "meta" ], "dias_ativo": 34, "data_inicio": "2026-10-24", "trends_validados": 5, "trends_total": 8, "zip_path": "demo/camel-wool-coats.zip", "kit_pronto": true, "retirada": false, "id_curto": "CAMEL2", "imagem_url": "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s1.webp", "porque_funciona": "Sixteen ads live for over five weeks, steady reach in Italy and Germany, and winter-coat searches still climbing.", "scores_mercado": { "GB": 5.2, "US": 4.6, "CA": 4.4, "DE": 7.1, "DK": 4.1, "FR": 6.4, "IT": 7.9, "ES": 5.8 }, "preco_min": 79, "preco_max": 129, "moeda": "EUR", "meta_page_id": null, "data_analise": "2026-11-12", "data_confirmacao": "2026-11-13" },
-  { "dia": "2026-11-27", "ordem": 3, "nicho": "Roupa Feminina", "colecao": "Chunky cable knits", "loja": "maison-brume.example", "link_colecao": "https://maison-brume.example/collections/chunky-cable-knits", "score": 7.1, "veredito": "🟢 Approved (GB)", "mercado_destaque": "GB", "mercados_verdes": [ "GB", "DE" ], "paises_ads": [ "GB", "DE" ], "estado": "aprovada", "alcance_eu": null, "anuncios_ativos": 13, "anuncios_meta": 9, "anuncios_google": 4, "plataformas": [ "meta", "google" ], "dias_ativo": 23, "data_inicio": "2026-11-04", "trends_validados": 4, "trends_total": 8, "zip_path": "demo/chunky-cable-knits.zip", "kit_pronto": true, "retirada": false, "id_curto": "CABLE2", "imagem_url": "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s0.webp", "porque_funciona": "New creatives every week for a month, on Meta and Google at once, and knitwear demand at its seasonal peak.", "scores_mercado": { "GB": 7.6, "US": 6.2, "CA": 5.9, "DE": 6.6, "DK": 5.1, "FR": 5.7, "IT": 4.8, "ES": 4.3 }, "preco_min": 49, "preco_max": 89, "moeda": "GBP", "meta_page_id": null, "data_analise": "2026-11-30", "data_confirmacao": "2026-12-01" },
-  { "dia": "2026-11-26", "ordem": 1, "nicho": "Roupa Feminina", "colecao": "Belted wrap coats", "loja": "via-serena.example", "link_colecao": "https://via-serena.example/collections/belted-wrap-coats", "score": 7.2, "veredito": "🟢 Approved (IT)", "mercado_destaque": "IT", "mercados_verdes": [ "IT", "FR" ], "paises_ads": [ "IT", "FR" ], "estado": "aprovada", "alcance_eu": 386000, "anuncios_ativos": 14, "anuncios_meta": 14, "anuncios_google": 0, "plataformas": [ "meta" ], "dias_ativo": 41, "data_inicio": "2026-10-21", "trends_validados": 5, "trends_total": 8, "zip_path": "demo/belted-wrap-coats.zip", "kit_pronto": true, "retirada": false, "id_curto": "WRAPC2", "imagem_url": "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s1.webp", "porque_funciona": "Fourteen ads live for six weeks across Italy and France, and coat demand rising with the cold.", "scores_mercado": { "GB": 5.4, "US": 4.8, "CA": 4.5, "DE": 6.3, "DK": 4.6, "FR": 6.6, "IT": 7.7, "ES": 6 }, "preco_min": 89, "preco_max": 139, "moeda": "EUR", "meta_page_id": null, "data_analise": "2026-11-25", "data_confirmacao": "2026-11-26" },
-  { "dia": "2026-11-26", "ordem": 2, "nicho": "Roupa Feminina", "colecao": "Ribbed turtlenecks", "loja": "studio-alba.example", "link_colecao": "https://studio-alba.example/collections/ribbed-turtlenecks", "score": 7, "veredito": "🟢 Approved (FR)", "mercado_destaque": "FR", "mercados_verdes": [ "FR", "DE" ], "paises_ads": [ "FR", "DE" ], "estado": "aprovada", "alcance_eu": 276000, "anuncios_ativos": 11, "anuncios_meta": 11, "anuncios_google": 0, "plataformas": [ "meta" ], "dias_ativo": 28, "data_inicio": "2026-10-29", "trends_validados": 5, "trends_total": 8, "zip_path": "demo/ribbed-turtlenecks.zip", "kit_pronto": true, "retirada": false, "id_curto": "TURTL2", "imagem_url": "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s2.webp", "porque_funciona": "Twelve ads kept live for a month and strong reach in France, where turtleneck searches are at a yearly high.", "scores_mercado": { "GB": 5.9, "US": 5, "CA": 4.8, "DE": 6.5, "DK": 5.2, "FR": 7.4, "IT": 6.1, "ES": 5.5 }, "preco_min": 35, "preco_max": 59, "moeda": "EUR", "meta_page_id": null, "data_analise": "2026-11-29", "data_confirmacao": "2026-11-30" },
-  { "dia": "2026-11-24", "ordem": 1, "nicho": "Roupa Masculina", "colecao": "Corduroy overshirts", "loja": "bottega-ardesia.example", "link_colecao": "https://bottega-ardesia.example/collections/corduroy-overshirts", "score": 6.5, "veredito": "🟢 Approved (IT)", "mercado_destaque": "IT", "mercados_verdes": [ "IT" ], "paises_ads": [ "IT" ], "estado": "aprovada", "alcance_eu": 97000, "anuncios_ativos": 6, "anuncios_meta": 6, "anuncios_google": 0, "plataformas": [ "meta" ], "dias_ativo": 19, "data_inicio": "2026-11-12", "trends_validados": 3, "trends_total": 8, "zip_path": "demo/corduroy-overshirts.zip", "kit_pronto": true, "retirada": false, "id_curto": "CVSHT2", "imagem_url": "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s7.webp", "porque_funciona": "Nineteen days of ads without a break and a steady reach in Italy for a simple layering piece.", "scores_mercado": { "GB": 5.1, "US": 5.3, "CA": 4.9, "DE": 5.9, "DK": 4.5, "FR": 5.7, "IT": 6.8, "ES": 5.6 }, "preco_min": 45, "preco_max": 75, "moeda": "EUR", "meta_page_id": null, "data_analise": "2026-11-23", "data_confirmacao": "2026-11-24" },
-  { "dia": "2026-11-23", "ordem": 1, "nicho": "Roupa Feminina", "colecao": "Chunky cable knits", "loja": "maison-brume.example", "link_colecao": "https://maison-brume.example/collections/chunky-cable-knits", "score": 7.1, "veredito": "🟢 Approved (GB)", "mercado_destaque": "GB", "mercados_verdes": [ "GB", "DE" ], "paises_ads": [ "GB", "DE" ], "estado": "aprovada", "alcance_eu": null, "anuncios_ativos": 11, "anuncios_meta": 7, "anuncios_google": 4, "plataformas": [ "meta", "google" ], "dias_ativo": 19, "data_inicio": "2026-11-04", "trends_validados": 4, "trends_total": 8, "zip_path": "demo/chunky-cable-knits.zip", "kit_pronto": true, "retirada": false, "id_curto": "CABLE2", "imagem_url": "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s0.webp", "porque_funciona": "New creatives every week for a month, on Meta and Google at once, and knitwear demand at its seasonal peak.", "scores_mercado": { "GB": 7.6, "US": 6.2, "CA": 5.9, "DE": 6.6, "DK": 5.1, "FR": 5.7, "IT": 4.8, "ES": 4.3 }, "preco_min": 49, "preco_max": 89, "moeda": "GBP", "meta_page_id": null, "data_analise": "2026-11-30", "data_confirmacao": "2026-12-01" },
-  { "dia": "2026-11-22", "ordem": 1, "nicho": "Roupa Masculina", "colecao": "Camel wool coats", "loja": "atelier-nord.example", "link_colecao": "https://atelier-nord.example/collections/camel-wool-coats", "score": 7.4, "veredito": "🟢 Approved (IT)", "mercado_destaque": "IT", "mercados_verdes": [ "IT", "DE" ], "paises_ads": [ "IT", "DE" ], "estado": "aprovada", "alcance_eu": 309000, "anuncios_ativos": 12, "anuncios_meta": 12, "anuncios_google": 0, "plataformas": [ "meta" ], "dias_ativo": 29, "data_inicio": "2026-10-24", "trends_validados": 5, "trends_total": 8, "zip_path": "demo/camel-wool-coats.zip", "kit_pronto": true, "retirada": false, "id_curto": "CAMEL2", "imagem_url": "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s1.webp", "porque_funciona": "Sixteen ads live for over five weeks, steady reach in Italy and Germany, and winter-coat searches still climbing.", "scores_mercado": { "GB": 5.2, "US": 4.6, "CA": 4.4, "DE": 7.1, "DK": 4.1, "FR": 6.4, "IT": 7.9, "ES": 5.8 }, "preco_min": 79, "preco_max": 129, "moeda": "EUR", "meta_page_id": null, "data_analise": "2026-11-12", "data_confirmacao": "2026-11-13" },
-  { "dia": "2026-11-21", "ordem": 1, "nicho": "House Decor", "colecao": "Bouclé accent cushions", "loja": "maison-clair.example", "link_colecao": "https://maison-clair.example/collections/boucl-accent-cushions", "score": 6.4, "veredito": "🟢 Approved (FR)", "mercado_destaque": "FR", "mercados_verdes": [ "FR" ], "paises_ads": [ "FR" ], "estado": "aprovada", "alcance_eu": 121000, "anuncios_ativos": 10, "anuncios_meta": 7, "anuncios_google": 3, "plataformas": [ "meta", "google" ], "dias_ativo": 26, "data_inicio": "2026-11-05", "trends_validados": 3, "trends_total": 8, "zip_path": "demo/boucl-accent-cushions.zip", "kit_pronto": true, "retirada": false, "id_curto": "BCLCS2", "imagem_url": "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s6.webp", "porque_funciona": "Low price, ads on two platforms for almost a month and bouclé searches still growing in France.", "scores_mercado": { "GB": 5.3, "US": 4.7, "CA": 4.6, "DE": 5.8, "DK": 5.4, "FR": 6.7, "IT": 5.5, "ES": 5 }, "preco_min": 25, "preco_max": 45, "moeda": "EUR", "meta_page_id": null, "data_analise": "2026-11-20", "data_confirmacao": "2026-11-21" },
-  { "dia": "2026-11-21", "ordem": 2, "nicho": "Roupa Feminina", "colecao": "Ribbed turtlenecks", "loja": "studio-alba.example", "link_colecao": "https://studio-alba.example/collections/ribbed-turtlenecks", "score": 7, "veredito": "🟢 Approved (FR)", "mercado_destaque": "FR", "mercados_verdes": [ "FR", "DE" ], "paises_ads": [ "FR", "DE" ], "estado": "aprovada", "alcance_eu": 226000, "anuncios_ativos": 9, "anuncios_meta": 9, "anuncios_google": 0, "plataformas": [ "meta" ], "dias_ativo": 23, "data_inicio": "2026-10-29", "trends_validados": 5, "trends_total": 8, "zip_path": "demo/ribbed-turtlenecks.zip", "kit_pronto": true, "retirada": false, "id_curto": "TURTL2", "imagem_url": "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s2.webp", "porque_funciona": "Twelve ads kept live for a month and strong reach in France, where turtleneck searches are at a yearly high.", "scores_mercado": { "GB": 5.9, "US": 5, "CA": 4.8, "DE": 6.5, "DK": 5.2, "FR": 7.4, "IT": 6.1, "ES": 5.5 }, "preco_min": 35, "preco_max": 59, "moeda": "EUR", "meta_page_id": null, "data_analise": "2026-11-29", "data_confirmacao": "2026-11-30" },
-  { "dia": "2026-11-19", "ordem": 1, "nicho": "Roupa Feminina", "colecao": "Chunky cable knits", "loja": "maison-brume.example", "link_colecao": "https://maison-brume.example/collections/chunky-cable-knits", "score": 7.1, "veredito": "🟢 Approved (GB)", "mercado_destaque": "GB", "mercados_verdes": [ "GB", "DE" ], "paises_ads": [ "GB", "DE" ], "estado": "aprovada", "alcance_eu": null, "anuncios_ativos": 8, "anuncios_meta": 4, "anuncios_google": 4, "plataformas": [ "meta", "google" ], "dias_ativo": 15, "data_inicio": "2026-11-04", "trends_validados": 4, "trends_total": 8, "zip_path": "demo/chunky-cable-knits.zip", "kit_pronto": true, "retirada": false, "id_curto": "CABLE2", "imagem_url": "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s0.webp", "porque_funciona": "New creatives every week for a month, on Meta and Google at once, and knitwear demand at its seasonal peak.", "scores_mercado": { "GB": 7.6, "US": 6.2, "CA": 5.9, "DE": 6.6, "DK": 5.1, "FR": 5.7, "IT": 4.8, "ES": 4.3 }, "preco_min": 49, "preco_max": 89, "moeda": "GBP", "meta_page_id": null, "data_analise": "2026-11-30", "data_confirmacao": "2026-12-01" },
-  { "dia": "2026-11-18", "ordem": 1, "nicho": "House Decor", "colecao": "Linen table runners", "loja": "hearth-and-loom.example", "link_colecao": "https://hearth-and-loom.example/collections/linen-table-runners", "score": 5.4, "veredito": "🟡 Under observation", "mercado_destaque": "US", "mercados_verdes": [], "paises_ads": [ "US" ], "estado": "a observar", "alcance_eu": null, "anuncios_ativos": 6, "anuncios_meta": 4, "anuncios_google": 2, "plataformas": [ "meta", "google" ], "dias_ativo": 12, "data_inicio": "2026-11-19", "trends_validados": 2, "trends_total": 8, "zip_path": "demo/linen-table-runners.zip", "kit_pronto": true, "retirada": false, "id_curto": "LNTHR2", "imagem_url": "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s4.webp", "porque_funciona": "Ads on Meta and Google for under two weeks; the holiday season could lift it, but it is early.", "scores_mercado": { "GB": 5, "US": 5.7, "CA": 5.2, "DE": 4.8, "DK": 4.3, "FR": 4.6, "IT": 4.4, "ES": 4.2 }, "preco_min": 22, "preco_max": 38, "moeda": "USD", "meta_page_id": null, "data_analise": "2026-11-17", "data_confirmacao": null },
-  { "dia": "2026-11-18", "ordem": 2, "nicho": "Roupa Feminina", "colecao": "Belted wrap coats", "loja": "via-serena.example", "link_colecao": "https://via-serena.example/collections/belted-wrap-coats", "score": 7.2, "veredito": "🟢 Approved (IT)", "mercado_destaque": "IT", "mercados_verdes": [ "IT", "FR" ], "paises_ads": [ "IT", "FR" ], "estado": "aprovada", "alcance_eu": 303000, "anuncios_ativos": 11, "anuncios_meta": 11, "anuncios_google": 0, "plataformas": [ "meta" ], "dias_ativo": 28, "data_inicio": "2026-10-21", "trends_validados": 5, "trends_total": 8, "zip_path": "demo/belted-wrap-coats.zip", "kit_pronto": true, "retirada": false, "id_curto": "WRAPC2", "imagem_url": "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s1.webp", "porque_funciona": "Fourteen ads live for six weeks across Italy and France, and coat demand rising with the cold.", "scores_mercado": { "GB": 5.4, "US": 4.8, "CA": 4.5, "DE": 6.3, "DK": 4.6, "FR": 6.6, "IT": 7.7, "ES": 6 }, "preco_min": 89, "preco_max": 139, "moeda": "EUR", "meta_page_id": null, "data_analise": "2026-11-25", "data_confirmacao": "2026-11-26" },
-  { "dia": "2026-11-17", "ordem": 1, "nicho": "Roupa Masculina", "colecao": "Camel wool coats", "loja": "atelier-nord.example", "link_colecao": "https://atelier-nord.example/collections/camel-wool-coats", "score": 7.4, "veredito": "🟢 Approved (IT)", "mercado_destaque": "IT", "mercados_verdes": [ "IT", "DE" ], "paises_ads": [ "IT", "DE" ], "estado": "aprovada", "alcance_eu": 283000, "anuncios_ativos": 11, "anuncios_meta": 11, "anuncios_google": 0, "plataformas": [ "meta" ], "dias_ativo": 24, "data_inicio": "2026-10-24", "trends_validados": 5, "trends_total": 8, "zip_path": "demo/camel-wool-coats.zip", "kit_pronto": true, "retirada": false, "id_curto": "CAMEL2", "imagem_url": "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s1.webp", "porque_funciona": "Sixteen ads live for over five weeks, steady reach in Italy and Germany, and winter-coat searches still climbing.", "scores_mercado": { "GB": 5.2, "US": 4.6, "CA": 4.4, "DE": 7.1, "DK": 4.1, "FR": 6.4, "IT": 7.9, "ES": 5.8 }, "preco_min": 79, "preco_max": 129, "moeda": "EUR", "meta_page_id": null, "data_analise": "2026-11-12", "data_confirmacao": "2026-11-13" },
-  { "dia": "2026-11-16", "ordem": 1, "nicho": "Roupa Feminina", "colecao": "Ribbed turtlenecks", "loja": "studio-alba.example", "link_colecao": "https://studio-alba.example/collections/ribbed-turtlenecks", "score": 7, "veredito": "🟢 Approved (FR)", "mercado_destaque": "FR", "mercados_verdes": [ "FR", "DE" ], "paises_ads": [ "FR", "DE" ], "estado": "aprovada", "alcance_eu": 176000, "anuncios_ativos": 7, "anuncios_meta": 7, "anuncios_google": 0, "plataformas": [ "meta" ], "dias_ativo": 18, "data_inicio": "2026-10-29", "trends_validados": 5, "trends_total": 8, "zip_path": "demo/ribbed-turtlenecks.zip", "kit_pronto": true, "retirada": false, "id_curto": "TURTL2", "imagem_url": "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s2.webp", "porque_funciona": "Twelve ads kept live for a month and strong reach in France, where turtleneck searches are at a yearly high.", "scores_mercado": { "GB": 5.9, "US": 5, "CA": 4.8, "DE": 6.5, "DK": 5.2, "FR": 7.4, "IT": 6.1, "ES": 5.5 }, "preco_min": 35, "preco_max": 59, "moeda": "EUR", "meta_page_id": null, "data_analise": "2026-11-29", "data_confirmacao": "2026-11-30" },
-  { "dia": "2026-11-12", "ordem": 1, "nicho": "Roupa Masculina", "colecao": "Camel wool coats", "loja": "atelier-nord.example", "link_colecao": "https://atelier-nord.example/collections/camel-wool-coats", "score": 7.4, "veredito": "🟢 Approved (IT)", "mercado_destaque": "IT", "mercados_verdes": [ "IT", "DE" ], "paises_ads": [ "IT", "DE" ], "estado": "aprovada", "alcance_eu": 232000, "anuncios_ativos": 9, "anuncios_meta": 9, "anuncios_google": 0, "plataformas": [ "meta" ], "dias_ativo": 19, "data_inicio": "2026-10-24", "trends_validados": 5, "trends_total": 8, "zip_path": "demo/camel-wool-coats.zip", "kit_pronto": true, "retirada": false, "id_curto": "CAMEL2", "imagem_url": "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s1.webp", "porque_funciona": "Sixteen ads live for over five weeks, steady reach in Italy and Germany, and winter-coat searches still climbing.", "scores_mercado": { "GB": 5.2, "US": 4.6, "CA": 4.4, "DE": 7.1, "DK": 4.1, "FR": 6.4, "IT": 7.9, "ES": 5.8 }, "preco_min": 79, "preco_max": 129, "moeda": "EUR", "meta_page_id": null, "data_analise": "2026-11-12", "data_confirmacao": "2026-11-13" },
-  { "dia": "2026-11-11", "ordem": 1, "nicho": "Roupa Feminina", "colecao": "Belted wrap coats", "loja": "via-serena.example", "link_colecao": "https://via-serena.example/collections/belted-wrap-coats", "score": 7.2, "veredito": "🟢 Approved (IT)", "mercado_destaque": "IT", "mercados_verdes": [ "IT", "FR" ], "paises_ads": [ "IT", "FR" ], "estado": "aprovada", "alcance_eu": 221000, "anuncios_ativos": 8, "anuncios_meta": 8, "anuncios_google": 0, "plataformas": [ "meta" ], "dias_ativo": 21, "data_inicio": "2026-10-21", "trends_validados": 5, "trends_total": 8, "zip_path": "demo/belted-wrap-coats.zip", "kit_pronto": true, "retirada": false, "id_curto": "WRAPC2", "imagem_url": "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s1.webp", "porque_funciona": "Fourteen ads live for six weeks across Italy and France, and coat demand rising with the cold.", "scores_mercado": { "GB": 5.4, "US": 4.8, "CA": 4.5, "DE": 6.3, "DK": 4.6, "FR": 6.6, "IT": 7.7, "ES": 6 }, "preco_min": 89, "preco_max": 139, "moeda": "EUR", "meta_page_id": null, "data_analise": "2026-11-25", "data_confirmacao": "2026-11-26" }
+  {
+   "dia": "2026-12-01",
+   "ordem": 1,
+   "nicho": "Roupa Masculina",
+   "colecao": "Camel wool coats",
+   "loja": "atelier-nord.example",
+   "link_colecao": "https://atelier-nord.example/collections/camel-wool-coats",
+   "score": 7.4,
+   "veredito": "🟢 Approved (IT)",
+   "mercado_destaque": "IT",
+   "mercados_verdes": [
+    "IT",
+    "DE"
+   ],
+   "paises_ads": [
+    "IT",
+    "DE"
+   ],
+   "estado": "aprovada",
+   "alcance_eu": 412000,
+   "anuncios_ativos": 16,
+   "anuncios_meta": 16,
+   "anuncios_google": 0,
+   "plataformas": [
+    "meta"
+   ],
+   "dias_ativo": 38,
+   "data_inicio": "2026-10-24",
+   "trends_validados": 5,
+   "trends_total": 8,
+   "zip_path": "demo/camel-wool-coats.zip",
+   "kit_pronto": true,
+   "retirada": false,
+   "id_curto": "CAMEL2",
+   "imagem_url": "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s1.webp",
+   "porque_funciona": "Sixteen ads live for over five weeks, steady reach in Italy and Germany, and winter-coat searches still climbing.",
+   "scores_mercado": {
+    "GB": 5.2,
+    "US": 4.6,
+    "CA": 4.4,
+    "DE": 7.1,
+    "DK": 4.1,
+    "FR": 6.4,
+    "IT": 7.9,
+    "ES": 5.8
+   },
+   "preco_min": 79,
+   "preco_max": 129,
+   "moeda": "EUR",
+   "meta_page_id": null,
+   "data_analise": "2026-11-12",
+   "data_confirmacao": "2026-11-13",
+   "orcamento": "mid"
+  },
+  {
+   "dia": "2026-12-01",
+   "ordem": 2,
+   "nicho": "Roupa Feminina",
+   "colecao": "Chunky cable knits",
+   "loja": "maison-brume.example",
+   "link_colecao": "https://maison-brume.example/collections/chunky-cable-knits",
+   "score": 7.1,
+   "veredito": "🟢 Approved (GB)",
+   "mercado_destaque": "GB",
+   "mercados_verdes": [
+    "GB",
+    "DE"
+   ],
+   "paises_ads": [
+    "GB",
+    "DE"
+   ],
+   "estado": "aprovada",
+   "alcance_eu": null,
+   "anuncios_ativos": 15,
+   "anuncios_meta": 11,
+   "anuncios_google": 4,
+   "plataformas": [
+    "meta",
+    "google"
+   ],
+   "dias_ativo": 27,
+   "data_inicio": "2026-11-04",
+   "trends_validados": 4,
+   "trends_total": 8,
+   "zip_path": "demo/chunky-cable-knits.zip",
+   "kit_pronto": true,
+   "retirada": false,
+   "id_curto": "CABLE2",
+   "imagem_url": "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s0.webp",
+   "porque_funciona": "New creatives every week for a month, on Meta and Google at once, and knitwear demand at its seasonal peak.",
+   "scores_mercado": {
+    "GB": 7.6,
+    "US": 6.2,
+    "CA": 5.9,
+    "DE": 6.6,
+    "DK": 5.1,
+    "FR": 5.7,
+    "IT": 4.8,
+    "ES": 4.3
+   },
+   "preco_min": 49,
+   "preco_max": 89,
+   "moeda": "GBP",
+   "meta_page_id": null,
+   "data_analise": "2026-11-30",
+   "data_confirmacao": "2026-12-01",
+   "orcamento": "low"
+  },
+  {
+   "dia": "2026-12-01",
+   "ordem": 3,
+   "nicho": "Roupa Masculina",
+   "colecao": "Quilted puffer vests",
+   "loja": "north-harbour.example",
+   "link_colecao": "https://north-harbour.example/collections/quilted-puffer-vests",
+   "score": 6.8,
+   "veredito": "🟢 Approved (DE)",
+   "mercado_destaque": "DE",
+   "mercados_verdes": [
+    "DE",
+    "DK"
+   ],
+   "paises_ads": [
+    "DE",
+    "DK"
+   ],
+   "estado": "aprovada",
+   "alcance_eu": 188000,
+   "anuncios_ativos": 9,
+   "anuncios_meta": 9,
+   "anuncios_google": 0,
+   "plataformas": [
+    "meta"
+   ],
+   "dias_ativo": 21,
+   "data_inicio": "2026-11-10",
+   "trends_validados": 4,
+   "trends_total": 8,
+   "zip_path": "demo/quilted-puffer-vests.zip",
+   "kit_pronto": true,
+   "retirada": false,
+   "id_curto": "PUFFR2",
+   "imagem_url": "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s7.webp",
+   "porque_funciona": "Three weeks of ads without a pause and the same two creatives scaled into Germany and Denmark.",
+   "scores_mercado": {
+    "GB": 5.6,
+    "US": 6.1,
+    "CA": 5.8,
+    "DE": 7.2,
+    "DK": 6.3,
+    "FR": 5.1,
+    "IT": 4.9,
+    "ES": 4.2
+   },
+   "preco_min": 59,
+   "preco_max": 99,
+   "moeda": "EUR",
+   "meta_page_id": null,
+   "data_analise": "2026-11-30",
+   "data_confirmacao": "2026-12-01",
+   "orcamento": "high"
+  },
+  {
+   "dia": "2026-12-01",
+   "ordem": 4,
+   "nicho": "House Decor",
+   "colecao": "Knitted floor poufs",
+   "loja": "casa-lumen.example",
+   "link_colecao": "https://casa-lumen.example/collections/knitted-floor-poufs",
+   "score": 5.6,
+   "veredito": "🟡 Under observation",
+   "mercado_destaque": "FR",
+   "mercados_verdes": [],
+   "paises_ads": [
+    "FR"
+   ],
+   "estado": "a observar",
+   "alcance_eu": 46000,
+   "anuncios_ativos": 5,
+   "anuncios_meta": 5,
+   "anuncios_google": 0,
+   "plataformas": [
+    "meta"
+   ],
+   "dias_ativo": 9,
+   "data_inicio": "2026-11-22",
+   "trends_validados": 2,
+   "trends_total": 8,
+   "zip_path": "demo/knitted-floor-poufs.zip",
+   "kit_pronto": true,
+   "retirada": false,
+   "id_curto": "FLRPF2",
+   "imagem_url": "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s6.webp",
+   "porque_funciona": "A young campaign with rising reach in France; not enough days yet to call it proven.",
+   "scores_mercado": {
+    "GB": 4.9,
+    "US": 4.4,
+    "CA": 4.1,
+    "DE": 5.3,
+    "DK": 4.6,
+    "FR": 5.9,
+    "IT": 5,
+    "ES": 4.7
+   },
+   "preco_min": 39,
+   "preco_max": 69,
+   "moeda": "EUR",
+   "meta_page_id": null,
+   "data_analise": "2026-11-30",
+   "data_confirmacao": null,
+   "orcamento": "low"
+  },
+  {
+   "dia": "2026-11-30",
+   "ordem": 1,
+   "nicho": "Roupa Feminina",
+   "colecao": "Ribbed turtlenecks",
+   "loja": "studio-alba.example",
+   "link_colecao": "https://studio-alba.example/collections/ribbed-turtlenecks",
+   "score": 7,
+   "veredito": "🟢 Approved (FR)",
+   "mercado_destaque": "FR",
+   "mercados_verdes": [
+    "FR",
+    "DE"
+   ],
+   "paises_ads": [
+    "FR",
+    "DE"
+   ],
+   "estado": "aprovada",
+   "alcance_eu": 301000,
+   "anuncios_ativos": 12,
+   "anuncios_meta": 12,
+   "anuncios_google": 0,
+   "plataformas": [
+    "meta"
+   ],
+   "dias_ativo": 33,
+   "data_inicio": "2026-10-29",
+   "trends_validados": 5,
+   "trends_total": 8,
+   "zip_path": "demo/ribbed-turtlenecks.zip",
+   "kit_pronto": true,
+   "retirada": false,
+   "id_curto": "TURTL2",
+   "imagem_url": "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s2.webp",
+   "porque_funciona": "Twelve ads kept live for a month and strong reach in France, where turtleneck searches are at a yearly high.",
+   "scores_mercado": {
+    "GB": 5.9,
+    "US": 5,
+    "CA": 4.8,
+    "DE": 6.5,
+    "DK": 5.2,
+    "FR": 7.4,
+    "IT": 6.1,
+    "ES": 5.5
+   },
+   "preco_min": 35,
+   "preco_max": 59,
+   "moeda": "EUR",
+   "meta_page_id": null,
+   "data_analise": "2026-11-29",
+   "data_confirmacao": "2026-11-30",
+   "orcamento": "mid"
+  },
+  {
+   "dia": "2026-11-29",
+   "ordem": 1,
+   "nicho": "Roupa Masculina",
+   "colecao": "Suede chelsea boots",
+   "loja": "holm-and-vale.example",
+   "link_colecao": "https://holm-and-vale.example/collections/suede-chelsea-boots",
+   "score": 6.9,
+   "veredito": "🟢 Approved (GB)",
+   "mercado_destaque": "GB",
+   "mercados_verdes": [
+    "GB"
+   ],
+   "paises_ads": [
+    "GB"
+   ],
+   "estado": "aprovada",
+   "alcance_eu": null,
+   "anuncios_ativos": 14,
+   "anuncios_meta": 8,
+   "anuncios_google": 6,
+   "plataformas": [
+    "meta",
+    "google"
+   ],
+   "dias_ativo": 44,
+   "data_inicio": "2026-10-18",
+   "trends_validados": 4,
+   "trends_total": 8,
+   "zip_path": "demo/suede-chelsea-boots.zip",
+   "kit_pronto": true,
+   "retirada": false,
+   "id_curto": "CHELS2",
+   "imagem_url": "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s5.webp",
+   "porque_funciona": "Over six weeks of ads on Meta and Google, with the store adding new colours instead of cutting spend.",
+   "scores_mercado": {
+    "GB": 7.3,
+    "US": 6,
+    "CA": 5.5,
+    "DE": 6.2,
+    "DK": 5,
+    "FR": 5.4,
+    "IT": 5.8,
+    "ES": 4.6
+   },
+   "preco_min": 95,
+   "preco_max": 149,
+   "moeda": "GBP",
+   "meta_page_id": null,
+   "data_analise": "2026-11-28",
+   "data_confirmacao": "2026-11-29",
+   "orcamento": "high"
+  },
+  {
+   "dia": "2026-11-28",
+   "ordem": 1,
+   "nicho": "Roupa Feminina",
+   "colecao": "Wool cardigans",
+   "loja": "lune-atelier.example",
+   "link_colecao": "https://lune-atelier.example/collections/wool-cardigans",
+   "score": 6.7,
+   "veredito": "🟢 Approved (DE)",
+   "mercado_destaque": "DE",
+   "mercados_verdes": [
+    "DE",
+    "DK"
+   ],
+   "paises_ads": [
+    "DE",
+    "DK"
+   ],
+   "estado": "aprovada",
+   "alcance_eu": 233000,
+   "anuncios_ativos": 10,
+   "anuncios_meta": 10,
+   "anuncios_google": 0,
+   "plataformas": [
+    "meta"
+   ],
+   "dias_ativo": 29,
+   "data_inicio": "2026-11-02",
+   "trends_validados": 4,
+   "trends_total": 8,
+   "zip_path": "demo/wool-cardigans.zip",
+   "kit_pronto": true,
+   "retirada": false,
+   "id_curto": "CARDG2",
+   "imagem_url": "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s4.webp",
+   "porque_funciona": "Ten ads running for four weeks and a second wave of creatives launched in Germany last week.",
+   "scores_mercado": {
+    "GB": 5.8,
+    "US": 4.9,
+    "CA": 4.7,
+    "DE": 7,
+    "DK": 6.1,
+    "FR": 5.6,
+    "IT": 5.2,
+    "ES": 4.4
+   },
+   "preco_min": 55,
+   "preco_max": 85,
+   "moeda": "EUR",
+   "meta_page_id": null,
+   "data_analise": "2026-11-27",
+   "data_confirmacao": "2026-11-28",
+   "orcamento": "mid"
+  },
+  {
+   "dia": "2026-11-27",
+   "ordem": 1,
+   "nicho": "Roupa Masculina",
+   "colecao": "Merino crew sweaters",
+   "loja": "fjord-supply.example",
+   "link_colecao": "https://fjord-supply.example/collections/merino-crew-sweaters",
+   "score": 6.6,
+   "veredito": "🟢 Approved (DE)",
+   "mercado_destaque": "DE",
+   "mercados_verdes": [
+    "DE",
+    "DK"
+   ],
+   "paises_ads": [
+    "DE",
+    "DK"
+   ],
+   "estado": "aprovada",
+   "alcance_eu": 154000,
+   "anuncios_ativos": 7,
+   "anuncios_meta": 7,
+   "anuncios_google": 0,
+   "plataformas": [
+    "meta"
+   ],
+   "dias_ativo": 24,
+   "data_inicio": "2026-11-07",
+   "trends_validados": 3,
+   "trends_total": 8,
+   "zip_path": "demo/merino-crew-sweaters.zip",
+   "kit_pronto": true,
+   "retirada": false,
+   "id_curto": "MERNS2",
+   "imagem_url": "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s0.webp",
+   "porque_funciona": "A small set of ads kept live for more than three weeks, with reach growing every week in Germany.",
+   "scores_mercado": {
+    "GB": 5.5,
+    "US": 5.2,
+    "CA": 5,
+    "DE": 6.9,
+    "DK": 6.4,
+    "FR": 5,
+    "IT": 4.7,
+    "ES": 4.1
+   },
+   "preco_min": 65,
+   "preco_max": 110,
+   "moeda": "EUR",
+   "meta_page_id": null,
+   "data_analise": "2026-11-26",
+   "data_confirmacao": "2026-11-27",
+   "orcamento": "low"
+  },
+  {
+   "dia": "2026-11-27",
+   "ordem": 2,
+   "nicho": "Roupa Masculina",
+   "colecao": "Camel wool coats",
+   "loja": "atelier-nord.example",
+   "link_colecao": "https://atelier-nord.example/collections/camel-wool-coats",
+   "score": 7.4,
+   "veredito": "🟢 Approved (IT)",
+   "mercado_destaque": "IT",
+   "mercados_verdes": [
+    "IT",
+    "DE"
+   ],
+   "paises_ads": [
+    "IT",
+    "DE"
+   ],
+   "estado": "aprovada",
+   "alcance_eu": 361000,
+   "anuncios_ativos": 14,
+   "anuncios_meta": 14,
+   "anuncios_google": 0,
+   "plataformas": [
+    "meta"
+   ],
+   "dias_ativo": 34,
+   "data_inicio": "2026-10-24",
+   "trends_validados": 5,
+   "trends_total": 8,
+   "zip_path": "demo/camel-wool-coats.zip",
+   "kit_pronto": true,
+   "retirada": false,
+   "id_curto": "CAMEL2",
+   "imagem_url": "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s1.webp",
+   "porque_funciona": "Sixteen ads live for over five weeks, steady reach in Italy and Germany, and winter-coat searches still climbing.",
+   "scores_mercado": {
+    "GB": 5.2,
+    "US": 4.6,
+    "CA": 4.4,
+    "DE": 7.1,
+    "DK": 4.1,
+    "FR": 6.4,
+    "IT": 7.9,
+    "ES": 5.8
+   },
+   "preco_min": 79,
+   "preco_max": 129,
+   "moeda": "EUR",
+   "meta_page_id": null,
+   "data_analise": "2026-11-12",
+   "data_confirmacao": "2026-11-13",
+   "orcamento": "mid"
+  },
+  {
+   "dia": "2026-11-27",
+   "ordem": 3,
+   "nicho": "Roupa Feminina",
+   "colecao": "Chunky cable knits",
+   "loja": "maison-brume.example",
+   "link_colecao": "https://maison-brume.example/collections/chunky-cable-knits",
+   "score": 7.1,
+   "veredito": "🟢 Approved (GB)",
+   "mercado_destaque": "GB",
+   "mercados_verdes": [
+    "GB",
+    "DE"
+   ],
+   "paises_ads": [
+    "GB",
+    "DE"
+   ],
+   "estado": "aprovada",
+   "alcance_eu": null,
+   "anuncios_ativos": 13,
+   "anuncios_meta": 9,
+   "anuncios_google": 4,
+   "plataformas": [
+    "meta",
+    "google"
+   ],
+   "dias_ativo": 23,
+   "data_inicio": "2026-11-04",
+   "trends_validados": 4,
+   "trends_total": 8,
+   "zip_path": "demo/chunky-cable-knits.zip",
+   "kit_pronto": true,
+   "retirada": false,
+   "id_curto": "CABLE2",
+   "imagem_url": "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s0.webp",
+   "porque_funciona": "New creatives every week for a month, on Meta and Google at once, and knitwear demand at its seasonal peak.",
+   "scores_mercado": {
+    "GB": 7.6,
+    "US": 6.2,
+    "CA": 5.9,
+    "DE": 6.6,
+    "DK": 5.1,
+    "FR": 5.7,
+    "IT": 4.8,
+    "ES": 4.3
+   },
+   "preco_min": 49,
+   "preco_max": 89,
+   "moeda": "GBP",
+   "meta_page_id": null,
+   "data_analise": "2026-11-30",
+   "data_confirmacao": "2026-12-01",
+   "orcamento": "low"
+  },
+  {
+   "dia": "2026-11-26",
+   "ordem": 1,
+   "nicho": "Roupa Feminina",
+   "colecao": "Belted wrap coats",
+   "loja": "via-serena.example",
+   "link_colecao": "https://via-serena.example/collections/belted-wrap-coats",
+   "score": 7.2,
+   "veredito": "🟢 Approved (IT)",
+   "mercado_destaque": "IT",
+   "mercados_verdes": [
+    "IT",
+    "FR"
+   ],
+   "paises_ads": [
+    "IT",
+    "FR"
+   ],
+   "estado": "aprovada",
+   "alcance_eu": 386000,
+   "anuncios_ativos": 14,
+   "anuncios_meta": 14,
+   "anuncios_google": 0,
+   "plataformas": [
+    "meta"
+   ],
+   "dias_ativo": 41,
+   "data_inicio": "2026-10-21",
+   "trends_validados": 5,
+   "trends_total": 8,
+   "zip_path": "demo/belted-wrap-coats.zip",
+   "kit_pronto": true,
+   "retirada": false,
+   "id_curto": "WRAPC2",
+   "imagem_url": "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s1.webp",
+   "porque_funciona": "Fourteen ads live for six weeks across Italy and France, and coat demand rising with the cold.",
+   "scores_mercado": {
+    "GB": 5.4,
+    "US": 4.8,
+    "CA": 4.5,
+    "DE": 6.3,
+    "DK": 4.6,
+    "FR": 6.6,
+    "IT": 7.7,
+    "ES": 6
+   },
+   "preco_min": 89,
+   "preco_max": 139,
+   "moeda": "EUR",
+   "meta_page_id": null,
+   "data_analise": "2026-11-25",
+   "data_confirmacao": "2026-11-26",
+   "orcamento": "mid"
+  },
+  {
+   "dia": "2026-11-26",
+   "ordem": 2,
+   "nicho": "Roupa Feminina",
+   "colecao": "Ribbed turtlenecks",
+   "loja": "studio-alba.example",
+   "link_colecao": "https://studio-alba.example/collections/ribbed-turtlenecks",
+   "score": 7,
+   "veredito": "🟢 Approved (FR)",
+   "mercado_destaque": "FR",
+   "mercados_verdes": [
+    "FR",
+    "DE"
+   ],
+   "paises_ads": [
+    "FR",
+    "DE"
+   ],
+   "estado": "aprovada",
+   "alcance_eu": 276000,
+   "anuncios_ativos": 11,
+   "anuncios_meta": 11,
+   "anuncios_google": 0,
+   "plataformas": [
+    "meta"
+   ],
+   "dias_ativo": 28,
+   "data_inicio": "2026-10-29",
+   "trends_validados": 5,
+   "trends_total": 8,
+   "zip_path": "demo/ribbed-turtlenecks.zip",
+   "kit_pronto": true,
+   "retirada": false,
+   "id_curto": "TURTL2",
+   "imagem_url": "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s2.webp",
+   "porque_funciona": "Twelve ads kept live for a month and strong reach in France, where turtleneck searches are at a yearly high.",
+   "scores_mercado": {
+    "GB": 5.9,
+    "US": 5,
+    "CA": 4.8,
+    "DE": 6.5,
+    "DK": 5.2,
+    "FR": 7.4,
+    "IT": 6.1,
+    "ES": 5.5
+   },
+   "preco_min": 35,
+   "preco_max": 59,
+   "moeda": "EUR",
+   "meta_page_id": null,
+   "data_analise": "2026-11-29",
+   "data_confirmacao": "2026-11-30",
+   "orcamento": "mid"
+  },
+  {
+   "dia": "2026-11-24",
+   "ordem": 1,
+   "nicho": "Roupa Masculina",
+   "colecao": "Corduroy overshirts",
+   "loja": "bottega-ardesia.example",
+   "link_colecao": "https://bottega-ardesia.example/collections/corduroy-overshirts",
+   "score": 6.5,
+   "veredito": "🟢 Approved (IT)",
+   "mercado_destaque": "IT",
+   "mercados_verdes": [
+    "IT"
+   ],
+   "paises_ads": [
+    "IT"
+   ],
+   "estado": "aprovada",
+   "alcance_eu": 97000,
+   "anuncios_ativos": 6,
+   "anuncios_meta": 6,
+   "anuncios_google": 0,
+   "plataformas": [
+    "meta"
+   ],
+   "dias_ativo": 19,
+   "data_inicio": "2026-11-12",
+   "trends_validados": 3,
+   "trends_total": 8,
+   "zip_path": "demo/corduroy-overshirts.zip",
+   "kit_pronto": true,
+   "retirada": false,
+   "id_curto": "CVSHT2",
+   "imagem_url": "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s7.webp",
+   "porque_funciona": "Nineteen days of ads without a break and a steady reach in Italy for a simple layering piece.",
+   "scores_mercado": {
+    "GB": 5.1,
+    "US": 5.3,
+    "CA": 4.9,
+    "DE": 5.9,
+    "DK": 4.5,
+    "FR": 5.7,
+    "IT": 6.8,
+    "ES": 5.6
+   },
+   "preco_min": 45,
+   "preco_max": 75,
+   "moeda": "EUR",
+   "meta_page_id": null,
+   "data_analise": "2026-11-23",
+   "data_confirmacao": "2026-11-24",
+   "orcamento": "low"
+  },
+  {
+   "dia": "2026-11-23",
+   "ordem": 1,
+   "nicho": "Roupa Feminina",
+   "colecao": "Chunky cable knits",
+   "loja": "maison-brume.example",
+   "link_colecao": "https://maison-brume.example/collections/chunky-cable-knits",
+   "score": 7.1,
+   "veredito": "🟢 Approved (GB)",
+   "mercado_destaque": "GB",
+   "mercados_verdes": [
+    "GB",
+    "DE"
+   ],
+   "paises_ads": [
+    "GB",
+    "DE"
+   ],
+   "estado": "aprovada",
+   "alcance_eu": null,
+   "anuncios_ativos": 11,
+   "anuncios_meta": 7,
+   "anuncios_google": 4,
+   "plataformas": [
+    "meta",
+    "google"
+   ],
+   "dias_ativo": 19,
+   "data_inicio": "2026-11-04",
+   "trends_validados": 4,
+   "trends_total": 8,
+   "zip_path": "demo/chunky-cable-knits.zip",
+   "kit_pronto": true,
+   "retirada": false,
+   "id_curto": "CABLE2",
+   "imagem_url": "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s0.webp",
+   "porque_funciona": "New creatives every week for a month, on Meta and Google at once, and knitwear demand at its seasonal peak.",
+   "scores_mercado": {
+    "GB": 7.6,
+    "US": 6.2,
+    "CA": 5.9,
+    "DE": 6.6,
+    "DK": 5.1,
+    "FR": 5.7,
+    "IT": 4.8,
+    "ES": 4.3
+   },
+   "preco_min": 49,
+   "preco_max": 89,
+   "moeda": "GBP",
+   "meta_page_id": null,
+   "data_analise": "2026-11-30",
+   "data_confirmacao": "2026-12-01",
+   "orcamento": "low"
+  },
+  {
+   "dia": "2026-11-22",
+   "ordem": 1,
+   "nicho": "Roupa Masculina",
+   "colecao": "Camel wool coats",
+   "loja": "atelier-nord.example",
+   "link_colecao": "https://atelier-nord.example/collections/camel-wool-coats",
+   "score": 7.4,
+   "veredito": "🟢 Approved (IT)",
+   "mercado_destaque": "IT",
+   "mercados_verdes": [
+    "IT",
+    "DE"
+   ],
+   "paises_ads": [
+    "IT",
+    "DE"
+   ],
+   "estado": "aprovada",
+   "alcance_eu": 309000,
+   "anuncios_ativos": 12,
+   "anuncios_meta": 12,
+   "anuncios_google": 0,
+   "plataformas": [
+    "meta"
+   ],
+   "dias_ativo": 29,
+   "data_inicio": "2026-10-24",
+   "trends_validados": 5,
+   "trends_total": 8,
+   "zip_path": "demo/camel-wool-coats.zip",
+   "kit_pronto": true,
+   "retirada": false,
+   "id_curto": "CAMEL2",
+   "imagem_url": "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s1.webp",
+   "porque_funciona": "Sixteen ads live for over five weeks, steady reach in Italy and Germany, and winter-coat searches still climbing.",
+   "scores_mercado": {
+    "GB": 5.2,
+    "US": 4.6,
+    "CA": 4.4,
+    "DE": 7.1,
+    "DK": 4.1,
+    "FR": 6.4,
+    "IT": 7.9,
+    "ES": 5.8
+   },
+   "preco_min": 79,
+   "preco_max": 129,
+   "moeda": "EUR",
+   "meta_page_id": null,
+   "data_analise": "2026-11-12",
+   "data_confirmacao": "2026-11-13",
+   "orcamento": "mid"
+  },
+  {
+   "dia": "2026-11-21",
+   "ordem": 1,
+   "nicho": "House Decor",
+   "colecao": "Bouclé accent cushions",
+   "loja": "maison-clair.example",
+   "link_colecao": "https://maison-clair.example/collections/boucl-accent-cushions",
+   "score": 6.4,
+   "veredito": "🟢 Approved (FR)",
+   "mercado_destaque": "FR",
+   "mercados_verdes": [
+    "FR"
+   ],
+   "paises_ads": [
+    "FR"
+   ],
+   "estado": "aprovada",
+   "alcance_eu": 121000,
+   "anuncios_ativos": 10,
+   "anuncios_meta": 7,
+   "anuncios_google": 3,
+   "plataformas": [
+    "meta",
+    "google"
+   ],
+   "dias_ativo": 26,
+   "data_inicio": "2026-11-05",
+   "trends_validados": 3,
+   "trends_total": 8,
+   "zip_path": "demo/boucl-accent-cushions.zip",
+   "kit_pronto": true,
+   "retirada": false,
+   "id_curto": "BCLCS2",
+   "imagem_url": "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s6.webp",
+   "porque_funciona": "Low price, ads on two platforms for almost a month and bouclé searches still growing in France.",
+   "scores_mercado": {
+    "GB": 5.3,
+    "US": 4.7,
+    "CA": 4.6,
+    "DE": 5.8,
+    "DK": 5.4,
+    "FR": 6.7,
+    "IT": 5.5,
+    "ES": 5
+   },
+   "preco_min": 25,
+   "preco_max": 45,
+   "moeda": "EUR",
+   "meta_page_id": null,
+   "data_analise": "2026-11-20",
+   "data_confirmacao": "2026-11-21",
+   "orcamento": "low"
+  },
+  {
+   "dia": "2026-11-21",
+   "ordem": 2,
+   "nicho": "Roupa Feminina",
+   "colecao": "Ribbed turtlenecks",
+   "loja": "studio-alba.example",
+   "link_colecao": "https://studio-alba.example/collections/ribbed-turtlenecks",
+   "score": 7,
+   "veredito": "🟢 Approved (FR)",
+   "mercado_destaque": "FR",
+   "mercados_verdes": [
+    "FR",
+    "DE"
+   ],
+   "paises_ads": [
+    "FR",
+    "DE"
+   ],
+   "estado": "aprovada",
+   "alcance_eu": 226000,
+   "anuncios_ativos": 9,
+   "anuncios_meta": 9,
+   "anuncios_google": 0,
+   "plataformas": [
+    "meta"
+   ],
+   "dias_ativo": 23,
+   "data_inicio": "2026-10-29",
+   "trends_validados": 5,
+   "trends_total": 8,
+   "zip_path": "demo/ribbed-turtlenecks.zip",
+   "kit_pronto": true,
+   "retirada": false,
+   "id_curto": "TURTL2",
+   "imagem_url": "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s2.webp",
+   "porque_funciona": "Twelve ads kept live for a month and strong reach in France, where turtleneck searches are at a yearly high.",
+   "scores_mercado": {
+    "GB": 5.9,
+    "US": 5,
+    "CA": 4.8,
+    "DE": 6.5,
+    "DK": 5.2,
+    "FR": 7.4,
+    "IT": 6.1,
+    "ES": 5.5
+   },
+   "preco_min": 35,
+   "preco_max": 59,
+   "moeda": "EUR",
+   "meta_page_id": null,
+   "data_analise": "2026-11-29",
+   "data_confirmacao": "2026-11-30",
+   "orcamento": "mid"
+  },
+  {
+   "dia": "2026-11-19",
+   "ordem": 1,
+   "nicho": "Roupa Feminina",
+   "colecao": "Chunky cable knits",
+   "loja": "maison-brume.example",
+   "link_colecao": "https://maison-brume.example/collections/chunky-cable-knits",
+   "score": 7.1,
+   "veredito": "🟢 Approved (GB)",
+   "mercado_destaque": "GB",
+   "mercados_verdes": [
+    "GB",
+    "DE"
+   ],
+   "paises_ads": [
+    "GB",
+    "DE"
+   ],
+   "estado": "aprovada",
+   "alcance_eu": null,
+   "anuncios_ativos": 8,
+   "anuncios_meta": 4,
+   "anuncios_google": 4,
+   "plataformas": [
+    "meta",
+    "google"
+   ],
+   "dias_ativo": 15,
+   "data_inicio": "2026-11-04",
+   "trends_validados": 4,
+   "trends_total": 8,
+   "zip_path": "demo/chunky-cable-knits.zip",
+   "kit_pronto": true,
+   "retirada": false,
+   "id_curto": "CABLE2",
+   "imagem_url": "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s0.webp",
+   "porque_funciona": "New creatives every week for a month, on Meta and Google at once, and knitwear demand at its seasonal peak.",
+   "scores_mercado": {
+    "GB": 7.6,
+    "US": 6.2,
+    "CA": 5.9,
+    "DE": 6.6,
+    "DK": 5.1,
+    "FR": 5.7,
+    "IT": 4.8,
+    "ES": 4.3
+   },
+   "preco_min": 49,
+   "preco_max": 89,
+   "moeda": "GBP",
+   "meta_page_id": null,
+   "data_analise": "2026-11-30",
+   "data_confirmacao": "2026-12-01",
+   "orcamento": "low"
+  },
+  {
+   "dia": "2026-11-18",
+   "ordem": 1,
+   "nicho": "House Decor",
+   "colecao": "Linen table runners",
+   "loja": "hearth-and-loom.example",
+   "link_colecao": "https://hearth-and-loom.example/collections/linen-table-runners",
+   "score": 5.4,
+   "veredito": "🟡 Under observation",
+   "mercado_destaque": "US",
+   "mercados_verdes": [],
+   "paises_ads": [
+    "US"
+   ],
+   "estado": "a observar",
+   "alcance_eu": null,
+   "anuncios_ativos": 6,
+   "anuncios_meta": 4,
+   "anuncios_google": 2,
+   "plataformas": [
+    "meta",
+    "google"
+   ],
+   "dias_ativo": 12,
+   "data_inicio": "2026-11-19",
+   "trends_validados": 2,
+   "trends_total": 8,
+   "zip_path": "demo/linen-table-runners.zip",
+   "kit_pronto": true,
+   "retirada": false,
+   "id_curto": "LNTHR2",
+   "imagem_url": "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s4.webp",
+   "porque_funciona": "Ads on Meta and Google for under two weeks; the holiday season could lift it, but it is early.",
+   "scores_mercado": {
+    "GB": 5,
+    "US": 5.7,
+    "CA": 5.2,
+    "DE": 4.8,
+    "DK": 4.3,
+    "FR": 4.6,
+    "IT": 4.4,
+    "ES": 4.2
+   },
+   "preco_min": 22,
+   "preco_max": 38,
+   "moeda": "USD",
+   "meta_page_id": null,
+   "data_analise": "2026-11-17",
+   "data_confirmacao": null,
+   "orcamento": "low"
+  },
+  {
+   "dia": "2026-11-18",
+   "ordem": 2,
+   "nicho": "Roupa Feminina",
+   "colecao": "Belted wrap coats",
+   "loja": "via-serena.example",
+   "link_colecao": "https://via-serena.example/collections/belted-wrap-coats",
+   "score": 7.2,
+   "veredito": "🟢 Approved (IT)",
+   "mercado_destaque": "IT",
+   "mercados_verdes": [
+    "IT",
+    "FR"
+   ],
+   "paises_ads": [
+    "IT",
+    "FR"
+   ],
+   "estado": "aprovada",
+   "alcance_eu": 303000,
+   "anuncios_ativos": 11,
+   "anuncios_meta": 11,
+   "anuncios_google": 0,
+   "plataformas": [
+    "meta"
+   ],
+   "dias_ativo": 28,
+   "data_inicio": "2026-10-21",
+   "trends_validados": 5,
+   "trends_total": 8,
+   "zip_path": "demo/belted-wrap-coats.zip",
+   "kit_pronto": true,
+   "retirada": false,
+   "id_curto": "WRAPC2",
+   "imagem_url": "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s1.webp",
+   "porque_funciona": "Fourteen ads live for six weeks across Italy and France, and coat demand rising with the cold.",
+   "scores_mercado": {
+    "GB": 5.4,
+    "US": 4.8,
+    "CA": 4.5,
+    "DE": 6.3,
+    "DK": 4.6,
+    "FR": 6.6,
+    "IT": 7.7,
+    "ES": 6
+   },
+   "preco_min": 89,
+   "preco_max": 139,
+   "moeda": "EUR",
+   "meta_page_id": null,
+   "data_analise": "2026-11-25",
+   "data_confirmacao": "2026-11-26",
+   "orcamento": "mid"
+  },
+  {
+   "dia": "2026-11-17",
+   "ordem": 1,
+   "nicho": "Roupa Masculina",
+   "colecao": "Camel wool coats",
+   "loja": "atelier-nord.example",
+   "link_colecao": "https://atelier-nord.example/collections/camel-wool-coats",
+   "score": 7.4,
+   "veredito": "🟢 Approved (IT)",
+   "mercado_destaque": "IT",
+   "mercados_verdes": [
+    "IT",
+    "DE"
+   ],
+   "paises_ads": [
+    "IT",
+    "DE"
+   ],
+   "estado": "aprovada",
+   "alcance_eu": 283000,
+   "anuncios_ativos": 11,
+   "anuncios_meta": 11,
+   "anuncios_google": 0,
+   "plataformas": [
+    "meta"
+   ],
+   "dias_ativo": 24,
+   "data_inicio": "2026-10-24",
+   "trends_validados": 5,
+   "trends_total": 8,
+   "zip_path": "demo/camel-wool-coats.zip",
+   "kit_pronto": true,
+   "retirada": false,
+   "id_curto": "CAMEL2",
+   "imagem_url": "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s1.webp",
+   "porque_funciona": "Sixteen ads live for over five weeks, steady reach in Italy and Germany, and winter-coat searches still climbing.",
+   "scores_mercado": {
+    "GB": 5.2,
+    "US": 4.6,
+    "CA": 4.4,
+    "DE": 7.1,
+    "DK": 4.1,
+    "FR": 6.4,
+    "IT": 7.9,
+    "ES": 5.8
+   },
+   "preco_min": 79,
+   "preco_max": 129,
+   "moeda": "EUR",
+   "meta_page_id": null,
+   "data_analise": "2026-11-12",
+   "data_confirmacao": "2026-11-13",
+   "orcamento": "mid"
+  },
+  {
+   "dia": "2026-11-16",
+   "ordem": 1,
+   "nicho": "Roupa Feminina",
+   "colecao": "Ribbed turtlenecks",
+   "loja": "studio-alba.example",
+   "link_colecao": "https://studio-alba.example/collections/ribbed-turtlenecks",
+   "score": 7,
+   "veredito": "🟢 Approved (FR)",
+   "mercado_destaque": "FR",
+   "mercados_verdes": [
+    "FR",
+    "DE"
+   ],
+   "paises_ads": [
+    "FR",
+    "DE"
+   ],
+   "estado": "aprovada",
+   "alcance_eu": 176000,
+   "anuncios_ativos": 7,
+   "anuncios_meta": 7,
+   "anuncios_google": 0,
+   "plataformas": [
+    "meta"
+   ],
+   "dias_ativo": 18,
+   "data_inicio": "2026-10-29",
+   "trends_validados": 5,
+   "trends_total": 8,
+   "zip_path": "demo/ribbed-turtlenecks.zip",
+   "kit_pronto": true,
+   "retirada": false,
+   "id_curto": "TURTL2",
+   "imagem_url": "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s2.webp",
+   "porque_funciona": "Twelve ads kept live for a month and strong reach in France, where turtleneck searches are at a yearly high.",
+   "scores_mercado": {
+    "GB": 5.9,
+    "US": 5,
+    "CA": 4.8,
+    "DE": 6.5,
+    "DK": 5.2,
+    "FR": 7.4,
+    "IT": 6.1,
+    "ES": 5.5
+   },
+   "preco_min": 35,
+   "preco_max": 59,
+   "moeda": "EUR",
+   "meta_page_id": null,
+   "data_analise": "2026-11-29",
+   "data_confirmacao": "2026-11-30",
+   "orcamento": "mid"
+  },
+  {
+   "dia": "2026-11-12",
+   "ordem": 1,
+   "nicho": "Roupa Masculina",
+   "colecao": "Camel wool coats",
+   "loja": "atelier-nord.example",
+   "link_colecao": "https://atelier-nord.example/collections/camel-wool-coats",
+   "score": 7.4,
+   "veredito": "🟢 Approved (IT)",
+   "mercado_destaque": "IT",
+   "mercados_verdes": [
+    "IT",
+    "DE"
+   ],
+   "paises_ads": [
+    "IT",
+    "DE"
+   ],
+   "estado": "aprovada",
+   "alcance_eu": 232000,
+   "anuncios_ativos": 9,
+   "anuncios_meta": 9,
+   "anuncios_google": 0,
+   "plataformas": [
+    "meta"
+   ],
+   "dias_ativo": 19,
+   "data_inicio": "2026-10-24",
+   "trends_validados": 5,
+   "trends_total": 8,
+   "zip_path": "demo/camel-wool-coats.zip",
+   "kit_pronto": true,
+   "retirada": false,
+   "id_curto": "CAMEL2",
+   "imagem_url": "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s1.webp",
+   "porque_funciona": "Sixteen ads live for over five weeks, steady reach in Italy and Germany, and winter-coat searches still climbing.",
+   "scores_mercado": {
+    "GB": 5.2,
+    "US": 4.6,
+    "CA": 4.4,
+    "DE": 7.1,
+    "DK": 4.1,
+    "FR": 6.4,
+    "IT": 7.9,
+    "ES": 5.8
+   },
+   "preco_min": 79,
+   "preco_max": 129,
+   "moeda": "EUR",
+   "meta_page_id": null,
+   "data_analise": "2026-11-12",
+   "data_confirmacao": "2026-11-13",
+   "orcamento": "mid"
+  },
+  {
+   "dia": "2026-11-11",
+   "ordem": 1,
+   "nicho": "Roupa Feminina",
+   "colecao": "Belted wrap coats",
+   "loja": "via-serena.example",
+   "link_colecao": "https://via-serena.example/collections/belted-wrap-coats",
+   "score": 7.2,
+   "veredito": "🟢 Approved (IT)",
+   "mercado_destaque": "IT",
+   "mercados_verdes": [
+    "IT",
+    "FR"
+   ],
+   "paises_ads": [
+    "IT",
+    "FR"
+   ],
+   "estado": "aprovada",
+   "alcance_eu": 221000,
+   "anuncios_ativos": 8,
+   "anuncios_meta": 8,
+   "anuncios_google": 0,
+   "plataformas": [
+    "meta"
+   ],
+   "dias_ativo": 21,
+   "data_inicio": "2026-10-21",
+   "trends_validados": 5,
+   "trends_total": 8,
+   "zip_path": "demo/belted-wrap-coats.zip",
+   "kit_pronto": true,
+   "retirada": false,
+   "id_curto": "WRAPC2",
+   "imagem_url": "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s1.webp",
+   "porque_funciona": "Fourteen ads live for six weeks across Italy and France, and coat demand rising with the cold.",
+   "scores_mercado": {
+    "GB": 5.4,
+    "US": 4.8,
+    "CA": 4.5,
+    "DE": 6.3,
+    "DK": 4.6,
+    "FR": 6.6,
+    "IT": 7.7,
+    "ES": 6
+   },
+   "preco_min": 89,
+   "preco_max": 139,
+   "moeda": "EUR",
+   "meta_page_id": null,
+   "data_analise": "2026-11-25",
+   "data_confirmacao": "2026-11-26",
+   "orcamento": "mid"
+  }
  ],
  "verdes": [
-  { "loja": "atelier-nord.example", "colecao": "Camel wool coats", "nicho": "Roupa Masculina", "link_colecao": "https://atelier-nord.example/collections/camel-wool-coats", "score": 7.4, "mercado_destaque": "IT", "estado": "aprovada", "data_aprovacao": "2026-11-12", "ainda_a_anunciar": true, "anuncios_ultima_verificacao": 16, "ultima_verificacao": "2026-11-30", "scores_mercado": { "GB": 5.2, "US": 4.6, "CA": 4.4, "DE": 7.1, "DK": 4.1, "FR": 6.4, "IT": 7.9, "ES": 5.8 }, "zip_path": "demo/camel-wool-coats.zip" },
-  { "loja": "maison-brume.example", "colecao": "Chunky cable knits", "nicho": "Roupa Feminina", "link_colecao": "https://maison-brume.example/collections/chunky-cable-knits", "score": 7.1, "mercado_destaque": "GB", "estado": "aprovada", "data_aprovacao": "2026-11-30", "ainda_a_anunciar": true, "anuncios_ultima_verificacao": 14, "ultima_verificacao": "2026-11-30", "scores_mercado": { "GB": 7.6, "US": 6.2, "CA": 5.9, "DE": 6.6, "DK": 5.1, "FR": 5.7, "IT": 4.8, "ES": 4.3 }, "zip_path": "demo/chunky-cable-knits.zip" },
-  { "loja": "north-harbour.example", "colecao": "Quilted puffer vests", "nicho": "Roupa Masculina", "link_colecao": "https://north-harbour.example/collections/quilted-puffer-vests", "score": 6.8, "mercado_destaque": "DE", "estado": "aprovada", "data_aprovacao": "2026-11-30", "ainda_a_anunciar": true, "anuncios_ultima_verificacao": 8, "ultima_verificacao": "2026-11-30", "scores_mercado": { "GB": 5.6, "US": 6.1, "CA": 5.8, "DE": 7.2, "DK": 6.3, "FR": 5.1, "IT": 4.9, "ES": 4.2 }, "zip_path": "demo/quilted-puffer-vests.zip" },
-  { "loja": "studio-alba.example", "colecao": "Ribbed turtlenecks", "nicho": "Roupa Feminina", "link_colecao": "https://studio-alba.example/collections/ribbed-turtlenecks", "score": 7, "mercado_destaque": "FR", "estado": "aprovada", "data_aprovacao": "2026-11-29", "ainda_a_anunciar": true, "anuncios_ultima_verificacao": 13, "ultima_verificacao": "2026-11-30", "scores_mercado": { "GB": 5.9, "US": 5, "CA": 4.8, "DE": 6.5, "DK": 5.2, "FR": 7.4, "IT": 6.1, "ES": 5.5 }, "zip_path": "demo/ribbed-turtlenecks.zip" },
-  { "loja": "holm-and-vale.example", "colecao": "Suede chelsea boots", "nicho": "Roupa Masculina", "link_colecao": "https://holm-and-vale.example/collections/suede-chelsea-boots", "score": 6.9, "mercado_destaque": "GB", "estado": "aprovada", "data_aprovacao": "2026-11-28", "ainda_a_anunciar": true, "anuncios_ultima_verificacao": 14, "ultima_verificacao": "2026-11-30", "scores_mercado": { "GB": 7.3, "US": 6, "CA": 5.5, "DE": 6.2, "DK": 5, "FR": 5.4, "IT": 5.8, "ES": 4.6 }, "zip_path": "demo/suede-chelsea-boots.zip" },
-  { "loja": "lune-atelier.example", "colecao": "Wool cardigans", "nicho": "Roupa Feminina", "link_colecao": "https://lune-atelier.example/collections/wool-cardigans", "score": 6.7, "mercado_destaque": "DE", "estado": "aprovada", "data_aprovacao": "2026-11-27", "ainda_a_anunciar": true, "anuncios_ultima_verificacao": 12, "ultima_verificacao": "2026-11-30", "scores_mercado": { "GB": 5.8, "US": 4.9, "CA": 4.7, "DE": 7, "DK": 6.1, "FR": 5.6, "IT": 5.2, "ES": 4.4 }, "zip_path": "demo/wool-cardigans.zip" },
-  { "loja": "fjord-supply.example", "colecao": "Merino crew sweaters", "nicho": "Roupa Masculina", "link_colecao": "https://fjord-supply.example/collections/merino-crew-sweaters", "score": 6.6, "mercado_destaque": "DE", "estado": "aprovada", "data_aprovacao": "2026-11-26", "ainda_a_anunciar": true, "anuncios_ultima_verificacao": 7, "ultima_verificacao": "2026-11-30", "scores_mercado": { "GB": 5.5, "US": 5.2, "CA": 5, "DE": 6.9, "DK": 6.4, "FR": 5, "IT": 4.7, "ES": 4.1 }, "zip_path": "demo/merino-crew-sweaters.zip" },
-  { "loja": "via-serena.example", "colecao": "Belted wrap coats", "nicho": "Roupa Feminina", "link_colecao": "https://via-serena.example/collections/belted-wrap-coats", "score": 7.2, "mercado_destaque": "IT", "estado": "aprovada", "data_aprovacao": "2026-11-25", "ainda_a_anunciar": true, "anuncios_ultima_verificacao": 15, "ultima_verificacao": "2026-11-30", "scores_mercado": { "GB": 5.4, "US": 4.8, "CA": 4.5, "DE": 6.3, "DK": 4.6, "FR": 6.6, "IT": 7.7, "ES": 6 }, "zip_path": "demo/belted-wrap-coats.zip" },
-  { "loja": "bottega-ardesia.example", "colecao": "Corduroy overshirts", "nicho": "Roupa Masculina", "link_colecao": "https://bottega-ardesia.example/collections/corduroy-overshirts", "score": 6.5, "mercado_destaque": "IT", "estado": "aprovada", "data_aprovacao": "2026-11-23", "ainda_a_anunciar": false, "anuncios_ultima_verificacao": 0, "ultima_verificacao": "2026-11-30", "scores_mercado": { "GB": 5.1, "US": 5.3, "CA": 4.9, "DE": 5.9, "DK": 4.5, "FR": 5.7, "IT": 6.8, "ES": 5.6 }, "zip_path": "demo/corduroy-overshirts.zip" },
-  { "loja": "maison-clair.example", "colecao": "Bouclé accent cushions", "nicho": "House Decor", "link_colecao": "https://maison-clair.example/collections/boucl-accent-cushions", "score": 6.4, "mercado_destaque": "FR", "estado": "aprovada", "data_aprovacao": "2026-11-20", "ainda_a_anunciar": true, "anuncios_ultima_verificacao": 11, "ultima_verificacao": "2026-11-30", "scores_mercado": { "GB": 5.3, "US": 4.7, "CA": 4.6, "DE": 5.8, "DK": 5.4, "FR": 6.7, "IT": 5.5, "ES": 5 }, "zip_path": "demo/boucl-accent-cushions.zip" }
+  {
+   "loja": "atelier-nord.example",
+   "colecao": "Camel wool coats",
+   "nicho": "Roupa Masculina",
+   "link_colecao": "https://atelier-nord.example/collections/camel-wool-coats",
+   "score": 7.4,
+   "mercado_destaque": "IT",
+   "estado": "aprovada",
+   "data_aprovacao": "2026-11-12",
+   "ainda_a_anunciar": true,
+   "anuncios_ultima_verificacao": 16,
+   "ultima_verificacao": "2026-11-30",
+   "scores_mercado": {
+    "GB": 5.2,
+    "US": 4.6,
+    "CA": 4.4,
+    "DE": 7.1,
+    "DK": 4.1,
+    "FR": 6.4,
+    "IT": 7.9,
+    "ES": 5.8
+   },
+   "zip_path": "demo/camel-wool-coats.zip"
+  },
+  {
+   "loja": "maison-brume.example",
+   "colecao": "Chunky cable knits",
+   "nicho": "Roupa Feminina",
+   "link_colecao": "https://maison-brume.example/collections/chunky-cable-knits",
+   "score": 7.1,
+   "mercado_destaque": "GB",
+   "estado": "aprovada",
+   "data_aprovacao": "2026-11-30",
+   "ainda_a_anunciar": true,
+   "anuncios_ultima_verificacao": 14,
+   "ultima_verificacao": "2026-11-30",
+   "scores_mercado": {
+    "GB": 7.6,
+    "US": 6.2,
+    "CA": 5.9,
+    "DE": 6.6,
+    "DK": 5.1,
+    "FR": 5.7,
+    "IT": 4.8,
+    "ES": 4.3
+   },
+   "zip_path": "demo/chunky-cable-knits.zip"
+  },
+  {
+   "loja": "north-harbour.example",
+   "colecao": "Quilted puffer vests",
+   "nicho": "Roupa Masculina",
+   "link_colecao": "https://north-harbour.example/collections/quilted-puffer-vests",
+   "score": 6.8,
+   "mercado_destaque": "DE",
+   "estado": "aprovada",
+   "data_aprovacao": "2026-11-30",
+   "ainda_a_anunciar": true,
+   "anuncios_ultima_verificacao": 9,
+   "ultima_verificacao": "2026-11-30",
+   "scores_mercado": {
+    "GB": 5.6,
+    "US": 6.1,
+    "CA": 5.8,
+    "DE": 7.2,
+    "DK": 6.3,
+    "FR": 5.1,
+    "IT": 4.9,
+    "ES": 4.2
+   },
+   "zip_path": "demo/quilted-puffer-vests.zip"
+  },
+  {
+   "loja": "studio-alba.example",
+   "colecao": "Ribbed turtlenecks",
+   "nicho": "Roupa Feminina",
+   "link_colecao": "https://studio-alba.example/collections/ribbed-turtlenecks",
+   "score": 7,
+   "mercado_destaque": "FR",
+   "estado": "aprovada",
+   "data_aprovacao": "2026-11-29",
+   "ainda_a_anunciar": true,
+   "anuncios_ultima_verificacao": 13,
+   "ultima_verificacao": "2026-11-30",
+   "scores_mercado": {
+    "GB": 5.9,
+    "US": 5,
+    "CA": 4.8,
+    "DE": 6.5,
+    "DK": 5.2,
+    "FR": 7.4,
+    "IT": 6.1,
+    "ES": 5.5
+   },
+   "zip_path": "demo/ribbed-turtlenecks.zip"
+  },
+  {
+   "loja": "holm-and-vale.example",
+   "colecao": "Suede chelsea boots",
+   "nicho": "Roupa Masculina",
+   "link_colecao": "https://holm-and-vale.example/collections/suede-chelsea-boots",
+   "score": 6.9,
+   "mercado_destaque": "GB",
+   "estado": "aprovada",
+   "data_aprovacao": "2026-11-28",
+   "ainda_a_anunciar": true,
+   "anuncios_ultima_verificacao": 14,
+   "ultima_verificacao": "2026-11-30",
+   "scores_mercado": {
+    "GB": 7.3,
+    "US": 6,
+    "CA": 5.5,
+    "DE": 6.2,
+    "DK": 5,
+    "FR": 5.4,
+    "IT": 5.8,
+    "ES": 4.6
+   },
+   "zip_path": "demo/suede-chelsea-boots.zip"
+  },
+  {
+   "loja": "lune-atelier.example",
+   "colecao": "Wool cardigans",
+   "nicho": "Roupa Feminina",
+   "link_colecao": "https://lune-atelier.example/collections/wool-cardigans",
+   "score": 6.7,
+   "mercado_destaque": "DE",
+   "estado": "aprovada",
+   "data_aprovacao": "2026-11-27",
+   "ainda_a_anunciar": true,
+   "anuncios_ultima_verificacao": 12,
+   "ultima_verificacao": "2026-11-30",
+   "scores_mercado": {
+    "GB": 5.8,
+    "US": 4.9,
+    "CA": 4.7,
+    "DE": 7,
+    "DK": 6.1,
+    "FR": 5.6,
+    "IT": 5.2,
+    "ES": 4.4
+   },
+   "zip_path": "demo/wool-cardigans.zip"
+  },
+  {
+   "loja": "fjord-supply.example",
+   "colecao": "Merino crew sweaters",
+   "nicho": "Roupa Masculina",
+   "link_colecao": "https://fjord-supply.example/collections/merino-crew-sweaters",
+   "score": 6.6,
+   "mercado_destaque": "DE",
+   "estado": "aprovada",
+   "data_aprovacao": "2026-11-26",
+   "ainda_a_anunciar": true,
+   "anuncios_ultima_verificacao": 7,
+   "ultima_verificacao": "2026-11-30",
+   "scores_mercado": {
+    "GB": 5.5,
+    "US": 5.2,
+    "CA": 5,
+    "DE": 6.9,
+    "DK": 6.4,
+    "FR": 5,
+    "IT": 4.7,
+    "ES": 4.1
+   },
+   "zip_path": "demo/merino-crew-sweaters.zip"
+  },
+  {
+   "loja": "via-serena.example",
+   "colecao": "Belted wrap coats",
+   "nicho": "Roupa Feminina",
+   "link_colecao": "https://via-serena.example/collections/belted-wrap-coats",
+   "score": 7.2,
+   "mercado_destaque": "IT",
+   "estado": "aprovada",
+   "data_aprovacao": "2026-11-25",
+   "ainda_a_anunciar": true,
+   "anuncios_ultima_verificacao": 15,
+   "ultima_verificacao": "2026-11-30",
+   "scores_mercado": {
+    "GB": 5.4,
+    "US": 4.8,
+    "CA": 4.5,
+    "DE": 6.3,
+    "DK": 4.6,
+    "FR": 6.6,
+    "IT": 7.7,
+    "ES": 6
+   },
+   "zip_path": "demo/belted-wrap-coats.zip"
+  },
+  {
+   "loja": "bottega-ardesia.example",
+   "colecao": "Corduroy overshirts",
+   "nicho": "Roupa Masculina",
+   "link_colecao": "https://bottega-ardesia.example/collections/corduroy-overshirts",
+   "score": 6.5,
+   "mercado_destaque": "IT",
+   "estado": "aprovada",
+   "data_aprovacao": "2026-11-23",
+   "ainda_a_anunciar": false,
+   "anuncios_ultima_verificacao": 0,
+   "ultima_verificacao": "2026-11-30",
+   "scores_mercado": {
+    "GB": 5.1,
+    "US": 5.3,
+    "CA": 4.9,
+    "DE": 5.9,
+    "DK": 4.5,
+    "FR": 5.7,
+    "IT": 6.8,
+    "ES": 5.6
+   },
+   "zip_path": "demo/corduroy-overshirts.zip"
+  },
+  {
+   "loja": "maison-clair.example",
+   "colecao": "Bouclé accent cushions",
+   "nicho": "House Decor",
+   "link_colecao": "https://maison-clair.example/collections/boucl-accent-cushions",
+   "score": 6.4,
+   "mercado_destaque": "FR",
+   "estado": "aprovada",
+   "data_aprovacao": "2026-11-20",
+   "ainda_a_anunciar": true,
+   "anuncios_ultima_verificacao": 11,
+   "ultima_verificacao": "2026-11-30",
+   "scores_mercado": {
+    "GB": 5.3,
+    "US": 4.7,
+    "CA": 4.6,
+    "DE": 5.8,
+    "DK": 5.4,
+    "FR": 6.7,
+    "IT": 5.5,
+    "ES": 5
+   },
+   "zip_path": "demo/boucl-accent-cushions.zip"
+  }
  ],
  "kit": [
-  { "id_curto": "CAMEL2", "fotos": [ "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s1.webp", "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s2.webp", "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s5.webp", "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s7.webp", "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s0.webp", "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s4.webp" ], "prompt_criativos": "Create 4 square ad images for camel wool coats. Use the attached reference photos for cut, colour and fabric. Soft daylight, neutral background, one model, no text, no logos. Keep the product true to the photos and show it in everyday use.", "prompt_video": "Make a 9-second vertical video from the attached photo of camel wool coats: slow push-in, the model turns slightly, fabric moves naturally. Warm natural light, no text, no music cues, no logos." },
-  { "id_curto": "CABLE2", "fotos": [ "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s0.webp", "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s4.webp", "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s2.webp", "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s1.webp", "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s5.webp", "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s7.webp" ], "prompt_criativos": "Create 4 square ad images for chunky cable knits. Use the attached reference photos for cut, colour and fabric. Soft daylight, neutral background, one model, no text, no logos. Keep the product true to the photos and show it in everyday use.", "prompt_video": "Make a 9-second vertical video from the attached photo of chunky cable knits: slow push-in, the model turns slightly, fabric moves naturally. Warm natural light, no text, no music cues, no logos." },
-  { "id_curto": "PUFFR2", "fotos": [ "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s7.webp", "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s1.webp", "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s5.webp", "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s2.webp", "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s0.webp", "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s4.webp" ], "prompt_criativos": "Create 4 square ad images for quilted puffer vests. Use the attached reference photos for cut, colour and fabric. Soft daylight, neutral background, one model, no text, no logos. Keep the product true to the photos and show it in everyday use.", "prompt_video": "Make a 9-second vertical video from the attached photo of quilted puffer vests: slow push-in, the model turns slightly, fabric moves naturally. Warm natural light, no text, no music cues, no logos." },
-  { "id_curto": "FLRPF2", "fotos": [ "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s6.webp", "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s4.webp", "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s0.webp", "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s2.webp", "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s1.webp", "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s5.webp" ], "prompt_criativos": "Create 4 square ad images for knitted floor poufs. Use the attached reference photos for cut, colour and fabric. Soft daylight, neutral background, one model, no text, no logos. Keep the product true to the photos and show it in everyday use.", "prompt_video": "Make a 9-second vertical video from the attached photo of knitted floor poufs: slow push-in, the model turns slightly, fabric moves naturally. Warm natural light, no text, no music cues, no logos." },
-  { "id_curto": "TURTL2", "fotos": [ "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s2.webp", "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s0.webp", "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s4.webp", "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s1.webp", "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s5.webp", "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s7.webp" ], "prompt_criativos": "Create 4 square ad images for ribbed turtlenecks. Use the attached reference photos for cut, colour and fabric. Soft daylight, neutral background, one model, no text, no logos. Keep the product true to the photos and show it in everyday use.", "prompt_video": "Make a 9-second vertical video from the attached photo of ribbed turtlenecks: slow push-in, the model turns slightly, fabric moves naturally. Warm natural light, no text, no music cues, no logos." },
-  { "id_curto": "CHELS2", "fotos": [ "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s5.webp", "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s1.webp", "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s7.webp", "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s2.webp", "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s0.webp", "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s4.webp" ], "prompt_criativos": "Create 4 square ad images for suede chelsea boots. Use the attached reference photos for cut, colour and fabric. Soft daylight, neutral background, one model, no text, no logos. Keep the product true to the photos and show it in everyday use.", "prompt_video": "Make a 9-second vertical video from the attached photo of suede chelsea boots: slow push-in, the model turns slightly, fabric moves naturally. Warm natural light, no text, no music cues, no logos." },
-  { "id_curto": "CARDG2", "fotos": [ "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s4.webp", "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s0.webp", "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s2.webp", "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s1.webp", "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s6.webp", "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s5.webp" ], "prompt_criativos": "Create 4 square ad images for wool cardigans. Use the attached reference photos for cut, colour and fabric. Soft daylight, neutral background, one model, no text, no logos. Keep the product true to the photos and show it in everyday use.", "prompt_video": "Make a 9-second vertical video from the attached photo of wool cardigans: slow push-in, the model turns slightly, fabric moves naturally. Warm natural light, no text, no music cues, no logos." },
-  { "id_curto": "MERNS2", "fotos": [ "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s0.webp", "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s4.webp", "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s2.webp", "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s1.webp", "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s5.webp", "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s7.webp" ], "prompt_criativos": "Create 4 square ad images for merino crew sweaters. Use the attached reference photos for cut, colour and fabric. Soft daylight, neutral background, one model, no text, no logos. Keep the product true to the photos and show it in everyday use.", "prompt_video": "Make a 9-second vertical video from the attached photo of merino crew sweaters: slow push-in, the model turns slightly, fabric moves naturally. Warm natural light, no text, no music cues, no logos." },
-  { "id_curto": "WRAPC2", "fotos": [ "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s1.webp", "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s2.webp", "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s5.webp", "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s7.webp", "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s0.webp", "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s4.webp" ], "prompt_criativos": "Create 4 square ad images for belted wrap coats. Use the attached reference photos for cut, colour and fabric. Soft daylight, neutral background, one model, no text, no logos. Keep the product true to the photos and show it in everyday use.", "prompt_video": "Make a 9-second vertical video from the attached photo of belted wrap coats: slow push-in, the model turns slightly, fabric moves naturally. Warm natural light, no text, no music cues, no logos." },
-  { "id_curto": "CVSHT2", "fotos": [ "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s7.webp", "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s1.webp", "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s5.webp", "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s2.webp", "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s0.webp", "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s4.webp" ], "prompt_criativos": "Create 4 square ad images for corduroy overshirts. Use the attached reference photos for cut, colour and fabric. Soft daylight, neutral background, one model, no text, no logos. Keep the product true to the photos and show it in everyday use.", "prompt_video": "Make a 9-second vertical video from the attached photo of corduroy overshirts: slow push-in, the model turns slightly, fabric moves naturally. Warm natural light, no text, no music cues, no logos." },
-  { "id_curto": "BCLCS2", "fotos": [ "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s6.webp", "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s4.webp", "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s0.webp", "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s2.webp", "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s1.webp", "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s5.webp" ], "prompt_criativos": "Create 4 square ad images for bouclé accent cushions. Use the attached reference photos for cut, colour and fabric. Soft daylight, neutral background, one model, no text, no logos. Keep the product true to the photos and show it in everyday use.", "prompt_video": "Make a 9-second vertical video from the attached photo of bouclé accent cushions: slow push-in, the model turns slightly, fabric moves naturally. Warm natural light, no text, no music cues, no logos." },
-  { "id_curto": "LNTHR2", "fotos": [ "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s4.webp", "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s0.webp", "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s2.webp", "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s1.webp", "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s6.webp", "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s5.webp" ], "prompt_criativos": "Create 4 square ad images for linen table runners. Use the attached reference photos for cut, colour and fabric. Soft daylight, neutral background, one model, no text, no logos. Keep the product true to the photos and show it in everyday use.", "prompt_video": "Make a 9-second vertical video from the attached photo of linen table runners: slow push-in, the model turns slightly, fabric moves naturally. Warm natural light, no text, no music cues, no logos." }
- ]
+  {
+   "id_curto": "CAMEL2",
+   "fotos": [
+    "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s1.webp",
+    "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s2.webp",
+    "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s5.webp",
+    "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s7.webp",
+    "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s0.webp",
+    "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s4.webp"
+   ],
+   "prompt_criativos": "Create 4 square ad images for camel wool coats. Use the attached reference photos for cut, colour and fabric. Soft daylight, neutral background, one model, no text, no logos. Keep the product true to the photos and show it in everyday use.",
+   "prompt_video": "Make a 9-second vertical video from the attached photo of camel wool coats: slow push-in, the model turns slightly, fabric moves naturally. Warm natural light, no text, no music cues, no logos."
+  },
+  {
+   "id_curto": "CABLE2",
+   "fotos": [
+    "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s0.webp",
+    "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s4.webp",
+    "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s2.webp",
+    "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s1.webp",
+    "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s5.webp",
+    "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s7.webp"
+   ],
+   "prompt_criativos": "Create 4 square ad images for chunky cable knits. Use the attached reference photos for cut, colour and fabric. Soft daylight, neutral background, one model, no text, no logos. Keep the product true to the photos and show it in everyday use.",
+   "prompt_video": "Make a 9-second vertical video from the attached photo of chunky cable knits: slow push-in, the model turns slightly, fabric moves naturally. Warm natural light, no text, no music cues, no logos."
+  },
+  {
+   "id_curto": "PUFFR2",
+   "fotos": [
+    "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s7.webp",
+    "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s1.webp",
+    "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s5.webp",
+    "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s2.webp",
+    "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s0.webp",
+    "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s4.webp"
+   ],
+   "prompt_criativos": "Create 4 square ad images for quilted puffer vests. Use the attached reference photos for cut, colour and fabric. Soft daylight, neutral background, one model, no text, no logos. Keep the product true to the photos and show it in everyday use.",
+   "prompt_video": "Make a 9-second vertical video from the attached photo of quilted puffer vests: slow push-in, the model turns slightly, fabric moves naturally. Warm natural light, no text, no music cues, no logos."
+  },
+  {
+   "id_curto": "FLRPF2",
+   "fotos": [
+    "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s6.webp",
+    "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s4.webp",
+    "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s0.webp",
+    "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s2.webp",
+    "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s1.webp",
+    "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s5.webp"
+   ],
+   "prompt_criativos": "Create 4 square ad images for knitted floor poufs. Use the attached reference photos for cut, colour and fabric. Soft daylight, neutral background, one model, no text, no logos. Keep the product true to the photos and show it in everyday use.",
+   "prompt_video": "Make a 9-second vertical video from the attached photo of knitted floor poufs: slow push-in, the model turns slightly, fabric moves naturally. Warm natural light, no text, no music cues, no logos."
+  },
+  {
+   "id_curto": "TURTL2",
+   "fotos": [
+    "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s2.webp",
+    "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s0.webp",
+    "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s4.webp",
+    "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s1.webp",
+    "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s5.webp",
+    "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s7.webp"
+   ],
+   "prompt_criativos": "Create 4 square ad images for ribbed turtlenecks. Use the attached reference photos for cut, colour and fabric. Soft daylight, neutral background, one model, no text, no logos. Keep the product true to the photos and show it in everyday use.",
+   "prompt_video": "Make a 9-second vertical video from the attached photo of ribbed turtlenecks: slow push-in, the model turns slightly, fabric moves naturally. Warm natural light, no text, no music cues, no logos."
+  },
+  {
+   "id_curto": "CHELS2",
+   "fotos": [
+    "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s5.webp",
+    "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s1.webp",
+    "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s7.webp",
+    "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s2.webp",
+    "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s0.webp",
+    "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s4.webp"
+   ],
+   "prompt_criativos": "Create 4 square ad images for suede chelsea boots. Use the attached reference photos for cut, colour and fabric. Soft daylight, neutral background, one model, no text, no logos. Keep the product true to the photos and show it in everyday use.",
+   "prompt_video": "Make a 9-second vertical video from the attached photo of suede chelsea boots: slow push-in, the model turns slightly, fabric moves naturally. Warm natural light, no text, no music cues, no logos."
+  },
+  {
+   "id_curto": "CARDG2",
+   "fotos": [
+    "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s4.webp",
+    "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s0.webp",
+    "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s2.webp",
+    "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s1.webp",
+    "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s6.webp",
+    "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s5.webp"
+   ],
+   "prompt_criativos": "Create 4 square ad images for wool cardigans. Use the attached reference photos for cut, colour and fabric. Soft daylight, neutral background, one model, no text, no logos. Keep the product true to the photos and show it in everyday use.",
+   "prompt_video": "Make a 9-second vertical video from the attached photo of wool cardigans: slow push-in, the model turns slightly, fabric moves naturally. Warm natural light, no text, no music cues, no logos."
+  },
+  {
+   "id_curto": "MERNS2",
+   "fotos": [
+    "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s0.webp",
+    "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s4.webp",
+    "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s2.webp",
+    "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s1.webp",
+    "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s5.webp",
+    "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s7.webp"
+   ],
+   "prompt_criativos": "Create 4 square ad images for merino crew sweaters. Use the attached reference photos for cut, colour and fabric. Soft daylight, neutral background, one model, no text, no logos. Keep the product true to the photos and show it in everyday use.",
+   "prompt_video": "Make a 9-second vertical video from the attached photo of merino crew sweaters: slow push-in, the model turns slightly, fabric moves naturally. Warm natural light, no text, no music cues, no logos."
+  },
+  {
+   "id_curto": "WRAPC2",
+   "fotos": [
+    "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s1.webp",
+    "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s2.webp",
+    "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s5.webp",
+    "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s7.webp",
+    "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s0.webp",
+    "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s4.webp"
+   ],
+   "prompt_criativos": "Create 4 square ad images for belted wrap coats. Use the attached reference photos for cut, colour and fabric. Soft daylight, neutral background, one model, no text, no logos. Keep the product true to the photos and show it in everyday use.",
+   "prompt_video": "Make a 9-second vertical video from the attached photo of belted wrap coats: slow push-in, the model turns slightly, fabric moves naturally. Warm natural light, no text, no music cues, no logos."
+  },
+  {
+   "id_curto": "CVSHT2",
+   "fotos": [
+    "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s7.webp",
+    "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s1.webp",
+    "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s5.webp",
+    "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s2.webp",
+    "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s0.webp",
+    "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s4.webp"
+   ],
+   "prompt_criativos": "Create 4 square ad images for corduroy overshirts. Use the attached reference photos for cut, colour and fabric. Soft daylight, neutral background, one model, no text, no logos. Keep the product true to the photos and show it in everyday use.",
+   "prompt_video": "Make a 9-second vertical video from the attached photo of corduroy overshirts: slow push-in, the model turns slightly, fabric moves naturally. Warm natural light, no text, no music cues, no logos."
+  },
+  {
+   "id_curto": "BCLCS2",
+   "fotos": [
+    "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s6.webp",
+    "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s4.webp",
+    "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s0.webp",
+    "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s2.webp",
+    "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s1.webp",
+    "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s5.webp"
+   ],
+   "prompt_criativos": "Create 4 square ad images for bouclé accent cushions. Use the attached reference photos for cut, colour and fabric. Soft daylight, neutral background, one model, no text, no logos. Keep the product true to the photos and show it in everyday use.",
+   "prompt_video": "Make a 9-second vertical video from the attached photo of bouclé accent cushions: slow push-in, the model turns slightly, fabric moves naturally. Warm natural light, no text, no music cues, no logos."
+  },
+  {
+   "id_curto": "LNTHR2",
+   "fotos": [
+    "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s4.webp",
+    "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s0.webp",
+    "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s2.webp",
+    "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s1.webp",
+    "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s6.webp",
+    "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s5.webp"
+   ],
+   "prompt_criativos": "Create 4 square ad images for linen table runners. Use the attached reference photos for cut, colour and fabric. Soft daylight, neutral background, one model, no text, no logos. Keep the product true to the photos and show it in everyday use.",
+   "prompt_video": "Make a 9-second vertical video from the attached photo of linen table runners: slow push-in, the model turns slightly, fabric moves naturally. Warm natural light, no text, no music cues, no logos."
+  }
+ ],
+ "historico": [
+  {
+   "link_colecao": "https://atelier-nord.example/collections/camel-wool-coats",
+   "medicoes": [
+    [
+     "2026-11-12",
+     9
+    ],
+    [
+     "2026-11-17",
+     11
+    ],
+    [
+     "2026-11-22",
+     12
+    ],
+    [
+     "2026-11-24",
+     12
+    ],
+    [
+     "2026-11-27",
+     14
+    ],
+    [
+     "2026-11-30",
+     16
+    ],
+    [
+     "2026-12-01",
+     16
+    ]
+   ]
+  },
+  {
+   "link_colecao": "https://maison-brume.example/collections/chunky-cable-knits",
+   "medicoes": [
+    [
+     "2026-11-19",
+     8
+    ],
+    [
+     "2026-11-23",
+     11
+    ],
+    [
+     "2026-11-24",
+     12
+    ],
+    [
+     "2026-11-27",
+     13
+    ],
+    [
+     "2026-12-01",
+     15
+    ]
+   ]
+  },
+  {
+   "link_colecao": "https://north-harbour.example/collections/quilted-puffer-vests",
+   "medicoes": [
+    [
+     "2026-11-20",
+     13
+    ],
+    [
+     "2026-11-24",
+     14
+    ],
+    [
+     "2026-11-27",
+     14
+    ],
+    [
+     "2026-11-28",
+     14
+    ],
+    [
+     "2026-12-01",
+     9
+    ]
+   ]
+  },
+  {
+   "link_colecao": "https://studio-alba.example/collections/ribbed-turtlenecks",
+   "medicoes": [
+    [
+     "2026-11-16",
+     7
+    ],
+    [
+     "2026-11-21",
+     9
+    ],
+    [
+     "2026-11-23",
+     9
+    ],
+    [
+     "2026-11-26",
+     11
+    ],
+    [
+     "2026-11-30",
+     12
+    ]
+   ]
+  },
+  {
+   "link_colecao": "https://via-serena.example/collections/belted-wrap-coats",
+   "medicoes": [
+    [
+     "2026-11-11",
+     8
+    ],
+    [
+     "2026-11-18",
+     11
+    ],
+    [
+     "2026-11-23",
+     13
+    ],
+    [
+     "2026-11-26",
+     14
+    ],
+    [
+     "2026-11-30",
+     14
+    ]
+   ]
+  },
+  {
+   "link_colecao": "https://fjord-supply.example/collections/merino-crew-sweaters",
+   "medicoes": [
+    [
+     "2026-11-20",
+     8
+    ],
+    [
+     "2026-11-24",
+     7
+    ],
+    [
+     "2026-11-27",
+     7
+    ]
+   ]
+  }
+ ],
+ "terminadas": [
+  {
+   "link_colecao": "https://fjord-supply.example/collections/merino-crew-sweaters",
+   "terminada_em": "2026-11-29"
+  }
+ ],
+ "sinais": [
+  {
+   "link_colecao": "https://atelier-nord.example/collections/camel-wool-coats",
+   "dia": "2026-11-30",
+   "tipo": "expansao",
+   "detalhe": {
+    "paises": [
+     "DE",
+     "FR"
+    ],
+    "proximo": "ES"
+   }
+  },
+  {
+   "link_colecao": "https://atelier-nord.example/collections/camel-wool-coats",
+   "dia": "2026-11-30",
+   "tipo": "concorrencia",
+   "detalhe": {
+    "lojas": 2,
+    "nivel": "low",
+    "variacao": 0,
+    "pais": "IT"
+   }
+  },
+  {
+   "link_colecao": "https://maison-brume.example/collections/chunky-cable-knits",
+   "dia": "2026-11-30",
+   "tipo": "concorrencia",
+   "detalhe": {
+    "lojas": 5,
+    "nivel": "medium",
+    "variacao": 1,
+    "pais": "GB"
+   }
+  },
+  {
+   "link_colecao": "https://north-harbour.example/collections/quilted-puffer-vests",
+   "dia": "2026-11-30",
+   "tipo": "queda",
+   "detalhe": {
+    "de": 14,
+    "para": 9,
+    "dias": 3
+   }
+  },
+  {
+   "link_colecao": "https://north-harbour.example/collections/quilted-puffer-vests",
+   "dia": "2026-11-30",
+   "tipo": "concorrencia",
+   "detalhe": {
+    "lojas": 9,
+    "nivel": "high",
+    "variacao": 2,
+    "pais": "DE"
+   }
+  },
+  {
+   "link_colecao": "https://casa-lumen.example/collections/knitted-floor-poufs",
+   "dia": "2026-11-30",
+   "tipo": "proximo_mercado",
+   "detalhe": {
+    "pais": "DE"
+   }
+  },
+  {
+   "link_colecao": "https://casa-lumen.example/collections/knitted-floor-poufs",
+   "dia": "2026-11-30",
+   "tipo": "concorrencia",
+   "detalhe": {
+    "lojas": 1,
+    "nivel": "low",
+    "variacao": null,
+    "pais": "FR"
+   }
+  },
+  {
+   "link_colecao": "https://studio-alba.example/collections/ribbed-turtlenecks",
+   "dia": "2026-11-30",
+   "tipo": "expansao",
+   "detalhe": {
+    "paises": [
+     "IT"
+    ],
+    "proximo": null
+   }
+  },
+  {
+   "link_colecao": "https://studio-alba.example/collections/ribbed-turtlenecks",
+   "dia": "2026-11-30",
+   "tipo": "concorrencia",
+   "detalhe": {
+    "lojas": 4,
+    "nivel": "medium",
+    "variacao": 0,
+    "pais": "FR"
+   }
+  },
+  {
+   "link_colecao": "https://via-serena.example/collections/belted-wrap-coats",
+   "dia": "2026-11-30",
+   "tipo": "concorrencia",
+   "detalhe": {
+    "lojas": 3,
+    "nivel": "low",
+    "variacao": -1,
+    "pais": "IT"
+   }
+  },
+  {
+   "link_colecao": "https://holm-and-vale.example/collections/suede-chelsea-boots",
+   "dia": "2026-11-30",
+   "tipo": "concorrencia",
+   "detalhe": {
+    "lojas": 8,
+    "nivel": "high",
+    "variacao": 1,
+    "pais": "GB"
+   }
+  }
+ ],
+ "winning": [
+  {
+   "link_colecao": "https://atelier-nord.example/collections/camel-wool-coats",
+   "visto_em": "2026-11-30",
+   "ads": [
+    {
+     "id": "1000000000000001",
+     "formato": "video",
+     "inicio": "2026-10-24",
+     "alcance_eu": 148000,
+     "gancho": "A man buttons the coat on a snowy street, then turns to the camera",
+     "oferta": "Free shipping over €100",
+     "visto_em": "2026-11-30"
+    },
+    {
+     "id": "1000000000000002",
+     "formato": "image",
+     "inicio": "2026-11-05",
+     "alcance_eu": 61000,
+     "gancho": "Flat lay: the coat with three winter outfits",
+     "oferta": null,
+     "visto_em": "2026-11-30"
+    },
+    {
+     "id": "1000000000000003",
+     "formato": "carousel",
+     "inicio": "2026-11-14",
+     "alcance_eu": 23000,
+     "gancho": "Close-up of the wool weave, then four colours side by side",
+     "oferta": "Second item 20% off",
+     "visto_em": "2026-11-30"
+    }
+   ]
+  },
+  {
+   "link_colecao": "https://maison-brume.example/collections/chunky-cable-knits",
+   "visto_em": "2026-11-30",
+   "ads": [
+    {
+     "id": "1000000000000004",
+     "formato": "video",
+     "inicio": "2026-11-04",
+     "alcance_eu": 54000,
+     "gancho": "Hands pull the knit to show how thick it is",
+     "oferta": "Buy two, save 15%",
+     "visto_em": "2026-11-30"
+    },
+    {
+     "id": "1000000000000005",
+     "formato": "image",
+     "inicio": "2026-11-12",
+     "alcance_eu": null,
+     "gancho": "Cream jumper against a grey sofa, mug in hand",
+     "oferta": null,
+     "visto_em": "2026-11-30"
+    }
+   ]
+  },
+  {
+   "link_colecao": "https://north-harbour.example/collections/quilted-puffer-vests",
+   "visto_em": "2026-11-30",
+   "ads": [
+    {
+     "id": "1000000000000006",
+     "formato": "video",
+     "inicio": "2026-11-10",
+     "alcance_eu": 87000,
+     "gancho": "The vest is zipped over a hoodie on a windy pier",
+     "oferta": "Winter sale: 25% off",
+     "visto_em": "2026-11-30"
+    }
+   ]
+  }
+ ],
+ "guardadas": [
+  {
+   "id": 3,
+   "link_colecao": "https://atelier-nord.example/collections/camel-wool-coats",
+   "guardada_em": "2026-11-28",
+   "nota": "Test in Italy first, then Germany."
+  },
+  {
+   "id": 2,
+   "link_colecao": "https://via-serena.example/collections/belted-wrap-coats",
+   "guardada_em": "2026-11-26",
+   "nota": null
+  },
+  {
+   "id": 1,
+   "link_colecao": "https://studio-alba.example/collections/ribbed-turtlenecks",
+   "guardada_em": "2026-11-25",
+   "nota": "Good fit for the January creatives."
+  }
+ ],
+ "produtos": [
+  {
+   "id_grupo": "north-harbour.example/products/quilted-puffer-vest",
+   "titulo": "Quilted puffer vest",
+   "nicho": "Roupa Masculina",
+   "mercado_destaque": "DE",
+   "orcamento": "high",
+   "estado": "a bater",
+   "anuncios": 34,
+   "dias_ativo": 21,
+   "data_inicio": null,
+   "alcance_eu": 212000,
+   "alcance_n": 5,
+   "referencia": 50000,
+   "preco_min": 69,
+   "preco_max": 89,
+   "moeda": "EUR",
+   "imagem_url": "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s7.webp",
+   "atualizado_em": "2026-12-01",
+   "produto_lojas": [
+    {
+     "link_produto": "https://north-harbour.example/products/quilted-puffer-vest",
+     "loja": "north-harbour.example",
+     "anuncios": 19,
+     "data_inicio": "2026-11-10",
+     "alcance_eu": 131000,
+     "meta_page_id": null
+    },
+    {
+     "link_produto": "https://fjord-supply.example/products/padded-gilet",
+     "loja": "fjord-supply.example",
+     "anuncios": 9,
+     "data_inicio": "2026-11-16",
+     "alcance_eu": 58000,
+     "meta_page_id": null
+    },
+    {
+     "link_produto": "https://bottega-ardesia.example/products/gilet-trapuntato",
+     "loja": "bottega-ardesia.example",
+     "anuncios": 6,
+     "data_inicio": "2026-11-21",
+     "alcance_eu": 23000,
+     "meta_page_id": null
+    }
+   ],
+   "produto_historico": [
+    {
+     "dia": "2026-11-25",
+     "anuncios_ativos": 27,
+     "alcance_eu": null
+    },
+    {
+     "dia": "2026-11-28",
+     "anuncios_ativos": 31,
+     "alcance_eu": null
+    },
+    {
+     "dia": "2026-12-01",
+     "anuncios_ativos": 34,
+     "alcance_eu": null
+    }
+   ]
+  },
+  {
+   "id_grupo": "holm-and-vale.example/products/suede-chelsea-boot",
+   "titulo": "Suede chelsea boot",
+   "nicho": "Roupa Masculina",
+   "mercado_destaque": "GB",
+   "orcamento": "high",
+   "estado": "a bater",
+   "anuncios": 26,
+   "dias_ativo": 44,
+   "data_inicio": null,
+   "alcance_eu": null,
+   "alcance_n": null,
+   "referencia": 50000,
+   "preco_min": 110,
+   "preco_max": 135,
+   "moeda": "GBP",
+   "imagem_url": "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s5.webp",
+   "atualizado_em": "2026-12-01",
+   "produto_lojas": [
+    {
+     "link_produto": "https://holm-and-vale.example/products/suede-chelsea-boot",
+     "loja": "holm-and-vale.example",
+     "anuncios": 26,
+     "data_inicio": "2026-10-18",
+     "alcance_eu": null,
+     "meta_page_id": null
+    }
+   ],
+   "produto_historico": [
+    {
+     "dia": "2026-11-26",
+     "anuncios_ativos": 24,
+     "alcance_eu": null
+    },
+    {
+     "dia": "2026-12-01",
+     "anuncios_ativos": 26,
+     "alcance_eu": null
+    }
+   ]
+  },
+  {
+   "id_grupo": "atelier-nord.example/products/camel-wool-overcoat",
+   "titulo": "Camel wool overcoat",
+   "nicho": "Roupa Masculina",
+   "mercado_destaque": "IT",
+   "orcamento": "mid",
+   "estado": "a bater",
+   "anuncios": 21,
+   "dias_ativo": 38,
+   "data_inicio": null,
+   "alcance_eu": 96000,
+   "alcance_n": 3,
+   "referencia": 50000,
+   "preco_min": 119,
+   "preco_max": 129,
+   "moeda": "EUR",
+   "imagem_url": "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s1.webp",
+   "atualizado_em": "2026-12-01",
+   "produto_lojas": [
+    {
+     "link_produto": "https://atelier-nord.example/products/camel-wool-overcoat",
+     "loja": "atelier-nord.example",
+     "anuncios": 14,
+     "data_inicio": "2026-10-24",
+     "alcance_eu": 71000,
+     "meta_page_id": null
+    },
+    {
+     "link_produto": "https://via-serena.example/products/cappotto-cammello",
+     "loja": "via-serena.example",
+     "anuncios": 7,
+     "data_inicio": "2026-11-08",
+     "alcance_eu": 25000,
+     "meta_page_id": null
+    }
+   ],
+   "produto_historico": [
+    {
+     "dia": "2026-11-24",
+     "anuncios_ativos": 15,
+     "alcance_eu": null
+    },
+    {
+     "dia": "2026-11-27",
+     "anuncios_ativos": 18,
+     "alcance_eu": null
+    },
+    {
+     "dia": "2026-12-01",
+     "anuncios_ativos": 21,
+     "alcance_eu": null
+    }
+   ]
+  },
+  {
+   "id_grupo": "studio-alba.example/products/ribbed-turtleneck",
+   "titulo": "Ribbed turtleneck",
+   "nicho": "Roupa Feminina",
+   "mercado_destaque": "FR",
+   "orcamento": "mid",
+   "estado": "a bater",
+   "anuncios": 18,
+   "dias_ativo": 33,
+   "data_inicio": null,
+   "alcance_eu": 64000,
+   "alcance_n": 3,
+   "referencia": 50000,
+   "preco_min": 39,
+   "preco_max": 49,
+   "moeda": "EUR",
+   "imagem_url": "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s2.webp",
+   "atualizado_em": "2026-12-01",
+   "produto_lojas": [
+    {
+     "link_produto": "https://studio-alba.example/products/ribbed-turtleneck",
+     "loja": "studio-alba.example",
+     "anuncios": 12,
+     "data_inicio": "2026-10-29",
+     "alcance_eu": 47000,
+     "meta_page_id": null
+    },
+    {
+     "link_produto": "https://lune-atelier.example/products/col-roule-cotele",
+     "loja": "lune-atelier.example",
+     "anuncios": 6,
+     "data_inicio": "2026-11-15",
+     "alcance_eu": 17000,
+     "meta_page_id": null
+    }
+   ],
+   "produto_historico": [
+    {
+     "dia": "2026-11-26",
+     "anuncios_ativos": 16,
+     "alcance_eu": null
+    },
+    {
+     "dia": "2026-11-30",
+     "anuncios_ativos": 18,
+     "alcance_eu": null
+    }
+   ]
+  },
+  {
+   "id_grupo": "maison-brume.example/products/cable-knit-jumper",
+   "titulo": "Chunky cable-knit jumper",
+   "nicho": "Roupa Feminina",
+   "mercado_destaque": "GB",
+   "orcamento": "low",
+   "estado": "a bater",
+   "anuncios": 12,
+   "dias_ativo": 27,
+   "data_inicio": null,
+   "alcance_eu": null,
+   "alcance_n": null,
+   "referencia": 50000,
+   "preco_min": 59,
+   "preco_max": 59,
+   "moeda": "GBP",
+   "imagem_url": "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s0.webp",
+   "atualizado_em": "2026-12-01",
+   "produto_lojas": [
+    {
+     "link_produto": "https://maison-brume.example/products/cable-knit-jumper",
+     "loja": "maison-brume.example",
+     "anuncios": 12,
+     "data_inicio": "2026-11-04",
+     "alcance_eu": null,
+     "meta_page_id": null
+    }
+   ],
+   "produto_historico": [
+    {
+     "dia": "2026-11-27",
+     "anuncios_ativos": 11,
+     "alcance_eu": null
+    },
+    {
+     "dia": "2026-12-01",
+     "anuncios_ativos": 12,
+     "alcance_eu": null
+    }
+   ]
+  },
+  {
+   "id_grupo": "lune-atelier.example/products/longline-wool-cardigan",
+   "titulo": "Longline wool cardigan",
+   "nicho": "Roupa Feminina",
+   "mercado_destaque": "DE",
+   "orcamento": "mid",
+   "estado": "a bater",
+   "anuncios": 11,
+   "dias_ativo": 29,
+   "data_inicio": null,
+   "alcance_eu": 38000,
+   "alcance_n": 2,
+   "referencia": 50000,
+   "preco_min": 74,
+   "preco_max": 84,
+   "moeda": "EUR",
+   "imagem_url": "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s4.webp",
+   "atualizado_em": "2026-12-01",
+   "produto_lojas": [
+    {
+     "link_produto": "https://lune-atelier.example/products/longline-wool-cardigan",
+     "loja": "lune-atelier.example",
+     "anuncios": 11,
+     "data_inicio": "2026-11-02",
+     "alcance_eu": 38000,
+     "meta_page_id": null
+    }
+   ],
+   "produto_historico": [
+    {
+     "dia": "2026-11-25",
+     "anuncios_ativos": 10,
+     "alcance_eu": null
+    },
+    {
+     "dia": "2026-11-30",
+     "anuncios_ativos": 11,
+     "alcance_eu": null
+    }
+   ]
+  },
+  {
+   "id_grupo": "casa-lumen.example/products/knitted-floor-pouf",
+   "titulo": "Knitted floor pouf",
+   "nicho": "House Decor",
+   "mercado_destaque": "FR",
+   "orcamento": "low",
+   "estado": "watching",
+   "anuncios": 5,
+   "dias_ativo": 9,
+   "data_inicio": null,
+   "alcance_eu": 9000,
+   "alcance_n": 1,
+   "referencia": 50000,
+   "preco_min": 45,
+   "preco_max": 45,
+   "moeda": "EUR",
+   "imagem_url": "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s6.webp",
+   "atualizado_em": "2026-12-01",
+   "produto_lojas": [
+    {
+     "link_produto": "https://casa-lumen.example/products/knitted-floor-pouf",
+     "loja": "casa-lumen.example",
+     "anuncios": 5,
+     "data_inicio": "2026-11-22",
+     "alcance_eu": 9000,
+     "meta_page_id": null
+    }
+   ],
+   "produto_historico": [
+    {
+     "dia": "2026-11-27",
+     "anuncios_ativos": 4,
+     "alcance_eu": null
+    },
+    {
+     "dia": "2026-12-01",
+     "anuncios_ativos": 5,
+     "alcance_eu": null
+    }
+   ]
+  }
+ ],
+ "lojas": {
+  "ranking": {
+   "IT": [
+    {
+     "posicao": 1,
+     "dominio": "atelier-nord.example",
+     "anuncios_meta": 46,
+     "variacao_7d": 6,
+     "anuncios_google": null,
+     "nichos": [
+      "Roupa Masculina"
+     ],
+     "meta_page_id": null,
+     "top_colecao": "https://atelier-nord.example/collections/camel-wool-coats",
+     "top_colecao_anuncios": 16,
+     "dia": "2026-12-01",
+     "logo_url": null,
+     "anuncios_maduros": 31,
+     "pct_novos_7d": 14,
+     "qualidade": "proven",
+     "alcance_top": 148000,
+     "alcance_top_n": "3 de 3",
+     "alcance_top_pais": "IT",
+     "alcance_em": "2026-11-30"
+    },
+    {
+     "posicao": 2,
+     "dominio": "via-serena.example",
+     "anuncios_meta": 41,
+     "variacao_7d": 3,
+     "anuncios_google": null,
+     "nichos": [
+      "Roupa Feminina"
+     ],
+     "meta_page_id": null,
+     "top_colecao": "https://via-serena.example/collections/belted-wrap-coats",
+     "top_colecao_anuncios": 14,
+     "dia": "2026-12-01",
+     "logo_url": null,
+     "anuncios_maduros": 27,
+     "pct_novos_7d": 18,
+     "qualidade": "proven",
+     "alcance_top": 96000,
+     "alcance_top_n": "3 de 3",
+     "alcance_top_pais": "IT",
+     "alcance_em": "2026-11-30"
+    },
+    {
+     "posicao": 3,
+     "dominio": "bottega-ardesia.example",
+     "anuncios_meta": 22,
+     "variacao_7d": -2,
+     "anuncios_google": null,
+     "nichos": [
+      "Roupa Masculina"
+     ],
+     "meta_page_id": null,
+     "top_colecao": "https://bottega-ardesia.example/collections/corduroy-overshirts",
+     "top_colecao_anuncios": 6,
+     "dia": "2026-12-01",
+     "logo_url": null,
+     "anuncios_maduros": 14,
+     "pct_novos_7d": 21,
+     "qualidade": "proven",
+     "alcance_top": 41000,
+     "alcance_top_n": "3 de 3",
+     "alcance_top_pais": "IT",
+     "alcance_em": "2026-11-30"
+    },
+    {
+     "posicao": 4,
+     "dominio": "studio-alba.example",
+     "anuncios_meta": 19,
+     "variacao_7d": 4,
+     "anuncios_google": null,
+     "nichos": [
+      "Roupa Feminina"
+     ],
+     "meta_page_id": null,
+     "top_colecao": "https://studio-alba.example/collections/ribbed-turtlenecks",
+     "top_colecao_anuncios": 12,
+     "dia": "2026-12-01",
+     "logo_url": null,
+     "anuncios_maduros": 9,
+     "pct_novos_7d": 36,
+     "qualidade": "proven",
+     "alcance_top": 22000,
+     "alcance_top_n": "3 de 3",
+     "alcance_top_pais": "IT",
+     "alcance_em": "2026-11-30"
+    },
+    {
+     "posicao": 5,
+     "dominio": "north-harbour.example",
+     "anuncios_meta": 15,
+     "variacao_7d": null,
+     "anuncios_google": null,
+     "nichos": [
+      "Roupa Masculina"
+     ],
+     "meta_page_id": null,
+     "top_colecao": "https://north-harbour.example/collections/quilted-puffer-vests",
+     "top_colecao_anuncios": 9,
+     "dia": "2026-12-01",
+     "logo_url": null,
+     "anuncios_maduros": 6,
+     "pct_novos_7d": 40,
+     "qualidade": "proven",
+     "alcance_top": null,
+     "alcance_top_n": null,
+     "alcance_top_pais": null,
+     "alcance_em": null
+    },
+    {
+     "posicao": 6,
+     "dominio": "casa-lumen.example",
+     "anuncios_meta": 24,
+     "variacao_7d": 9,
+     "anuncios_google": null,
+     "nichos": [
+      "House Decor"
+     ],
+     "meta_page_id": null,
+     "top_colecao": "https://casa-lumen.example/collections/knitted-floor-poufs",
+     "top_colecao_anuncios": 5,
+     "dia": "2026-12-01",
+     "logo_url": null,
+     "anuncios_maduros": 2,
+     "pct_novos_7d": 78,
+     "qualidade": "testing",
+     "alcance_top": 3000,
+     "alcance_top_n": "3 de 3",
+     "alcance_top_pais": "IT",
+     "alcance_em": "2026-11-30"
+    }
+   ],
+   "DE": [
+    {
+     "posicao": 1,
+     "dominio": "north-harbour.example",
+     "anuncios_meta": 57,
+     "variacao_7d": -5,
+     "anuncios_google": null,
+     "nichos": [
+      "Roupa Masculina"
+     ],
+     "meta_page_id": null,
+     "top_colecao": "https://north-harbour.example/collections/quilted-puffer-vests",
+     "top_colecao_anuncios": 9,
+     "dia": "2026-12-01",
+     "logo_url": null,
+     "anuncios_maduros": 38,
+     "pct_novos_7d": 12,
+     "qualidade": "proven",
+     "alcance_top": 131000,
+     "alcance_top_n": "3 de 3",
+     "alcance_top_pais": "DE",
+     "alcance_em": "2026-11-30"
+    },
+    {
+     "posicao": 2,
+     "dominio": "lune-atelier.example",
+     "anuncios_meta": 34,
+     "variacao_7d": 4,
+     "anuncios_google": null,
+     "nichos": [
+      "Roupa Feminina"
+     ],
+     "meta_page_id": null,
+     "top_colecao": "https://lune-atelier.example/collections/wool-cardigans",
+     "top_colecao_anuncios": 10,
+     "dia": "2026-12-01",
+     "logo_url": null,
+     "anuncios_maduros": 22,
+     "pct_novos_7d": 19,
+     "qualidade": "proven",
+     "alcance_top": 58000,
+     "alcance_top_n": "3 de 3",
+     "alcance_top_pais": "DE",
+     "alcance_em": "2026-11-30"
+    },
+    {
+     "posicao": 3,
+     "dominio": "fjord-supply.example",
+     "anuncios_meta": 25,
+     "variacao_7d": 0,
+     "anuncios_google": null,
+     "nichos": [
+      "Roupa Masculina"
+     ],
+     "meta_page_id": null,
+     "top_colecao": "https://fjord-supply.example/collections/merino-crew-sweaters",
+     "top_colecao_anuncios": 7,
+     "dia": "2026-12-01",
+     "logo_url": null,
+     "anuncios_maduros": 17,
+     "pct_novos_7d": 16,
+     "qualidade": "proven",
+     "alcance_top": 44000,
+     "alcance_top_n": "3 de 3",
+     "alcance_top_pais": "DE",
+     "alcance_em": "2026-11-30"
+    },
+    {
+     "posicao": 4,
+     "dominio": "atelier-nord.example",
+     "anuncios_meta": 21,
+     "variacao_7d": 7,
+     "anuncios_google": null,
+     "nichos": [
+      "Roupa Masculina"
+     ],
+     "meta_page_id": null,
+     "top_colecao": "https://atelier-nord.example/collections/camel-wool-coats",
+     "top_colecao_anuncios": 16,
+     "dia": "2026-12-01",
+     "logo_url": null,
+     "anuncios_maduros": 12,
+     "pct_novos_7d": 30,
+     "qualidade": "proven",
+     "alcance_top": 52000,
+     "alcance_top_n": "3 de 3",
+     "alcance_top_pais": "DE",
+     "alcance_em": "2026-11-30"
+    },
+    {
+     "posicao": 5,
+     "dominio": "studio-alba.example",
+     "anuncios_meta": 14,
+     "variacao_7d": 2,
+     "anuncios_google": null,
+     "nichos": [
+      "Roupa Feminina"
+     ],
+     "meta_page_id": null,
+     "top_colecao": "https://studio-alba.example/collections/ribbed-turtlenecks",
+     "top_colecao_anuncios": 12,
+     "dia": "2026-12-01",
+     "logo_url": null,
+     "anuncios_maduros": 8,
+     "pct_novos_7d": 28,
+     "qualidade": "proven",
+     "alcance_top": null,
+     "alcance_top_n": null,
+     "alcance_top_pais": null,
+     "alcance_em": null
+    },
+    {
+     "posicao": 6,
+     "dominio": "maison-clair.example",
+     "anuncios_meta": 31,
+     "variacao_7d": 12,
+     "anuncios_google": null,
+     "nichos": [
+      "House Decor"
+     ],
+     "meta_page_id": null,
+     "top_colecao": "https://maison-clair.example/collections/boucle-accent-cushions",
+     "top_colecao_anuncios": 10,
+     "dia": "2026-12-01",
+     "logo_url": null,
+     "anuncios_maduros": 1,
+     "pct_novos_7d": 84,
+     "qualidade": "testing",
+     "alcance_top": 2000,
+     "alcance_top_n": "3 de 3",
+     "alcance_top_pais": "DE",
+     "alcance_em": "2026-11-30"
+    }
+   ],
+   "GB": [
+    {
+     "posicao": 1,
+     "dominio": "holm-and-vale.example",
+     "anuncios_meta": 58,
+     "variacao_7d": 2,
+     "anuncios_google": null,
+     "nichos": [
+      "Roupa Masculina"
+     ],
+     "meta_page_id": null,
+     "top_colecao": "https://holm-and-vale.example/collections/suede-chelsea-boots",
+     "top_colecao_anuncios": 14,
+     "dia": "2026-12-01",
+     "logo_url": null,
+     "anuncios_maduros": 41,
+     "pct_novos_7d": 10,
+     "qualidade": "proven",
+     "alcance_top": null,
+     "alcance_top_n": null,
+     "alcance_top_pais": null,
+     "alcance_em": null
+    },
+    {
+     "posicao": 2,
+     "dominio": "maison-brume.example",
+     "anuncios_meta": 44,
+     "variacao_7d": 5,
+     "anuncios_google": null,
+     "nichos": [
+      "Roupa Feminina"
+     ],
+     "meta_page_id": null,
+     "top_colecao": "https://maison-brume.example/collections/chunky-cable-knits",
+     "top_colecao_anuncios": 15,
+     "dia": "2026-12-01",
+     "logo_url": null,
+     "anuncios_maduros": 29,
+     "pct_novos_7d": 17,
+     "qualidade": "proven",
+     "alcance_top": null,
+     "alcance_top_n": null,
+     "alcance_top_pais": null,
+     "alcance_em": null
+    },
+    {
+     "posicao": 3,
+     "dominio": "lune-atelier.example",
+     "anuncios_meta": 20,
+     "variacao_7d": -1,
+     "anuncios_google": null,
+     "nichos": [
+      "Roupa Feminina"
+     ],
+     "meta_page_id": null,
+     "top_colecao": "https://lune-atelier.example/collections/wool-cardigans",
+     "top_colecao_anuncios": 10,
+     "dia": "2026-12-01",
+     "logo_url": null,
+     "anuncios_maduros": 13,
+     "pct_novos_7d": 22,
+     "qualidade": "proven",
+     "alcance_top": null,
+     "alcance_top_n": null,
+     "alcance_top_pais": null,
+     "alcance_em": null
+    },
+    {
+     "posicao": 4,
+     "dominio": "fjord-supply.example",
+     "anuncios_meta": 16,
+     "variacao_7d": 0,
+     "anuncios_google": null,
+     "nichos": [
+      "Roupa Masculina"
+     ],
+     "meta_page_id": null,
+     "top_colecao": "https://fjord-supply.example/collections/merino-crew-sweaters",
+     "top_colecao_anuncios": 7,
+     "dia": "2026-12-01",
+     "logo_url": null,
+     "anuncios_maduros": 9,
+     "pct_novos_7d": 25,
+     "qualidade": "proven",
+     "alcance_top": null,
+     "alcance_top_n": null,
+     "alcance_top_pais": null,
+     "alcance_em": null
+    },
+    {
+     "posicao": 5,
+     "dominio": "hearth-and-loom.example",
+     "anuncios_meta": 27,
+     "variacao_7d": 11,
+     "anuncios_google": null,
+     "nichos": [
+      "House Decor"
+     ],
+     "meta_page_id": null,
+     "top_colecao": "https://hearth-and-loom.example/collections/linen-table-runners",
+     "top_colecao_anuncios": 6,
+     "dia": "2026-12-01",
+     "logo_url": null,
+     "anuncios_maduros": 3,
+     "pct_novos_7d": 81,
+     "qualidade": "testing",
+     "alcance_top": null,
+     "alcance_top_n": null,
+     "alcance_top_pais": null,
+     "alcance_em": null
+    }
+   ],
+   "FR": [
+    {
+     "posicao": 1,
+     "dominio": "studio-alba.example",
+     "anuncios_meta": 47,
+     "variacao_7d": 4,
+     "anuncios_google": null,
+     "nichos": [
+      "Roupa Feminina"
+     ],
+     "meta_page_id": null,
+     "top_colecao": "https://studio-alba.example/collections/ribbed-turtlenecks",
+     "top_colecao_anuncios": 12,
+     "dia": "2026-12-01",
+     "logo_url": null,
+     "anuncios_maduros": 33,
+     "pct_novos_7d": 13,
+     "qualidade": "proven",
+     "alcance_top": 64000,
+     "alcance_top_n": "3 de 3",
+     "alcance_top_pais": "FR",
+     "alcance_em": "2026-11-30"
+    },
+    {
+     "posicao": 2,
+     "dominio": "maison-clair.example",
+     "anuncios_meta": 30,
+     "variacao_7d": 1,
+     "anuncios_google": null,
+     "nichos": [
+      "House Decor"
+     ],
+     "meta_page_id": null,
+     "top_colecao": "https://maison-clair.example/collections/boucle-accent-cushions",
+     "top_colecao_anuncios": 10,
+     "dia": "2026-12-01",
+     "logo_url": null,
+     "anuncios_maduros": 21,
+     "pct_novos_7d": 20,
+     "qualidade": "proven",
+     "alcance_top": 37000,
+     "alcance_top_n": "3 de 3",
+     "alcance_top_pais": "FR",
+     "alcance_em": "2026-11-30"
+    },
+    {
+     "posicao": 3,
+     "dominio": "via-serena.example",
+     "anuncios_meta": 26,
+     "variacao_7d": 3,
+     "anuncios_google": null,
+     "nichos": [
+      "Roupa Feminina"
+     ],
+     "meta_page_id": null,
+     "top_colecao": "https://via-serena.example/collections/belted-wrap-coats",
+     "top_colecao_anuncios": 14,
+     "dia": "2026-12-01",
+     "logo_url": null,
+     "anuncios_maduros": 15,
+     "pct_novos_7d": 24,
+     "qualidade": "proven",
+     "alcance_top": 29000,
+     "alcance_top_n": "3 de 3",
+     "alcance_top_pais": "FR",
+     "alcance_em": "2026-11-30"
+    },
+    {
+     "posicao": 4,
+     "dominio": "casa-lumen.example",
+     "anuncios_meta": 13,
+     "variacao_7d": 2,
+     "anuncios_google": null,
+     "nichos": [
+      "House Decor"
+     ],
+     "meta_page_id": null,
+     "top_colecao": "https://casa-lumen.example/collections/knitted-floor-poufs",
+     "top_colecao_anuncios": 5,
+     "dia": "2026-12-01",
+     "logo_url": null,
+     "anuncios_maduros": 7,
+     "pct_novos_7d": 31,
+     "qualidade": "proven",
+     "alcance_top": 9000,
+     "alcance_top_n": "3 de 3",
+     "alcance_top_pais": "FR",
+     "alcance_em": "2026-11-30"
+    },
+    {
+     "posicao": 5,
+     "dominio": "maison-brume.example",
+     "anuncios_meta": 22,
+     "variacao_7d": 8,
+     "anuncios_google": null,
+     "nichos": [
+      "Roupa Feminina"
+     ],
+     "meta_page_id": null,
+     "top_colecao": "https://maison-brume.example/collections/chunky-cable-knits",
+     "top_colecao_anuncios": 15,
+     "dia": "2026-12-01",
+     "logo_url": null,
+     "anuncios_maduros": 4,
+     "pct_novos_7d": 73,
+     "qualidade": "testing",
+     "alcance_top": 4000,
+     "alcance_top_n": "3 de 3",
+     "alcance_top_pais": "FR",
+     "alcance_em": "2026-11-30"
+    }
+   ],
+   "US": [
+    {
+     "posicao": 1,
+     "dominio": "hearth-and-loom.example",
+     "anuncios_meta": 39,
+     "variacao_7d": 3,
+     "anuncios_google": null,
+     "nichos": [
+      "House Decor"
+     ],
+     "meta_page_id": null,
+     "top_colecao": "https://hearth-and-loom.example/collections/linen-table-runners",
+     "top_colecao_anuncios": 6,
+     "dia": "2026-12-01",
+     "logo_url": null,
+     "anuncios_maduros": 24,
+     "pct_novos_7d": 15,
+     "qualidade": "proven",
+     "alcance_top": null,
+     "alcance_top_n": null,
+     "alcance_top_pais": null,
+     "alcance_em": null
+    },
+    {
+     "posicao": 2,
+     "dominio": "holm-and-vale.example",
+     "anuncios_meta": 28,
+     "variacao_7d": -3,
+     "anuncios_google": null,
+     "nichos": [
+      "Roupa Masculina"
+     ],
+     "meta_page_id": null,
+     "top_colecao": "https://holm-and-vale.example/collections/suede-chelsea-boots",
+     "top_colecao_anuncios": 14,
+     "dia": "2026-12-01",
+     "logo_url": null,
+     "anuncios_maduros": 19,
+     "pct_novos_7d": 18,
+     "qualidade": "proven",
+     "alcance_top": null,
+     "alcance_top_n": null,
+     "alcance_top_pais": null,
+     "alcance_em": null
+    },
+    {
+     "posicao": 3,
+     "dominio": "atelier-nord.example",
+     "anuncios_meta": 23,
+     "variacao_7d": 2,
+     "anuncios_google": null,
+     "nichos": [
+      "Roupa Masculina"
+     ],
+     "meta_page_id": null,
+     "top_colecao": "https://atelier-nord.example/collections/camel-wool-coats",
+     "top_colecao_anuncios": 16,
+     "dia": "2026-12-01",
+     "logo_url": null,
+     "anuncios_maduros": 16,
+     "pct_novos_7d": 19,
+     "qualidade": "proven",
+     "alcance_top": null,
+     "alcance_top_n": null,
+     "alcance_top_pais": null,
+     "alcance_em": null
+    },
+    {
+     "posicao": 4,
+     "dominio": "maison-brume.example",
+     "anuncios_meta": 17,
+     "variacao_7d": 1,
+     "anuncios_google": null,
+     "nichos": [
+      "Roupa Feminina"
+     ],
+     "meta_page_id": null,
+     "top_colecao": "https://maison-brume.example/collections/chunky-cable-knits",
+     "top_colecao_anuncios": 15,
+     "dia": "2026-12-01",
+     "logo_url": null,
+     "anuncios_maduros": 11,
+     "pct_novos_7d": 27,
+     "qualidade": "proven",
+     "alcance_top": null,
+     "alcance_top_n": null,
+     "alcance_top_pais": null,
+     "alcance_em": null
+    },
+    {
+     "posicao": 5,
+     "dominio": "north-harbour.example",
+     "anuncios_meta": 15,
+     "variacao_7d": 0,
+     "anuncios_google": null,
+     "nichos": [
+      "Roupa Masculina"
+     ],
+     "meta_page_id": null,
+     "top_colecao": "https://north-harbour.example/collections/quilted-puffer-vests",
+     "top_colecao_anuncios": 9,
+     "dia": "2026-12-01",
+     "logo_url": null,
+     "anuncios_maduros": 9,
+     "pct_novos_7d": 22,
+     "qualidade": "proven",
+     "alcance_top": null,
+     "alcance_top_n": null,
+     "alcance_top_pais": null,
+     "alcance_em": null
+    },
+    {
+     "posicao": 6,
+     "dominio": "lune-atelier.example",
+     "anuncios_meta": 12,
+     "variacao_7d": null,
+     "anuncios_google": null,
+     "nichos": [
+      "Roupa Feminina"
+     ],
+     "meta_page_id": null,
+     "top_colecao": "https://lune-atelier.example/collections/wool-cardigans",
+     "top_colecao_anuncios": 10,
+     "dia": "2026-12-01",
+     "logo_url": null,
+     "anuncios_maduros": 7,
+     "pct_novos_7d": 33,
+     "qualidade": "proven",
+     "alcance_top": null,
+     "alcance_top_n": null,
+     "alcance_top_pais": null,
+     "alcance_em": null
+    },
+    {
+     "posicao": 7,
+     "dominio": "fjord-supply.example",
+     "anuncios_meta": 9,
+     "variacao_7d": 1,
+     "anuncios_google": null,
+     "nichos": [
+      "Roupa Masculina"
+     ],
+     "meta_page_id": null,
+     "top_colecao": "https://fjord-supply.example/collections/merino-crew-sweaters",
+     "top_colecao_anuncios": 7,
+     "dia": "2026-12-01",
+     "logo_url": null,
+     "anuncios_maduros": 4,
+     "pct_novos_7d": 38,
+     "qualidade": "proven",
+     "alcance_top": null,
+     "alcance_top_n": null,
+     "alcance_top_pais": null,
+     "alcance_em": null
+    },
+    {
+     "posicao": 8,
+     "dominio": "maison-clair.example",
+     "anuncios_meta": 21,
+     "variacao_7d": 6,
+     "anuncios_google": null,
+     "nichos": [
+      "House Decor"
+     ],
+     "meta_page_id": null,
+     "top_colecao": "https://maison-clair.example/collections/boucle-accent-cushions",
+     "top_colecao_anuncios": 10,
+     "dia": "2026-12-01",
+     "logo_url": null,
+     "anuncios_maduros": 2,
+     "pct_novos_7d": 70,
+     "qualidade": "testing",
+     "alcance_top": null,
+     "alcance_top_n": null,
+     "alcance_top_pais": null,
+     "alcance_em": null
+    }
+   ]
+  },
+  "paginas": {
+   "atelier-nord.example": {
+    "dominio": "atelier-nord.example",
+    "nichos": [
+     "Roupa Masculina"
+    ],
+    "meta_page_id": null,
+    "so_google": false,
+    "descricao": "Men’s coats and knitwear at €79–129, shipping across Italy and Germany from a European warehouse in 3–6 days.",
+    "logo_url": null,
+    "alcance_top": 148000,
+    "alcance_top_n": "3 de 3",
+    "alcance_top_pais": "IT",
+    "alcance_em": "2026-11-30",
+    "qualidade": "proven"
+   }
+  },
+  "top_colecoes": {
+   "atelier-nord.example": [
+    {
+     "ordem": 1,
+     "link_colecao": "https://atelier-nord.example/collections/camel-wool-coats",
+     "anuncios": 16,
+     "desde": "2026-10-24",
+     "visto_em": "2026-11-30"
+    },
+    {
+     "ordem": 2,
+     "link_colecao": "https://atelier-nord.example/collections/merino-scarves",
+     "anuncios": 11,
+     "desde": "2026-11-06",
+     "visto_em": "2026-11-30"
+    },
+    {
+     "ordem": 3,
+     "link_colecao": "https://atelier-nord.example/collections/leather-gloves",
+     "anuncios": 8,
+     "desde": "2026-11-15",
+     "visto_em": "2026-11-30"
+    }
+   ]
+  },
+  "historico": {
+   "atelier-nord.example": [
+    {
+     "dia": "2026-11-12",
+     "pais": "IT",
+     "anuncios_meta": 27,
+     "anuncios_google": null,
+     "anuncios_maduros": null,
+     "pct_novos_7d": null
+    },
+    {
+     "dia": "2026-11-13",
+     "pais": "IT",
+     "anuncios_meta": 28,
+     "anuncios_google": null,
+     "anuncios_maduros": null,
+     "pct_novos_7d": null
+    },
+    {
+     "dia": "2026-11-14",
+     "pais": "IT",
+     "anuncios_meta": 29,
+     "anuncios_google": null,
+     "anuncios_maduros": null,
+     "pct_novos_7d": null
+    },
+    {
+     "dia": "2026-11-15",
+     "pais": "IT",
+     "anuncios_meta": 30,
+     "anuncios_google": null,
+     "anuncios_maduros": null,
+     "pct_novos_7d": null
+    },
+    {
+     "dia": "2026-11-16",
+     "pais": "IT",
+     "anuncios_meta": 31,
+     "anuncios_google": null,
+     "anuncios_maduros": null,
+     "pct_novos_7d": null
+    },
+    {
+     "dia": "2026-11-17",
+     "pais": "IT",
+     "anuncios_meta": 32,
+     "anuncios_google": null,
+     "anuncios_maduros": null,
+     "pct_novos_7d": null
+    },
+    {
+     "dia": "2026-11-18",
+     "pais": "IT",
+     "anuncios_meta": 33,
+     "anuncios_google": null,
+     "anuncios_maduros": null,
+     "pct_novos_7d": null
+    },
+    {
+     "dia": "2026-11-18",
+     "pais": "DE",
+     "anuncios_meta": 8,
+     "anuncios_google": null,
+     "anuncios_maduros": null,
+     "pct_novos_7d": null
+    },
+    {
+     "dia": "2026-11-19",
+     "pais": "IT",
+     "anuncios_meta": 34,
+     "anuncios_google": null,
+     "anuncios_maduros": null,
+     "pct_novos_7d": null
+    },
+    {
+     "dia": "2026-11-19",
+     "pais": "DE",
+     "anuncios_meta": 9,
+     "anuncios_google": null,
+     "anuncios_maduros": null,
+     "pct_novos_7d": null
+    },
+    {
+     "dia": "2026-11-20",
+     "pais": "IT",
+     "anuncios_meta": 35,
+     "anuncios_google": null,
+     "anuncios_maduros": null,
+     "pct_novos_7d": null
+    },
+    {
+     "dia": "2026-11-20",
+     "pais": "DE",
+     "anuncios_meta": 10,
+     "anuncios_google": null,
+     "anuncios_maduros": null,
+     "pct_novos_7d": null
+    },
+    {
+     "dia": "2026-11-21",
+     "pais": "IT",
+     "anuncios_meta": 36,
+     "anuncios_google": null,
+     "anuncios_maduros": null,
+     "pct_novos_7d": null
+    },
+    {
+     "dia": "2026-11-21",
+     "pais": "DE",
+     "anuncios_meta": 11,
+     "anuncios_google": null,
+     "anuncios_maduros": null,
+     "pct_novos_7d": null
+    },
+    {
+     "dia": "2026-11-22",
+     "pais": "IT",
+     "anuncios_meta": 37,
+     "anuncios_google": null,
+     "anuncios_maduros": null,
+     "pct_novos_7d": null
+    },
+    {
+     "dia": "2026-11-22",
+     "pais": "DE",
+     "anuncios_meta": 12,
+     "anuncios_google": null,
+     "anuncios_maduros": null,
+     "pct_novos_7d": null
+    },
+    {
+     "dia": "2026-11-23",
+     "pais": "IT",
+     "anuncios_meta": 38,
+     "anuncios_google": null,
+     "anuncios_maduros": null,
+     "pct_novos_7d": null
+    },
+    {
+     "dia": "2026-11-23",
+     "pais": "DE",
+     "anuncios_meta": 13,
+     "anuncios_google": null,
+     "anuncios_maduros": null,
+     "pct_novos_7d": null
+    },
+    {
+     "dia": "2026-11-24",
+     "pais": "IT",
+     "anuncios_meta": 39,
+     "anuncios_google": null,
+     "anuncios_maduros": null,
+     "pct_novos_7d": null
+    },
+    {
+     "dia": "2026-11-24",
+     "pais": "DE",
+     "anuncios_meta": 14,
+     "anuncios_google": null,
+     "anuncios_maduros": null,
+     "pct_novos_7d": null
+    },
+    {
+     "dia": "2026-11-25",
+     "pais": "IT",
+     "anuncios_meta": 40,
+     "anuncios_google": null,
+     "anuncios_maduros": null,
+     "pct_novos_7d": null
+    },
+    {
+     "dia": "2026-11-25",
+     "pais": "DE",
+     "anuncios_meta": 15,
+     "anuncios_google": null,
+     "anuncios_maduros": null,
+     "pct_novos_7d": null
+    },
+    {
+     "dia": "2026-11-26",
+     "pais": "IT",
+     "anuncios_meta": 41,
+     "anuncios_google": null,
+     "anuncios_maduros": 25,
+     "pct_novos_7d": null
+    },
+    {
+     "dia": "2026-11-26",
+     "pais": "DE",
+     "anuncios_meta": 16,
+     "anuncios_google": null,
+     "anuncios_maduros": null,
+     "pct_novos_7d": null
+    },
+    {
+     "dia": "2026-11-27",
+     "pais": "IT",
+     "anuncios_meta": 42,
+     "anuncios_google": null,
+     "anuncios_maduros": 26,
+     "pct_novos_7d": null
+    },
+    {
+     "dia": "2026-11-27",
+     "pais": "DE",
+     "anuncios_meta": 17,
+     "anuncios_google": null,
+     "anuncios_maduros": null,
+     "pct_novos_7d": null
+    },
+    {
+     "dia": "2026-11-28",
+     "pais": "IT",
+     "anuncios_meta": 43,
+     "anuncios_google": null,
+     "anuncios_maduros": 27,
+     "pct_novos_7d": null
+    },
+    {
+     "dia": "2026-11-28",
+     "pais": "DE",
+     "anuncios_meta": 18,
+     "anuncios_google": null,
+     "anuncios_maduros": null,
+     "pct_novos_7d": null
+    },
+    {
+     "dia": "2026-11-29",
+     "pais": "IT",
+     "anuncios_meta": 44,
+     "anuncios_google": null,
+     "anuncios_maduros": 28,
+     "pct_novos_7d": null
+    },
+    {
+     "dia": "2026-11-29",
+     "pais": "DE",
+     "anuncios_meta": 19,
+     "anuncios_google": null,
+     "anuncios_maduros": null,
+     "pct_novos_7d": null
+    },
+    {
+     "dia": "2026-11-30",
+     "pais": "IT",
+     "anuncios_meta": 45,
+     "anuncios_google": null,
+     "anuncios_maduros": 29,
+     "pct_novos_7d": null
+    },
+    {
+     "dia": "2026-11-30",
+     "pais": "DE",
+     "anuncios_meta": 20,
+     "anuncios_google": null,
+     "anuncios_maduros": null,
+     "pct_novos_7d": null
+    },
+    {
+     "dia": "2026-12-01",
+     "pais": "IT",
+     "anuncios_meta": 46,
+     "anuncios_google": null,
+     "anuncios_maduros": 31,
+     "pct_novos_7d": 14
+    },
+    {
+     "dia": "2026-12-01",
+     "pais": "DE",
+     "anuncios_meta": 21,
+     "anuncios_google": null,
+     "anuncios_maduros": 12,
+     "pct_novos_7d": 30
+    }
+   ]
+  }
+ },
+ "trending": {
+  "keywords": [
+   {
+    "pais": "GB",
+    "keyword": "wool coat men",
+    "keyword_en": null,
+    "nicho": "Roupa Masculina",
+    "d30": 46,
+    "pico_mes": 12,
+    "related": [
+     "camel coat men",
+     "long wool coat"
+    ],
+    "anuncios_meta": 212,
+    "lojas_seguidas": 9,
+    "colecoes": [
+     "https://atelier-nord.example/collections/camel-wool-coats"
+    ],
+    "atualizado_em": "2026-12-01",
+    "volume_mensal": 40500,
+    "proximo_pico": "2026-12-07",
+    "subida_esperada": 22
+   },
+   {
+    "pais": "GB",
+    "keyword": "cable knit jumper",
+    "keyword_en": null,
+    "nicho": "Roupa Feminina",
+    "d30": 38,
+    "pico_mes": 12,
+    "related": [
+     "chunky knit jumper"
+    ],
+    "anuncios_meta": 164,
+    "lojas_seguidas": 7,
+    "colecoes": [
+     "https://maison-brume.example/collections/chunky-cable-knits"
+    ],
+    "atualizado_em": "2026-12-01",
+    "volume_mensal": 33100,
+    "proximo_pico": "2026-12-14",
+    "subida_esperada": 31
+   },
+   {
+    "pais": "GB",
+    "keyword": "chelsea boots men",
+    "keyword_en": null,
+    "nicho": "Roupa Masculina",
+    "d30": 21,
+    "pico_mes": 11,
+    "related": [],
+    "anuncios_meta": 131,
+    "lojas_seguidas": 6,
+    "colecoes": [
+     "https://holm-and-vale.example/collections/suede-chelsea-boots"
+    ],
+    "atualizado_em": "2026-12-01",
+    "volume_mensal": 60500,
+    "proximo_pico": null,
+    "subida_esperada": null
+   },
+   {
+    "pais": "GB",
+    "keyword": "puffer vest",
+    "keyword_en": null,
+    "nicho": "Roupa Masculina",
+    "d30": 17,
+    "pico_mes": 1,
+    "related": [],
+    "anuncios_meta": 97,
+    "lojas_seguidas": 5,
+    "colecoes": [
+     "https://north-harbour.example/collections/quilted-puffer-vests"
+    ],
+    "atualizado_em": "2026-12-01",
+    "volume_mensal": 14800,
+    "proximo_pico": "2027-01-04",
+    "subida_esperada": 44
+   },
+   {
+    "pais": "GB",
+    "keyword": "wrap coat women",
+    "keyword_en": null,
+    "nicho": "Roupa Feminina",
+    "d30": 12,
+    "pico_mes": 1,
+    "related": [],
+    "anuncios_meta": 88,
+    "lojas_seguidas": 4,
+    "colecoes": [
+     "https://via-serena.example/collections/belted-wrap-coats"
+    ],
+    "atualizado_em": "2026-12-01",
+    "volume_mensal": 9900,
+    "proximo_pico": "2027-01-11",
+    "subida_esperada": 27
+   },
+   {
+    "pais": "GB",
+    "keyword": "boucle cushion",
+    "keyword_en": null,
+    "nicho": "House Decor",
+    "d30": 9,
+    "pico_mes": 2,
+    "related": [],
+    "anuncios_meta": 41,
+    "lojas_seguidas": 3,
+    "colecoes": [
+     "https://maison-clair.example/collections/boucl-accent-cushions"
+    ],
+    "atualizado_em": "2026-12-01",
+    "volume_mensal": 5400,
+    "proximo_pico": "2027-02-01",
+    "subida_esperada": 58
+   },
+   {
+    "pais": "GB",
+    "keyword": "linen table runner",
+    "keyword_en": null,
+    "nicho": "House Decor",
+    "d30": -6,
+    "pico_mes": 4,
+    "related": [],
+    "anuncios_meta": 23,
+    "lojas_seguidas": 2,
+    "colecoes": [
+     "https://hearth-and-loom.example/collections/linen-table-runners"
+    ],
+    "atualizado_em": "2026-12-01",
+    "volume_mensal": 3600,
+    "proximo_pico": null,
+    "subida_esperada": null
+   },
+   {
+    "pais": "GB",
+    "keyword": "floor pouf",
+    "keyword_en": null,
+    "nicho": "House Decor",
+    "d30": -11,
+    "pico_mes": 3,
+    "related": [],
+    "anuncios_meta": 19,
+    "lojas_seguidas": 1,
+    "colecoes": [
+     "https://casa-lumen.example/collections/knitted-floor-poufs"
+    ],
+    "atualizado_em": "2026-12-01",
+    "volume_mensal": 2900,
+    "proximo_pico": null,
+    "subida_esperada": null
+   },
+   {
+    "pais": "IT",
+    "keyword": "cappotto cammello uomo",
+    "keyword_en": "Men camel coat",
+    "nicho": "Roupa Masculina",
+    "d30": 52,
+    "pico_mes": 12,
+    "related": [
+     "cappotto lana uomo"
+    ],
+    "anuncios_meta": 176,
+    "lojas_seguidas": 6,
+    "colecoes": [
+     "https://atelier-nord.example/collections/camel-wool-coats"
+    ],
+    "atualizado_em": "2026-12-01",
+    "volume_mensal": 18100,
+    "proximo_pico": "2026-12-07",
+    "subida_esperada": 26
+   },
+   {
+    "pais": "IT",
+    "keyword": "cappotto a vestaglia",
+    "keyword_en": "Wrap coat",
+    "nicho": "Roupa Feminina",
+    "d30": 33,
+    "pico_mes": 1,
+    "related": [],
+    "anuncios_meta": 94,
+    "lojas_seguidas": 4,
+    "colecoes": [
+     "https://via-serena.example/collections/belted-wrap-coats"
+    ],
+    "atualizado_em": "2026-12-01",
+    "volume_mensal": 8100,
+    "proximo_pico": "2027-01-04",
+    "subida_esperada": 35
+   },
+   {
+    "pais": "IT",
+    "keyword": "camicia velluto uomo",
+    "keyword_en": "Men corduroy shirt",
+    "nicho": "Roupa Masculina",
+    "d30": 14,
+    "pico_mes": 11,
+    "related": [],
+    "anuncios_meta": 52,
+    "lojas_seguidas": 3,
+    "colecoes": [
+     "https://bottega-ardesia.example/collections/corduroy-overshirts"
+    ],
+    "atualizado_em": "2026-12-01",
+    "volume_mensal": 4400,
+    "proximo_pico": null,
+    "subida_esperada": null
+   },
+   {
+    "pais": "IT",
+    "keyword": "cuscini bouclé",
+    "keyword_en": "Bouclé cushions",
+    "nicho": "House Decor",
+    "d30": 8,
+    "pico_mes": 2,
+    "related": [],
+    "anuncios_meta": 27,
+    "lojas_seguidas": 2,
+    "colecoes": [],
+    "atualizado_em": "2026-12-01",
+    "volume_mensal": 2400,
+    "proximo_pico": "2027-02-08",
+    "subida_esperada": 49
+   }
+  ],
+  "series": [
+   {
+    "pais": "GB",
+    "keyword": "wool coat men",
+    "inicio": "2025-12-08",
+    "google": [99, 100, 99, 94, 88, 80, 71, 61, 52, 44, 36, 30, 25, 22, 19, 17, 16, 15, 15, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 15, 15, 16, 17, 19, 22, 25, 30, 36, 44, 52, 61, 71, 80, 88, 94],
+    "anuncios_meta": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, 90, 98, 106, 114, 123, 131, 139, 147, 155, 163, 171, 179, 188, 196, 204, 212]
+   },
+   {
+    "pais": "GB",
+    "keyword": "cable knit jumper",
+    "inicio": "2025-12-08",
+    "google": [94, 99, 100, 99, 94, 87, 79, 69, 59, 50, 41, 33, 27, 22, 18, 15, 13, 12, 11, 11, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 11, 11, 12, 13, 15, 18, 22, 27, 33, 41, 50, 59, 69, 79, 87],
+    "anuncios_meta": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, 70, 76, 83, 89, 95, 101, 108, 114, 120, 126, 133, 139, 145, 151, 158, 164]
+   },
+   {
+    "pais": "GB",
+    "keyword": "chelsea boots men",
+    "inicio": "2025-12-08",
+    "google": [90, 84, 76, 68, 61, 54, 48, 43, 39, 36, 34, 33, 32, 31, 31, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 31, 31, 32, 33, 34, 36, 39, 43, 48, 54, 61, 68, 76, 84, 90, 95, 99, 100, 99, 95],
+    "anuncios_meta": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, 80, 83, 87, 90, 94, 97, 100, 104, 107, 111, 114, 117, 121, 124, 128, 131]
+   },
+   {
+    "pais": "GB",
+    "keyword": "puffer vest",
+    "inicio": "2025-12-08",
+    "google": [81, 89, 95, 99, 100, 99, 95, 89, 81, 72, 63, 54, 46, 39, 33, 29, 25, 23, 21, 20, 19, 19, 18, 18, 18, 18, 18, 18, 18, 18, 18, 18, 18, 18, 18, 18, 18, 18, 18, 19, 19, 20, 21, 23, 25, 29, 33, 39, 46, 54, 63, 72],
+    "anuncios_meta": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, 50, 53, 56, 59, 63, 66, 69, 72, 75, 78, 81, 84, 88, 91, 94, 97]
+   },
+   {
+    "pais": "GB",
+    "keyword": "wrap coat women",
+    "inicio": "2025-12-08",
+    "google": [70, 79, 88, 94, 99, 100, 99, 94, 88, 79, 70, 60, 51, 42, 35, 29, 24, 20, 17, 15, 14, 13, 13, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 13, 13, 14, 15, 17, 20, 24, 29, 35, 42, 51, 60],
+    "anuncios_meta": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, 40, 43, 46, 50, 53, 56, 59, 62, 66, 69, 72, 75, 78, 82, 85, 88]
+   },
+   {
+    "pais": "GB",
+    "keyword": "boucle cushion",
+    "inicio": "2025-12-08",
+    "google": [57, 64, 71, 78, 85, 91, 96, 99, 100, 99, 96, 91, 85, 78, 71, 64, 57, 52, 47, 44, 41, 39, 37, 37, 36, 36, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 36, 36, 37, 37, 39, 41, 44, 47, 52],
+    "anuncios_meta": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, 25, 26, 27, 28, 29, 30, 31, 32, 34, 35, 36, 37, 38, 39, 40, 41]
+   },
+   {
+    "pais": "GB",
+    "keyword": "linen table runner",
+    "inicio": "2025-12-08",
+    "google": [40, 40, 40, 41, 41, 42, 44, 45, 48, 51, 56, 61, 67, 73, 80, 86, 92, 96, 99, 100, 99, 96, 92, 86, 80, 73, 67, 61, 56, 51, 48, 45, 44, 42, 41, 41, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40],
+    "anuncios_meta": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, 30, 30, 29, 29, 28, 28, 27, 27, 26, 26, 25, 25, 24, 24, 23, 23]
+   },
+   {
+    "pais": "GB",
+    "keyword": "floor pouf",
+    "inicio": "2025-12-08",
+    "google": [47, 48, 50, 52, 55, 59, 64, 69, 75, 81, 87, 92, 96, 99, 100, 99, 96, 92, 87, 81, 75, 69, 64, 59, 55, 52, 50, 48, 47, 46, 46, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 46, 46],
+    "anuncios_meta": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, 28, 27, 27, 26, 26, 25, 24, 24, 23, 23, 22, 21, 21, 20, 20, 19]
+   },
+   {
+    "pais": "IT",
+    "keyword": "cappotto cammello uomo",
+    "inicio": "2025-12-08",
+    "google": [99, 100, 99, 94, 87, 79, 69, 59, 50, 41, 33, 27, 22, 18, 15, 13, 12, 11, 11, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 11, 11, 12, 13, 15, 18, 22, 27, 33, 41, 50, 59, 69, 79, 87, 94],
+    "anuncios_meta": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, 80, 86, 93, 99, 106, 112, 118, 125, 131, 138, 144, 150, 157, 163, 170, 176]
+   },
+   {
+    "pais": "IT",
+    "keyword": "cappotto a vestaglia",
+    "inicio": "2025-12-08",
+    "google": [80, 88, 94, 99, 100, 99, 94, 88, 80, 71, 61, 52, 44, 36, 30, 25, 22, 19, 17, 16, 15, 15, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 15, 15, 16, 17, 19, 22, 25, 30, 36, 44, 52, 61, 71],
+    "anuncios_meta": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, 40, 44, 47, 51, 54, 58, 62, 65, 69, 72, 76, 80, 83, 87, 90, 94]
+   },
+   {
+    "pais": "IT",
+    "keyword": "camicia velluto uomo",
+    "inicio": "2025-12-08",
+    "google": [89, 81, 73, 64, 55, 48, 41, 35, 31, 27, 25, 23, 22, 21, 21, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 21, 21, 22, 23, 25, 27, 31, 35, 41, 48, 55, 64, 73, 81, 89, 95, 99, 100, 99, 95],
+    "anuncios_meta": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, 30, 31, 33, 34, 36, 37, 39, 40, 42, 43, 45, 46, 48, 49, 51, 52]
+   },
+   {
+    "pais": "IT",
+    "keyword": "cuscini bouclé",
+    "inicio": "2025-12-08",
+    "google": [48, 54, 61, 68, 76, 84, 90, 95, 99, 100, 99, 95, 90, 84, 76, 68, 61, 54, 48, 43, 39, 36, 34, 33, 32, 31, 31, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 31, 31, 32, 33, 34, 36, 39, 43],
+    "anuncios_meta": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, 15, 16, 17, 17, 18, 19, 20, 21, 21, 22, 23, 24, 25, 25, 26, 27]
+   }
+  ]
+ }
 }
