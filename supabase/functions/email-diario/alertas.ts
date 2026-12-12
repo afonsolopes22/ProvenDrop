@@ -11,6 +11,10 @@
 // (APP_URL?c=<id_curto>, o endereço que a área já usa). Uma coleção retirada, sem página ou sem linha em feed_dia
 // não tem linha: nunca o link nem a loja no lugar do nome.
 //
+// Pico (migração 0045): a linha "peak season in FR in ~5 weeks: launch now" sai dos países com "alerta": true dentro do
+// detalhe (não do 1.º da lista), e só de linhas com alertar = true, como as outras. Os outros tipos da 0045
+// (kpi_colecao, idade_anuncios, todo_ano, cpc_categoria) não têm texto de alerta: nunca vão ao e-mail.
+//
 // Nada disto pode travar o e-mail diário: quem chama trata qualquer erro como "sem alertas".
 
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2.49.1";
@@ -25,7 +29,7 @@ export interface Alerta { nome: string; texto: string; url: string }
 /** No máximo estas linhas por e-mail; as restantes: "+N more in your Saved". */
 export const MAX_ALERTAS = 10;
 /** A ordem das linhas da mesma coleção. */
-const ORDEM = ["parou", "queda", "concorrencia", "expansao"];
+const ORDEM = ["parou", "queda", "concorrencia", "expansao", "pico"];
 /** Links por pedido: o endereço do pedido não cresce com o número de coleções. */
 const LOTE = 15, PAG = 1000;
 
