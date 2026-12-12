@@ -238,3 +238,69 @@ Deno.test("alertas: o envio de teste (?teste=1, só para ALERT_EMAIL) não leva 
   assertEquals(r.enviados, 1);
   assertEquals(base.enviadas[0].text.includes(SECCAO), false);
 });
+
+// ── migração 0045: o pico vai ao e-mail (só com alertar = true); os outros quatro tipos novos nunca ──────────
+const PICO = { paises: [{ pais: "DE", semanas: 3, semana_pico: "2027-W03" }, { pais: "FR", semanas: 5, semana_pico: "2027-W05", alerta: true }] };
+const QUATRO: [string, unknown][] = [["kpi_colecao", { pais: "DE", alcance_7d: 310000, minimo: 250000, ok: true, fonte: "pais" }], ["idade_anuncios", { pais: "US", dias: 12, fase: "ideal" }],
+  ["todo_ano", { paises: ["DE", "GB"] }], ["cpc_categoria", { pais: "DE", cpc: 0.48, moeda: "USD", volume: 12100, fonte: "google" }]];
+/** p: pico com alertar · q: pico sem alertar · n: os outros quatro tipos (com alertar = true, que a rotina nunca envia) */
+function cenarioPico() {
+  limpar();
+  base.sinais = [s("p", "pico", PICO), s("q", "pico", PICO, false), ...QUATRO.map(([t, d]) => s("n", t, d)), ...QUATRO.map(([t, d]) => s("p", t, d, false))];
+  base.feedNomes = [f("p", "PPP111", "Linen summer dresses"), f("q", "QQQ222", "Ceramic table lamps"), f("n", "NNN333", "Quilted jackets")];
+  base.guardadas = [g("a", "p"), g("a", "q"), g("a", "n"), g("d", "q"), g("d", "n")];
+}
+
+Deno.test("pico: com alertar = true, a linha sai com o 1.º país com \"alerta\": true (não o 1.º da lista)", opcoes, async () => {
+  cenarioPico();
+  const r = await cron();
+  assertEquals(r.enviados, 4); assertEquals(r.com_alertas, 1);
+  const a = para("a");
+  assert(a.text.includes(`${SECCAO}\n• Linen summer dresses — peak season in FR in ~5 weeks: launch now\n  https://provendrop.com/app.html?c=PPP111`), a.text);
+  assert(a.html.includes("Linen summer dresses</a> — peak season in FR in ~5 weeks: launch now"), a.html);
+  assertEquals((a.text.match(/^• /gm) ?? []).length, 1, "uma só linha de alerta");
+  assertEquals(/in DE/.test(a.text.slice(a.text.indexOf(SECCAO))), false, "DE não alertou nesse dia");
+});
+
+Deno.test("pico: vários países com alerta → \"FR in ~6 weeks and IT in ~5 weeks\"; depois dos outros alertas da mesma coleção", opcoes, async () => {
+  cenarioPico();
+  base.sinais = [s("p", "pico", { paises: [{ pais: "FR", semanas: 6, semana_pico: "2027-W06", alerta: true }, { pais: "IT", semanas: 5, semana_pico: "2027-W05", alerta: true }] }),
+    s("p", "queda", { de: 28, para: 17, dias: 3 })];
+  await cron();
+  const t = para("a").text;
+  assert(t.includes("• Linen summer dresses — peak season in FR in ~6 weeks and IT in ~5 weeks: launch now"), t);
+  assert(t.indexOf("dropping fast") > 0 && t.indexOf("dropping fast") < t.indexOf("peak season"), t);
+});
+
+Deno.test("pico: com alertar = false não aparece; não aparece a quem não guardou a coleção", opcoes, async () => {
+  cenarioPico();
+  await cron();
+  assertEquals(/Ceramic table lamps|QQQ222/.test(para("a").text + para("a").html), false, "q tem alertar = false");
+  // b não guardou nada; d guardou q (sem alertar) e n (só tipos que não vão ao e-mail): e-mail de sempre, igual
+  const b = para("b"), d = para("d");
+  for (const m of [b, d]) assertEquals(/Alerts|alerts|Saved|peak season/.test(m.text + m.html), false);
+  assertEquals(b.text, d.text); assertEquals(b.html, d.html);
+});
+
+Deno.test("pico: alertar = true mas nenhum país com \"alerta\": true → sem linha", opcoes, async () => {
+  cenarioPico();
+  base.sinais = [s("p", "pico", { paises: [{ pais: "DE", semanas: 3, semana_pico: "2027-W03" }] })];
+  assertEquals((await cron()).com_alertas, 0);
+});
+
+Deno.test("kpi_colecao, idade_anuncios, todo_ano e cpc_categoria nunca vão ao e-mail (nem com alertar = true)", opcoes, async () => {
+  cenarioPico();
+  const r = await cron();
+  assertEquals(r.com_alertas, 1);
+  for (const m of base.enviadas) assertEquals(/Quilted jackets|NNN333|Collection KPI|KPI|day window|All-season|all year|CPC|searches|reach \//i.test(m.text + m.html), false);
+  // só com esses quatro tipos: ninguém recebe a secção
+  base.sinais = QUATRO.map(([t, d]) => s("n", t, d));
+  assertEquals((await cron()).com_alertas, 0);
+  for (const m of base.enviadas) assertEquals(m.text.includes(SECCAO) || m.html.includes(SECCAO), false);
+});
+
+Deno.test("pico: se o último dia da tabela não for ontem, não sai", opcoes, async () => {
+  cenarioPico();
+  base.sinais = base.sinais.map((x) => ({ ...x, dia: ANTEONTEM }));
+  assertEquals((await cron()).com_alertas, 0);
+});
