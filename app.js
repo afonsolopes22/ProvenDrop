@@ -1962,7 +1962,7 @@
       const box = $("#arqBox"); box.innerHTML = '<div class="empty">Loading…</div>';
       const { data, error } = await sb.from("verdes").select(COLS_VERDES).order("data_aprovacao", { ascending: false });
       arquivoLido = true;
-      if(error){ box.innerHTML = '<div class="empty">The library could not be loaded right now.</div>'; pintarGuardadasSeAberto(); return; }
+      if(error){ box.innerHTML = '<div class="empty">The collections could not be loaded right now.</div>'; pintarGuardadasSeAberto(); return; }
       verdes = data || [];
       if(feedRows.length) renderFeed();   // the cards can now say "Still active"
       renderPrefsForm();
@@ -2327,7 +2327,7 @@
     $("#testeTitulo").textContent = "Free trial" + (n == null ? "" : ` · ${n} ${n === 1 ? "day" : "days"} left`);
     $("#testeTexto").textContent = cancelado
       ? `You cancelled: your access ends on ${dia(sub.acesso_fim)} and you won’t be charged.`
-      : `Then €${PRECO_MES}/month${sub.teste_fim ? ", from " + dia(sub.teste_fim) : ""}. During the trial: the full daily list and one kit download a day. The Library opens when your plan starts.`;
+      : `Then €${PRECO_MES}/month${sub.teste_fim ? ", from " + dia(sub.teste_fim) : ""}. During the trial: the full daily list and one kit download a day. Collections opens when your plan starts.`;
     $("#testeAcoes").hidden = cancelado; $("#testeConfirmar").hidden = true;
   }
   const PRECO_MES = String(C.PRICE_MONTHLY || "15").replace(/[^\d.,]/g, "") || "15";
