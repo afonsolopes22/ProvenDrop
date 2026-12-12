@@ -452,7 +452,7 @@ async function gravar(browser, base, dados, nome, perfil){
 /* ── --shots <dir>: still pictures of every screen of the member area (same demo mode, no recording) ─────── */
 const ECRAS = [
   ["today", "", p => p.waitForSelector(CARTAO)],
-  ["collections", "?tab=library", p => p.waitForSelector("#arqBox tr[data-c]")],
+  ["collections", "?tab=collections", p => p.waitForSelector("#arqBox tr[data-c]")],
   ["collection", "?c=" + ESTRELA, p => painelPronto(p)],
   ["products", "?tab=products", p => p.waitForSelector("#pdBox [data-produto], #pdBox a[href*='produto=']")],
   ["stores", "?tab=stores", p => p.waitForSelector("#ljBox [data-loja], #ljBox a[href*='store=']")],
