@@ -180,7 +180,7 @@ Deno.test("the new badges come after the older ones, in a fixed order; the older
   // deno-lint-ignore no-explicit-any
   assertEquals(S.selos(s).map((b: any) => b.tipo), ["queda", "concorrencia", "pico", "kpi_colecao", "idade_anuncios", "todo_ano"]);
   // deno-lint-ignore no-explicit-any
-  assertEquals(S.selosPagina(s).map((b: any) => b.tipo), ["queda", "concorrencia", "pico", "pico", "kpi_colecao", "idade_anuncios", "todo_ano"]);
+  assertEquals(S.selosPagina(s).map((b: any) => b.tipo), ["queda", "concorrencia", "pico", "pico", "kpi_colecao", "todo_ano", "idade_anuncios"]);
   assertEquals(S.selos(s).slice(0, 2), S.selos({ queda: s.queda, concorrencia: s.concorrencia }));
   assertEquals(S.selosPagina(s).slice(0, 2), S.selos({ queda: s.queda, concorrencia: s.concorrencia }));
 });

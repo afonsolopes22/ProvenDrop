@@ -989,8 +989,8 @@
     /* selosPagina / linhasPagina came with 0045: a sinais.js still in the browser's cache from before does not have them */
     const s = sinaisDe(r), bs = s ? (SIN.selosPagina || SIN.selos)(s).map(b => htmlSinal(b, true)).join("") : "", prox = s ? SIN.linhaProximo(SIN.proximo(s)) : "";
     /* lines under the badges (0045): "Low-budget tests…" under the ad-age badge; the Google CPC of the category, page only, always with its note */
-    const ls = s && SIN.linhasPagina ? SIN.linhasPagina(s).map(l => `<p class="cp-prox cp-linha" data-linha="${l.tipo}"${l.nota ? ` title="${esc(l.nota)}"` : ""}>${esc(l.texto)}${l.nota ? `<small class="cp-nota">${esc(l.nota)}</small>` : ""}</p>`).join("") : "";
-    return `<div class="cp-sinais"${bs || prox || ls ? "" : " hidden"}>${bs ? `<div class="sinais">${bs}</div>` : ""}${prox ? `<p class="cp-prox">${esc(prox)}</p>` : ""}${ls}</div>`;
+    const ls = s && SIN.linhasPagina ? SIN.linhasPagina(s).sort((a, b) => (b.tipo === "idade_anuncios") - (a.tipo === "idade_anuncios")).map(l => `<p class="cp-prox cp-linha" data-linha="${l.tipo}"${l.nota ? ` title="${esc(l.nota)}"` : ""}>${esc(l.texto)}${l.nota ? `<small class="cp-nota">${esc(l.nota)}</small>` : ""}</p>`).join("") : "";
+    return `<div class="cp-sinais"${bs || prox || ls ? "" : " hidden"}>${bs ? `<div class="sinais">${bs}</div>` : ""}${ls}${prox ? `<p class="cp-prox">${esc(prox)}</p>` : ""}</div>`;
   };
   /* The badge already says "No longer advertising": the state chip next to it is left out, not to say it twice. */
   const parouSelo = r => seloDe(r)?.tipo === "stopped";

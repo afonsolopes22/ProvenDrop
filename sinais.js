@@ -199,13 +199,14 @@
       var k = kpi(s.kpi_colecao);
       if (k) fora.push({ tipo: "kpi_colecao", icone: "✓", rotulo: "Collection KPI met", resto: ponto(k.texto), dica: "" });
     }
-    if (s.idade_anuncios) {
-      var i = idade(s.idade_anuncios);
-      if (i) fora.push({ tipo: "idade_anuncios", icone: i.icone, rotulo: i.rotulo, resto: ponto(i.resto), dica: "", fase: i.fase });
-    }
     if (s.todo_ano) {
       var ta = paisesDe(s.todo_ano);
       if (ta.length) fora.push({ tipo: "todo_ano", icone: "♾️", rotulo: "Search interest stays high all year in " + ta.join(", "), resto: "· test any time", dica: "" });
+    }
+    /* last, so that "Low-budget tests: up to 35 days" (linhasPagina) sits right under it */
+    if (s.idade_anuncios) {
+      var i = idade(s.idade_anuncios);
+      if (i) fora.push({ tipo: "idade_anuncios", icone: i.icone, rotulo: i.rotulo, resto: ponto(i.resto), dica: "", fase: i.fase });
     }
     return fora;
   }
