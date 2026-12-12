@@ -114,7 +114,7 @@
                 <p class="mt-2 text-ink-2" id="loginSub">Enter the e-mail you paid with.</p>
                 <!-- A member who signed in on this device before (app.js, "pd_last_email"): the field comes filled in and
                      this line replaces the one above. The address is hidden in PostHog (data-ph-mask, ph-no-capture). -->
-                <p class="mt-2 text-ink-2" id="loginVolta" hidden>Welcome back — we'll send the link to <span class="lg-quem ph-no-capture" id="loginQuem" data-ph-mask translate="no"></span>.</p>
+                <p class="mt-2 text-ink-2" id="loginVolta" hidden>We'll send the link to <span class="lg-quem ph-no-capture" id="loginQuem" data-ph-mask translate="no"></span>.</p>
                 <label class="lg-l" for="email">E-mail</label>
                 <input class="field" type="email" id="email" name="email" autocomplete="email" inputmode="email" required placeholder="you@example.com" aria-describedby="msgLogin">
                 <div class="msg" id="msgLogin" role="alert" hidden></div>
@@ -127,7 +127,7 @@
               <div id="loginEnviado" hidden>
                 <h1 class="lg-h" tabindex="-1" id="loginEnviadoT">Check your inbox</h1>
                 <p class="mt-2 text-ink-2">If this e-mail has a ProvenDrop subscription, a sign-in link is on its way to</p>
-                <p class="lg-mail" id="loginEmail"></p>
+                <p class="lg-mail ph-no-capture" id="loginEmail" data-ph-mask translate="no"></p>
                 <button class="lg-btn lg-btn-2" id="btnReenviar" type="button" disabled>Resend link</button>
                 <div class="msg" id="msgReenviar" role="alert" hidden></div>
                 <p class="lg-hint">Not there? Check the spam or promotions folder. Open the link on this device.</p>

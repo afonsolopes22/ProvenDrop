@@ -191,7 +191,7 @@
   /* A member who comes back should not have to type the e-mail again. Once a session is valid AND the plan gives
      access (entrar(), never when the link is asked for: no typos, nobody who is not a member), this browser keeps
      "pd_last_email" (trimmed, lower-case) and "pd_last_method" ("email" | "google") in localStorage. The sign-in
-     screen then comes with the field filled in, the button focused and "Last used" on the button of that method.
+     screen then comes with the field filled in, and the button of that method focused and marked "Last used".
      Signing out keeps it; only "Not you?" removes it. It never leaves this browser (not in analytics, not in an
      address, not in any request but the magic-link one the member asks for). Without localStorage (private mode)
      every read answers "nothing" and the sign-in is the one of always. */
@@ -229,13 +229,15 @@
     $("#btnGoogle").toggleAttribute("data-ultimo", u?.metodo === "google"); $("#btnLogin").toggleAttribute("data-ultimo", u?.metodo === "email");
     return on;
   }
-  /* Where the keyboard goes on the sign-in form: the button when the remembered e-mail is in the field, else the field. */
-  function focoLogin(){ (pintarLogin() ? $("#btnLogin") : $("#email")).focus(); }
+  /* Where the keyboard goes on the sign-in form: with the remembered e-mail in the field, the button of the way the
+     member came in last time ("Continue with Google" after Google, else "Send sign-in link"); otherwise the field. */
+  const botaoUltimo = () => $(lerUltimo()?.metodo === "google" ? "#btnGoogle" : "#btnLogin");
+  function focoLogin(){ (pintarLogin() ? botaoUltimo() : $("#email")).focus(); }
   /* Every way into the sign-in screen passes here (show("vLogin")). A field someone is typing in is never replaced. */
   function prepararLogin(){
     const u = lerUltimo(), c = $("#email");
     if(u && !c.value) c.value = u.email;
-    if(pintarLogin()) $("#btnLogin").focus();
+    if(pintarLogin()) botaoUltimo().focus();
   }
   $("#btnNaoEu").addEventListener("click", () => {
     try { localStorage.removeItem(ULT_EMAIL); localStorage.removeItem(ULT_METODO); } catch { /* private mode */ }
