@@ -1,8 +1,10 @@
 /* ProvenDrop · demo videos of the member area (assets/home/video/).
  *
  * Opens the real app.html + app.js in "demo mode": every request to *.supabase.co is answered here, by Playwright
- * route handlers, with the invented collections of colecoes-exemplo.json (and the generic photos of assets/home/).
- * Nothing reaches the real project, no key is read, no real collection, store or metric is shown.
+ * route handlers, with the invented data of colecoes-exemplo.json (collections, products, stores, keywords, signals,
+ * winning ads; the generic photos of assets/home/). Nothing reaches the real project, no key is read, no real
+ * collection, store, product or metric is shown. The home page (index.html, pt/index.html) shows these videos in its
+ * showcase: after a change to the member area, run this again so the showcase keeps showing the app as it is.
  *
  * How to run (from anywhere; needs Google Chrome, playwright-core and an ffmpeg binary):
  *
@@ -16,9 +18,11 @@
  *                       Without it the script serves the repository itself on 127.0.0.1 (a free port) and stops at the end.
  *   --out <dir>         where the videos go                   (default assets/home/video)
  *   --tmp <dir>         raw frames, deleted at the end        (env PD_DEMO_TMP; default <system temp>/pd-demo-video)
- *   --only hero,kit     only these scenes (hero, kit, mercados, library)
+ *   --only hero,today   only these scenes (hero, today, colecao, produtos, lojas)
  *   --size d|m          only the desktop (d) or the phone (m) recording
  *   --keep              keep the raw frames (to debug)
+ *   --shots <dir>       no recording: full-page pictures of every screen (Today, Collections, a collection, Products,
+ *                       Stores, a store, Trending, Saved), light and dark; with --size m at 390 px wide
  *
  * Output, per scene <n>: <n>.mp4 (H.264), <n>.webm (VP9), <n>.webp (poster: first frame) at 960 px wide, and
  * <n>-m.* (square phone viewport 420×420 with a mobile user agent and touch, recorded at 2× and saved 640×640). No sound, 30 fps.
@@ -62,6 +66,13 @@ function carregarDados(){
   /* "Days live" is counted from data_inicio: as a midnight timestamp the count does not depend on the time of the recording. */
   for(const r of d.feed) if(r.data_inicio) r.data_inicio += "T00:00:00";
   d.feed.sort((a, b) => b.dia.localeCompare(a.dia) || a.ordem - b.ordem);
+  /* The tables of the newer tabs are kept short in the JSON and opened here into the rows the app reads. */
+  d.historico = (d.historico || []).flatMap(h => h.medicoes.map(([dia, n]) => ({ link_colecao: h.link_colecao, dia, anuncios_meta: n, anuncios_google: null, alcance_eu: null, metodo: "dominio" })))
+    .sort((a, b) => a.link_colecao.localeCompare(b.link_colecao) || a.dia.localeCompare(b.dia));
+  for(const g of d.guardadas || []) g.guardada_em += "T10:00:00Z";
+  for(const p of d.produtos || []) p.atualizado_em += "T02:00:00Z";
+  const semanas = s => s.google.map((g, i) => ({ pais: s.pais, keyword: s.keyword, semana: new Date(Date.parse(s.inicio + "T12:00:00Z") + i * 7 * 864e5).toISOString().slice(0, 10), google: g, anuncios_meta: s.anuncios_meta[i] }));
+  if(d.trending) d.trending.series = d.trending.series.flatMap(semanas);
   return d;
 }
 
@@ -90,7 +101,7 @@ async function modoDemo(ctx, base, dados){
     if(u.origin === origem) return r.continue();
     if(u.hostname === "cdn.jsdelivr.net") return r.continue();           // supabase-js (pinned, with SRI, in app.html)
     if(u.hostname !== SB_HOST) return r.abort();                          // analytics, pixels, anything else
-    const cors = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "GET,POST,PATCH,OPTIONS", "access-control-expose-headers": "content-range" };
+    const cors = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "GET,POST,PATCH,DELETE,OPTIONS", "access-control-expose-headers": "content-range" };
     const j = (body, status = 200) => r.fulfill({ status, contentType: "application/json", headers: Object.assign({ "content-range": "0-0/*" }, cors), body: JSON.stringify(body) });
     const m = req.method(), p = u.pathname;
     if(m === "OPTIONS") return r.fulfill({ status: 204, headers: cors });
@@ -104,6 +115,23 @@ async function modoDemo(ctx, base, dados){
     if(p.endsWith("/rest/v1/feed_dia")) return j(dados.feed);
     if(p.endsWith("/rest/v1/verdes")) return j(dados.verdes);
     if(p.endsWith("/rest/v1/colecao_kit")){ const k = kitDe((u.searchParams.get("id_curto") || "").replace(/^eq\./, "")); const o = k ? { fotos: k.fotos, prompt_criativos: k.prompt_criativos, prompt_video: k.prompt_video } : null; return j(umSo ? o : (o ? [o] : [])); }
+    /* The tabs added since the first recording. The filters the app sends are honoured (PostgREST style), so a page
+       never shows the rows of another country, store or product. Writes (save, note, theme) are accepted and dropped. */
+    const q = u.searchParams, eq = k => { const v = q.get(k); return v && v.startsWith("eq.") ? v.slice(3) : null; };
+    const emLista = k => { const v = q.get(k) || "", x = v.match(/^in\.\((.*)\)$/); return x ? x[1].split(",").map(y => y.replace(/^"|"$/g, "")) : null; };
+    const um = l => umSo ? (l[0] || null) : l;
+    if(p.endsWith("/rest/v1/colecao_historico")) return j(dados.historico);
+    if(p.endsWith("/rest/v1/colecao_terminada")) return j(dados.terminadas);
+    if(p.endsWith("/rest/v1/colecao_sinais")){ const d0 = (q.get("dia") || "").replace(/^gte\./, ""); return j(dados.sinais.filter(x => !d0 || x.dia >= d0)); }
+    if(p.endsWith("/rest/v1/colecao_winning_ads")){ const ls = emLista("link_colecao"); return j(dados.winning.filter(x => !ls || ls.includes(x.link_colecao))); }
+    if(p.endsWith("/rest/v1/colecoes_guardadas")) return m === "GET" ? j(dados.guardadas) : m === "DELETE" ? r.fulfill({ status: 204, headers: cors }) : j(um([{ id: 99, link_colecao: (req.postDataJSON() || {}).link_colecao || eq("link_colecao"), guardada_em: new Date().toISOString(), nota: null }]));
+    if(p.endsWith("/rest/v1/produtos")){ const id = eq("id_grupo"); return j(um(dados.produtos.filter(x => id == null || x.id_grupo === id))); }
+    if(p.endsWith("/rest/v1/rpc/ranking_lojas")) return j(dados.lojas.ranking[(req.postDataJSON() || {}).p_pais] || []);
+    if(p.endsWith("/rest/v1/lojas")){ const l = dados.lojas.paginas[eq("dominio")]; return j(um(l ? [l] : [])); }
+    if(p.endsWith("/rest/v1/loja_top_colecoes")) return j(dados.lojas.top_colecoes[eq("dominio")] || []);
+    if(p.endsWith("/rest/v1/loja_historico")) return j(dados.lojas.historico[eq("dominio")] || []);
+    if(p.endsWith("/rest/v1/trending_keywords")){ const cc = eq("pais"); return j(dados.trending.keywords.filter(x => !cc || x.pais === cc)); }
+    if(p.endsWith("/rest/v1/trending_series")){ const cc = eq("pais"), k = eq("keyword"); return j(dados.trending.series.filter(x => x.pais === cc && x.keyword === k).map(({ semana, google, anuncios_meta }) => ({ semana, google, anuncios_meta }))); }
     if(p.includes("/rest/v1/rpc/")) return j(null);                       // ultimo_envio, colecao_publica: not used in the demo
     if(p.startsWith("/storage/v1/object/sign/kits/")){
       if(m !== "POST") return r.fulfill({ status: 204, headers: cors });  // the "download": an empty answer, nothing is saved
@@ -200,7 +228,7 @@ async function abrirHoje(p, base, a){
   await a.pronto();
 }
 /* the collection panel is complete: photos, prompts, "Still active" and the chart */
-const painelPronto = p => p.waitForFunction(() => { const b = document.getElementById("colBox"); return !!b && b.querySelectorAll("[data-thumb]").length > 1 && !!b.querySelector(".cp-pr [data-copiar]") && !!b.querySelector(".cp-chart svg") && /Still active/.test(b.querySelector(".cp-run")?.textContent || ""); });
+const painelPronto = p => p.waitForFunction(() => { const b = document.getElementById("colBox"); return !!b && !!b.querySelector("h1") && b.querySelectorAll("[data-thumb]").length > 1; });
 async function abrirColecao(p, base, a){
   await p.goto(base + "/app.html?c=" + ESTRELA, { waitUntil: "networkidle" });
   await painelPronto(p); await a.pronto(); await a.parado();
@@ -214,12 +242,16 @@ const pontosDoGrafico = (p, n) => p.evaluate(n => {
 /* Each scene: preparar() runs before the recording starts (loading, first position); cena() is what is seen.
    m = the square phone recording: the window is small (420×420, with the top bar and the tab bar inside it), so each
    scene is composed again for it and scrolls more. */
+const PAG = "#colBox .cp-page", KIT_D = "#colBox .cp-kit-top", KIT_M = "#colBox .cp-mobkit .cp-kit";
+const cartao = id => `#feed .cc[data-c="${id}"]`;
+const visivel = (p, sel) => p.waitForFunction(s => { const e = document.querySelector(s); return !!e && !e.hidden && e.getClientRects().length > 0; }, sel);
 const CENAS = {
-  /* Today → the "Camel wool coats" card → its panel: header buttons, gallery, "38 days running · Still active", 7.4 */
+  /* Today → the "Camel wool coats" card → its page: badges ("Growing", "Expanding: DE, FR", "Competition: Low"),
+     "Next market to test" and the row of numbers (7.4, 16 ads, 38 days) */
   hero: {
     async preparar(p, base, a, vp, m){
       await abrirHoje(p, base, a);
-      if(m){ await a.saltar(await a.topo(CARTAO, 76)); await a.parado(); await a.por(vp.width * .8, vp.height * .7); }
+      if(m){ await a.saltar(await a.topo(CARTAO, 76)); await a.parado(); await a.por(vp.width * .9, vp.height * .34); }   // on empty space: the poster is this first frame, the cursor must not cover a number
       else await a.por(vp.width * .72, vp.height * .42);
     },
     async cena(p, a, vp, m){
@@ -231,89 +263,132 @@ const CENAS = {
       await painelPronto(p); await a.parado();
       await espera(p, m ? 900 : 700);
       if(m){
-        await Promise.all([a.rolar(await a.topo("#colBox .cp-run", 150), 1400), a.deslizar(vp.width * .74, vp.height * .62, 1200)]);
+        await Promise.all([a.rolar(await a.topo(PAG + " .cp-sinais", 96), 1200), a.deslizar(vp.width * .74, vp.height * .62, 1000)]);
         await espera(p, 1300);
       } else {
-        await a.ate("#colBox .cp-run .cp-run-n", 1000, 60, 6);
-        await espera(p, 1900);
+        await a.ate(PAG + " .cp-sinais", 900, -40, 10); await espera(p, 700);
+        await a.ate(PAG + " .cp-nums", 800, -330, 8);
+        await espera(p, 1500);
       }
     },
   },
-  /* the panel: second photo → prompts → "Video" → Copy (→ "Copied") → "Download kit" (→ "Preparing…") */
-  kit: {
+  /* Today: the cards of the day, with the trend badge, the signals ("Dropping fast", "Competition") and the budget label */
+  today: {
     async preparar(p, base, a, vp, m){
-      await abrirColecao(p, base, a);
-      if(m){ await a.saltar(await a.topo("#colGaleria", 72)); await a.parado(); }
-      await a.por(vp.width * (m ? .7 : .52), vp.height * (m ? .5 : .62));
+      await abrirHoje(p, base, a);
+      /* the first frame is the poster of the tab: it already shows the cards with their badges */
+      await a.saltar(await a.topo(m ? CARTAO + " .cc-body" : CARTAO, m ? 250 : 84)); await a.parado();
+      await a.por(vp.width * (m ? .7 : .6), vp.height * (m ? .75 : .3));
     },
     async cena(p, a, vp, m){
-      const KIT = m ? "#colBox .cp-mobkit .cp-kit" : "#colBox .cp-kit-top";
-      await espera(p, 250);
-      if(m) await a.rolar(await a.topo("#colBox .cp-strip", 250), 400);
-      await a.ate('#colBox [data-thumb="1"]', 500); await espera(p, 140);
-      await a.clicar();
-      await p.waitForFunction(() => document.querySelector('#colBox [data-thumb="1"]').getAttribute("aria-current") === "true");
-      await espera(p, m ? 420 : 480);
-      await Promise.all([a.rolar(await a.topo("#colPrompts", m ? 76 : 330), 700), a.deslizar(vp.width * .4, vp.height * .6, 600)]);
-      await a.ate('#colPrompts [data-ptab="1"]', 380); await espera(p, 130);
-      await a.clicar();
-      await p.waitForFunction(() => !document.querySelector('#colPrompts [data-ppre="1"]').hidden);
-      await espera(p, 300);
-      await a.ate("#colPrompts [data-copiar]", 400, m ? 0 : 16, m ? 0 : 7); await espera(p, 150);
-      await a.clicar();
-      await p.waitForFunction(() => document.querySelector("#colPrompts [data-copiar]").textContent === "Copied", null, { timeout: 3000 });
-      if(m){ await espera(p, 100); await a.ate("#colPrompts [data-copiar]", 220, -70, 50); }   // the finger lifts: "Copied" is readable
-      await espera(p, m ? 330 : 430);
-      if(!m) await Promise.all([a.rolar(0, 650), a.deslizar(vp.width * .8, vp.height * .3, 560)]);
-      await a.ate(KIT, m ? 450 : 380, m ? 118 : 46, m ? 4 : 6); await espera(p, 180);   // beside the words, which change to "Preparing…"
+      await espera(p, m ? 500 : 700);
+      if(m){
+        await Promise.all([a.rolar(await a.topo(CARTAO + " .cc-body", 84), 900), a.deslizar(vp.width * .7, vp.height * .6, 800)]);
+        await espera(p, 1100);
+        await Promise.all([a.rolar(await a.topo(cartao("CABLE2") + " .cc-body", 96), 1300), a.deslizar(vp.width * .66, vp.height * .66, 1100)]);
+        await espera(p, 800);
+        await Promise.all([a.rolar(await a.topo(cartao("PUFFR2") + " .cc-body", 96), 1300), a.deslizar(vp.width * .7, vp.height * .6, 1100)]);
+        await a.ate(cartao("PUFFR2") + ' [data-sinal="queda"]', 500, 20, 4);
+        await espera(p, 1300);
+      } else {
+        await a.ate(CARTAO + ' [data-selo="growing"]', 900, 10, 4); await espera(p, 650);
+        await a.ate(CARTAO + ' [data-sinal="expansao"]', 450, 10, 4); await espera(p, 550);
+        await a.ate(cartao("CABLE2") + " .orc", 650, 0, 4); await espera(p, 550);
+        await a.ate(cartao("PUFFR2") + ' [data-selo="slowing"]', 650, 10, 4); await espera(p, 450);
+        await a.ate(cartao("PUFFR2") + ' [data-sinal="queda"]', 350, 10, 4); await espera(p, 550);
+        await a.ate(cartao("PUFFR2") + ' [data-sinal="concorrencia"]', 350, 10, 4);
+        await espera(p, 1200);
+      }
+    },
+  },
+  /* The collection page: signals and "Next market to test" → "Download kit" (→ "Preparing…") → the markets table →
+     the "Winning ads" tab */
+  colecao: {
+    async preparar(p, base, a, vp, m){
+      await abrirColecao(p, base, a);
+      await a.por(vp.width * (m ? .7 : .55), vp.height * (m ? .6 : .62));
+    },
+    async cena(p, a, vp, m){
+      const KIT = m ? KIT_M : KIT_D;
+      await espera(p, m ? 500 : 500);
+      if(m) await Promise.all([a.rolar(await a.topo(PAG + " .cp-meta", 84), 800), a.deslizar(vp.width * .6, vp.height * .5, 700)]);
+      else { await a.ate(PAG + " .cp-sinais", 700, -60, 8); await espera(p, 500); await a.ate(PAG + " .cp-prox", 350, -90, 4); }
+      await espera(p, m ? 1000 : 600);
+      await a.ate(KIT, m ? 500 : 650, m ? 96 : 46, m ? 2 : 6); await espera(p, 180);   // beside the words, which change to "Preparing…"
       await a.clicar();
       await p.waitForFunction(s => /Preparing/.test(document.querySelector(s).textContent), KIT, { timeout: 3000 });
       await p.waitForFunction(s => /Download kit/.test(document.querySelector(s).textContent), KIT, { timeout: 6000 });
-      await espera(p, 350);
-    },
-  },
-  /* the panel: "Score by market" and "Active ads over time"; the cursor rests on Italy, then follows the chart line */
-  mercados: {
-    async preparar(p, base, a, vp, m){
-      await abrirColecao(p, base, a);
-      await a.saltar(await a.topo(m ? "#colBox .cp-o-facts" : "#colBox .cp-pair", m ? 74 : 90)); await a.parado();
-      await a.por(vp.width * (m ? .7 : .5), vp.height * (m ? .6 : .45));
-    },
-    async cena(p, a, vp, m){
-      await espera(p, m ? 400 : 500);
-      if(m) await Promise.all([a.rolar(await a.topo("#colBox .cp-o-mk", 72), 800), a.deslizar(vp.width * .6, vp.height * .5, 700)]);
-      else await Promise.all([a.rolar(await a.topo("#colBox .cp-chart", vp.height - (await p.locator("#colBox .cp-chart").boundingBox()).height - 24), 1000), a.deslizar(vp.width * .62, vp.height * .5, 900)]);
-      await a.ate("#colBox .cp-mk li.best .cp-bar", m ? 550 : 700); await espera(p, m ? 750 : 1000);
-      if(m) await Promise.all([a.rolar(await a.topo("#colBox .cp-chart", 110), 900), a.deslizar(vp.width * .5, vp.height * .7, 800)]);
-      const pts = await pontosDoGrafico(p, 9);
-      await a.deslizar(pts[0][0], pts[0][1], m ? 400 : 800); await espera(p, 220);
-      for(const [x, y] of pts.slice(1)) await a.deslizar(x, y, m ? 190 : 230);
-      await espera(p, m ? 650 : 900);
-    },
-  },
-  /* Library: a niche, then a country; the list gets shorter each time (phone: then down to the collections left) */
-  library: {
-    async preparar(p, base, a, vp, m){ await abrirHoje(p, base, a); if(m){ await a.saltar(await a.topo("#hojeLista", 80)); await a.parado(); } await a.por(vp.width * .6, vp.height * .5); },
-    async cena(p, a, vp, m){
-      await espera(p, m ? 300 : 400);
-      await a.ate('#tabs [data-tab="arquivo"]', m ? 550 : 750); await espera(p, 180);
+      await espera(p, 300);
+      await Promise.all([a.rolar(await a.topo(PAG + " .cp-o-mk", m ? 76 : 150), 1000), a.deslizar(vp.width * (m ? .6 : .72), vp.height * (m ? .45 : .4), 900)]);
+      await a.ate(PAG + " .cp-o-mk .cp-best", m ? 450 : 500, 30, 2); await espera(p, m ? 900 : 1000);
+      await Promise.all([a.rolar(await a.topo(PAG + " .cp-tabsbar", m ? 76 : 120), 900), a.deslizar(vp.width * .5, vp.height * .4, 800)]);
+      await a.ate(PAG + ' [data-ctab="ads"]', 450); await espera(p, 160);
       await a.clicar();
-      await p.waitForSelector("#arqBox tr[data-c]"); await a.parado();
-      await espera(p, m ? 350 : 600);
-      if(m) await Promise.all([a.rolar(await a.topo("label[for=fNicho]", 84), 700), a.deslizar(vp.width * .6, vp.height * .7, 600)]);
-      await a.escolher("#fNicho", "Roupa Masculina", m ? 450 : 700);
-      await espera(p, m ? 550 : 950);
-      await a.escolher("#fPais", "IT", m ? 400 : 600);
-      await espera(p, m ? 450 : 1200);
-      if(m){ await Promise.all([a.rolar(await a.topo("#arqBox", 78), 1000), a.deslizar(vp.width * .78, vp.height * .6, 900)]); await espera(p, 700); }
+      await visivel(p, PAG + ' [data-cpainel="ads"] .wa li');
+      await espera(p, 300);
+      if(m) await Promise.all([a.rolar(await a.topo(PAG + ' [data-cpainel="ads"] .wa', 120), 800), a.deslizar(vp.width * .7, vp.height * .7, 700)]);
+      else await a.ate(PAG + ' [data-cpainel="ads"] .wa li', 600, 0, 0);
+      await espera(p, m ? 1300 : 1500);
+    },
+  },
+  /* Products: the grid with the budget labels → "Budget: High" → a product → its page (the stores selling it) */
+  produtos: {
+    async preparar(p, base, a, vp, m){
+      await p.goto(base + "/app.html?tab=products", { waitUntil: "networkidle" });
+      await p.waitForSelector("#pdBox .pc[data-produto]"); await a.pronto(); await a.parado();
+      await a.por(vp.width * .62, vp.height * .6);
+    },
+    async cena(p, a, vp, m){
+      const UM = '#pdBox .pc[data-produto^="north-harbour.example"]';
+      await espera(p, m ? 500 : 600);
+      if(m){ await Promise.all([a.rolar(await a.topo("#pdBox .pc .pc-body", 250), 1000), a.deslizar(vp.width * .6, vp.height * .7, 900)]); await espera(p, 900); await a.rolar(await a.topo("#pdOrc", 84), 800); }
+      else { await a.ate("#pdBox .pc .orc", 800, 0, 4); await espera(p, 600); }
+      await a.escolher("#pdOrc", "high", m ? 500 : 700);
+      await p.waitForFunction(() => document.querySelectorAll("#pdBox .pc[data-produto]").length === 2);
+      await espera(p, m ? 700 : 900);
+      if(m) await Promise.all([a.rolar(await a.topo(UM + " .pc-body", 200), 800), a.deslizar(vp.width * .6, vp.height * .6, 700)]);
+      await a.ate(UM + " .pc-title", m ? 450 : 650, 10, 2); await espera(p, 220);
+      await a.clicar();
+      await visivel(p, "#prodBox h1"); await a.parado();
+      await espera(p, m ? 800 : 900);
+      if(m){ await Promise.all([a.rolar(await a.topo("#prodBox h2", 84), 1000), a.deslizar(vp.width * .7, vp.height * .6, 900)]); await espera(p, 1200); }
+      else { await a.deslizar(vp.width * .55, vp.height * .42, 800); await espera(p, 1400); }
+    },
+  },
+  /* Stores → Italy → the first store → its page ("Is it really scaling?", top collections) → Trending ("Coming up") */
+  lojas: {
+    async preparar(p, base, a, vp, m){
+      await p.goto(base + "/app.html?tab=stores", { waitUntil: "networkidle" });
+      await p.waitForSelector("#ljBox tr[data-loja]"); await a.pronto(); await a.parado();
+      await a.por(vp.width * .6, vp.height * .6);
+    },
+    async cena(p, a, vp, m){
+      const LOJA = '#ljBox tr[data-loja="atelier-nord.example"]';
+      await espera(p, m ? 500 : 600);
+      await a.escolher("#ljPais", "IT", m ? 550 : 750);
+      await p.waitForSelector(LOJA); await a.parado();
+      await espera(p, m ? 700 : 900);
+      await a.ate(LOJA + " .lj-nome, " + LOJA + " td:nth-child(2)", m ? 500 : 650, 10, 0); await espera(p, 220);
+      await a.clicar();
+      await visivel(p, "#lojaBox .lj-tops"); await a.parado();
+      await espera(p, m ? 800 : 700);
+      if(m){ await Promise.all([a.rolar(await a.topo("#lojaBox .lj-desc", 84), 1000), a.deslizar(vp.width * .7, vp.height * .55, 900)]); await espera(p, 1100); }
+      else { await a.ate("#lojaBox .lj-tag", 600, 60, 30); await espera(p, 600); await a.ate("#lojaBox .lj-tops", 500, 0, -40); await espera(p, 500); }
+      await a.ate('#tabs [data-tab="trending"]', m ? 600 : 800); await espera(p, 200);
+      await a.clicar();
+      await visivel(p, "#trProx .tr-up"); await p.waitForSelector("#trBox svg"); await a.parado();
+      await espera(p, 500);
+      await a.ate("#trProx .tr-up", m ? 500 : 700, m ? 0 : -60, 0);
+      await espera(p, m ? 1500 : 1700);
     },
   },
 };
 const ESPERADO = {   // checked after each scene: the recording is refused when the page is not in the expected state
-  hero: p => p.evaluate(() => { const b = document.getElementById("colBox"); return !document.getElementById("tColecao").hidden && /Camel wool coats/.test(b.querySelector("h1")?.textContent || "") && /Still active/.test(b.querySelector(".cp-run")?.textContent || "") && /38/.test(b.querySelector(".cp-run-n")?.textContent || "") && /7\.4/.test(b.querySelector(".cp-score")?.textContent || ""); }),
-  kit: p => p.evaluate(() => { const b = document.getElementById("colBox"); return b.querySelector('[data-thumb="1"]').getAttribute("aria-current") === "true" && b.querySelector('[data-ptab="1"]').getAttribute("aria-selected") === "true" && [...b.querySelectorAll("[data-zip]")].every(x => !x.disabled); }),
-  mercados: p => p.evaluate(() => /Italy/.test(document.querySelector("#colBox .cp-mk li.best")?.textContent || "") && !!document.querySelector("#colBox .cp-chart svg path")),
-  library: p => p.evaluate(() => { const n = document.querySelectorAll("#arqBox tr[data-c]").length; return n > 0 && n < 5 && document.getElementById("fPais").value === "IT"; }),
+  hero: p => p.evaluate(() => { const b = document.getElementById("colBox"), t = s => b.querySelector(s)?.textContent || ""; return !document.getElementById("tColecao").hidden && /Camel wool coats/.test(t("h1")) && /7\.4/.test(t(".cp-nums")) && /38/.test(t(".cp-nums")) && /Expanding: DE, FR/.test(t(".cp-sinais")) && /Low · 2 stores in IT/.test(t(".cp-sinais")) && /Next market to test: ES/.test(t(".cp-prox")) && /Italy/.test(t(".cp-meta")); }),
+  today: p => p.evaluate(() => { const f = document.getElementById("feed"), n = s => f.querySelectorAll(s).length; return !document.getElementById("tHoje").hidden && n(".cc[data-c]") === 4 && n('[data-selo="growing"]') === 1 && n('[data-selo="slowing"]') === 1 && n('[data-sinal="queda"]') === 1 && n('[data-sinal="expansao"]') === 1 && n('[data-sinal="concorrencia"]') === 4 && n(".orc") === 4; }),
+  colecao: p => p.evaluate(() => { const b = document.getElementById("colBox"); return b.querySelector('[data-ctab="ads"]').getAttribute("aria-selected") === "true" && b.querySelectorAll('[data-cpainel="ads"] .wa li').length === 3 && [...b.querySelectorAll("[data-zip]")].every(x => !x.disabled); }),
+  produtos: p => p.evaluate(() => !document.getElementById("tProduto").hidden && /Quilted puffer vest/.test(document.querySelector("#prodBox h1")?.textContent || "") && /High budget/.test(document.getElementById("prodBox").textContent)),
+  lojas: p => p.evaluate(() => !document.getElementById("tTrending").hidden && document.querySelectorAll("#trProx .tr-up").length === 5 && document.getElementById("trPais").value === "GB" && !!document.querySelector("#trBox svg")),
 };
 
 /* ── recording: screencast frames → constant 30 fps → mp4, webm, poster ─────────────────────────────────── */
@@ -373,6 +448,37 @@ async function gravar(browser, base, dados, nome, perfil){
   console.log(`${ficheiro.padEnd(11)} ${(total / FPS).toFixed(1)} s · ${frames.length} frames · mp4 ${kb(mp4)} KB · webm ${kb(webm)} KB · poster ${kb(webp)} KB`);
 }
 
+/* ── --shots <dir>: still pictures of every screen of the member area (same demo mode, no recording) ─────── */
+const ECRAS = [
+  ["today", "", p => p.waitForSelector(CARTAO)],
+  ["collections", "?tab=library", p => p.waitForSelector("#arqBox tr[data-c]")],
+  ["collection", "?c=" + ESTRELA, p => painelPronto(p)],
+  ["products", "?tab=products", p => p.waitForSelector("#pdBox [data-produto], #pdBox a[href*='produto=']")],
+  ["stores", "?tab=stores", p => p.waitForSelector("#ljBox [data-loja], #ljBox a[href*='store=']")],
+  ["store", "?store=atelier-nord.example", p => p.waitForSelector("#lojaBox svg")],
+  ["trending", "?tab=trending", p => p.waitForSelector("#trProx .tr-up")],
+  ["saved", "?tab=saved", p => p.waitForSelector("#svBox [data-c]")],
+];
+async function capturar(browser, base, dados, dir, perfil){
+  fs.mkdirSync(dir, { recursive: true });
+  const m = perfil.telemovel, vp = m ? { width: 390, height: 844 } : perfil.viewport;
+  for(const esquema of ["light", "dark"]){
+    const ctx = await browser.newContext({ viewport: vp, deviceScaleFactor: m ? 2 : 1, ...(m ? { isMobile: true, hasTouch: true, userAgent: UA_TELEMOVEL } : {}), locale: "en-GB", timezoneId: "Europe/Lisbon", colorScheme: esquema, reducedMotion: "reduce" });
+    await modoDemo(ctx, base, dados);
+    await ctx.addInitScript(e => { try { localStorage.setItem("pd_tema", e); } catch { /* storage blocked */ } }, esquema);
+    const p = await ctx.newPage(), a = ajudas(p, vp);
+    for(const [nome, query, pronto] of ECRAS){
+      await p.goto(base + "/app.html" + query, { waitUntil: "networkidle" });
+      await pronto(p); await a.pronto(); await espera(p, 500);
+      const ficheiro = path.join(dir, `${nome}-${m ? 390 : vp.width}${esquema === "dark" ? "-dark" : ""}.png`);
+      await p.screenshot({ path: ficheiro, fullPage: true });
+      if(flag("keep")) fs.writeFileSync(ficheiro.replace(/\.png$/, ".html"), await p.evaluate(() => document.querySelector("main, #vApp").outerHTML));
+      console.log("shot", path.basename(ficheiro));
+    }
+    await ctx.close();
+  }
+}
+
 (async () => {
   const dados = carregarDados();
   fs.mkdirSync(OUT, { recursive: true }); fs.mkdirSync(TMP, { recursive: true });
@@ -386,9 +492,11 @@ async function gravar(browser, base, dados, nome, perfil){
   ].filter(x => !TAMANHO || x.id === TAMANHO);
   const cenas = Object.keys(CENAS).filter(n => !SO.length || SO.includes(n));
   let falhas = 0;
+  const FOTOS_DIR = arg("shots", "");
   try {
     for(const perfil of PERFIS){
-      const browser = await chromium.launch({ channel: "chrome", args: perfil.args });
+      const browser = await chromium.launch({ channel: "chrome", args: FOTOS_DIR ? [] : perfil.args });
+      if(FOTOS_DIR){ try { await capturar(browser, base, dados, path.resolve(FOTOS_DIR), perfil); } catch(e){ falhas++; console.error("FAILED", e.message); } finally { await browser.close(); } continue; }
       try { for(const nome of cenas){ try { await gravar(browser, base, dados, nome, perfil); } catch(e){ falhas++; console.error("FAILED", e.message); } } }
       finally { await browser.close(); }
     }
@@ -396,7 +504,7 @@ async function gravar(browser, base, dados, nome, perfil){
     if(srv) await srv.fechar();
     if(!flag("keep")) fs.rmSync(TMP, { recursive: true, force: true });
   }
-  [...new Set(problemas)].forEach(x => console.warn("warning:", x));
+  [...new Set(problemas)].forEach(x => { falhas++; console.error("FAILED:", x); });   // the app asked for something the demo does not answer
   console.log(falhas ? `${falhas} recording(s) failed` : "done: " + OUT);
   process.exit(falhas ? 1 : 0);
 })();

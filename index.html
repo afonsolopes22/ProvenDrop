@@ -62,7 +62,8 @@
 <div class="dark">
 <div class="lum lum-1" aria-hidden="true"></div><div class="lum lum-2" aria-hidden="true"></div><div class="lum lum-3" aria-hidden="true"></div>
 
-<!-- hero: the sample form on the left; on the right a video of the member area in demo mode (example collections only) -->
+<!-- hero: the sample form on the left; on the right a video of the member area in demo mode (example collections only).
+     The videos and the chips come from the real app with the invented data of scripts/demo/ (see its README to record them again). -->
 <section id="top" class="hero">
 <div class="wrap hero-in">
 <div class="herotext">
@@ -80,11 +81,12 @@
 <div class="stage">
 <div class="frame">
 <div class="frame-bar" aria-hidden="true"><i></i><i></i><i></i></div>
-<span class="screen"><picture><source media="(max-width:640px)" srcset="assets/home/video/hero-m.webp"><img src="assets/home/video/hero.webp" alt="The member area: today’s list and the page of an example collection, with its photos, score and markets." decoding="async"></picture><video muted loop playsinline preload="none" data-video="hero" aria-hidden="true" tabindex="-1"></video></span>
+<span class="screen"><picture><source media="(max-width:640px)" srcset="assets/home/video/hero-m.webp"><img src="assets/home/video/hero.webp" alt="The member area: today’s list and the page of an example collection, with its trend and competition badges, score and markets." decoding="async"></picture><video muted loop playsinline preload="none" data-video="hero" aria-hidden="true" tabindex="-1"></video></span>
 </div>
 <div class="chip chip-1" aria-hidden="true"><span><small>Score</small><span class="n">7.4</span></span></div>
 <div class="chip chip-2" aria-hidden="true"><span class="tick"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.4l3 2.8 6-6.4"/></svg></span><span><small>Status</small>Approved · Italy</span></div>
-<div class="chip chip-3" aria-hidden="true"><span><small>Ads running</small>38 days live</span></div>
+<div class="chip chip-3" aria-hidden="true"><span><small>🌍 Expanding</small>DE, FR</span></div>
+<div class="chip chip-4" aria-hidden="true"><span><small>🧭 Competition</small>Low · 2 stores in IT</span></div>
 <span class="exnote">Example collection, example data</span>
 </div>
 </div>
@@ -137,7 +139,7 @@
 </section>
 </div>
 
-<!-- Launch Kit: the three steps of the welcome guide, the sample form again, and the app videos in tabs -->
+<!-- Launch Kit: the three steps of the welcome guide, the sample form again, and the app videos in tabs (one per part of the member area) -->
 <section id="kit" class="sample light" aria-labelledby="sampleH">
 <div class="wrap sample-in">
 <div class="sample-text">
@@ -158,13 +160,14 @@
 </div>
 <div class="stage">
 <div class="tabs" role="tablist" aria-label="Videos of the member area">
-<button class="tab" type="button" role="tab" aria-selected="true" data-tab-video="kit">Launch Kit</button>
-<button class="tab" type="button" role="tab" aria-selected="false" data-tab-video="mercados">Market scores</button>
-<button class="tab" type="button" role="tab" aria-selected="false" data-tab-video="library">Library</button>
+<button class="tab" type="button" role="tab" aria-selected="true" data-tab-video="today" data-alt="Today in the member area: the cards of the day’s example collections, with trend, competition and dropping-fast badges and a budget label.">Today</button>
+<button class="tab" type="button" role="tab" aria-selected="false" data-tab-video="colecao" data-alt="The page of an example collection: Download kit and Store buttons, score, next market to test, score by market and its winning ads.">Collection page</button>
+<button class="tab" type="button" role="tab" aria-selected="false" data-tab-video="produtos" data-alt="Products in the member area: example single products with a Low, Mid or High budget label, and the page of one of them.">Products</button>
+<button class="tab" type="button" role="tab" aria-selected="false" data-tab-video="lojas" data-alt="Stores and Trending in the member area: an example store ranking, the page of a store and the keywords coming up.">Stores &amp; Trending</button>
 </div>
 <div class="frame">
 <div class="frame-bar" aria-hidden="true"><i></i><i></i><i></i></div>
-<span class="screen"><picture><source media="(max-width:640px)" srcset="assets/home/video/kit-m.webp"><img src="assets/home/video/kit.webp" alt="The page of an example collection in the member area: prompts with a Copy button and the Download kit button." loading="lazy" decoding="async"></picture><video muted loop playsinline preload="none" data-video="kit" aria-hidden="true" tabindex="-1"></video></span>
+<span class="screen"><picture><source media="(max-width:640px)" srcset="assets/home/video/today-m.webp"><img src="assets/home/video/today.webp" alt="Today in the member area: the cards of the day’s example collections, with trend, competition and dropping-fast badges and a budget label." loading="lazy" decoding="async"></picture><video muted loop playsinline preload="none" data-video="today" aria-hidden="true" tabindex="-1"></video></span>
 </div>
 <span class="exnote">Example collection, example data</span>
 </div>
@@ -274,7 +277,7 @@
     b.addEventListener("click",function(){
       var box=b.closest(".stage"), v=box.querySelector("video"), img=box.querySelector("img"), src=box.querySelector("source"), n=b.getAttribute("data-tab-video");
       [].forEach.call(box.querySelectorAll("[data-tab-video]"),function(x){ x.setAttribute("aria-selected",String(x===b)); });
-      img.src=base+n+".webp"; if(src) src.srcset=base+n+"-m.webp";
+      img.src=base+n+".webp"; if(src) src.srcset=base+n+"-m.webp"; if(b.getAttribute("data-alt")) img.alt=b.getAttribute("data-alt");
       v.setAttribute("data-video",n); v.classList.remove("is-on"); if(!rm) carrega(v);
       window.pdTrack&&window.pdTrack("home_video_tab",{video:n});
     });
