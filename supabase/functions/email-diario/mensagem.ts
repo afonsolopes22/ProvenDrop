@@ -1,11 +1,14 @@
 // O e-mail diário: assunto, HTML e texto (testado em mensagem.test.ts; o index.ts só o envia).
 //
 // O mesmo e-mail para os dois planos. Quem é do plano Click leva, no fim, a linha LINHA_CLICK (2026-12-04).
+// Quem guardou coleções com alertas novos leva, depois da lista, a secção "Alerts on your saved collections"
+// (2026-12-12; alertas.ts): uma linha por alerta, ligada à página da coleção. Sem alertas, o e-mail é o de sempre.
 // Cada linha: estado, coleção, nicho, mercado, "N Meta + N Google ads", dias, alcance e "kit ready". Nunca o nome
 // da loja nem o anunciante Google: o título passa por limparTitulo (/titulo.js).
 
 import { botaoHtml, esc, molde, type Mensagem } from "../_shared/email.ts";
 import { aprovada as regraAprovada, cabecalho, porqueFunciona, situacao } from "./estado.ts";
+import { type Alerta, MAX_ALERTAS } from "./alertas.ts";
 // Títulos sem o nome da loja: o MESMO ficheiro que a área de membros carrega (/titulo.js, script clássico que
 // regista globalThis.pdLimparTitulo). Testes: ../_shared/titulo.test.ts.
 import "../../../titulo.js";
@@ -86,11 +89,30 @@ function linhaHtml(i: Item): string {
 const listaHtml = (itens: Item[]) =>
   `<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="width:100%;border-collapse:collapse;margin:0">${itens.map(linhaHtml).join("")}</table>`;
 
+/** O título da secção dos alertas das coleções guardadas. */
+export const TITULO_ALERTAS = "Alerts on your saved collections";
+const maisAlertas = (a: Alerta[]) => a.length > MAX_ALERTAS ? `+${a.length - MAX_ALERTAS} more in your Saved` : "";
+/** Texto simples: o título, "• <nome> — <alerta>" e, por baixo de cada uma, o endereço da página da coleção. */
+function alertasTexto(a: Alerta[]): string {
+  const mais = maisAlertas(a);
+  return `\n\n${TITULO_ALERTAS}\n` + a.slice(0, MAX_ALERTAS).map((x) => `• ${x.nome} — ${x.texto}\n  ${x.url}`).join("\n") + (mais ? `\n${mais}` : "");
+}
+/** HTML: a mesma tabela de duas colunas da lista (o ponto numa coluna fixa); o nome é o link para a página. */
+function alertasHtml(a: Alerta[]): string {
+  const td = "padding:0 0 8px;vertical-align:top;font-size:15px;line-height:1.5";
+  const mais = maisAlertas(a);
+  return `<p style="margin:26px 0 10px;padding-top:18px;border-top:1px solid #E2E8E6;font-size:16px;font-weight:700">${esc(TITULO_ALERTAS)}</p>` +
+    `<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="width:100%;border-collapse:collapse;margin:0">` +
+    a.slice(0, MAX_ALERTAS).map((x) => `<tr><td width="18" style="width:18px;${td}">•</td><td style="${td}"><a href="${esc(x.url)}" style="color:#1F6B42;font-weight:600;text-decoration:underline">${esc(x.nome)}</a> — ${esc(x.texto)}</td></tr>`).join("") +
+    `</table>` + (mais ? `<p style="margin:2px 0 0;font-size:14px;color:#5C645E">${esc(mais)}</p>` : "");
+}
+
 export interface Contexto {
   ddmm: string;      // "04/12", no assunto
   hoje: string;      // "Friday, 4 December" (estado.ts, dataPorExtenso)
-  appUrl: string;    // o único link do e-mail: a área de membros
+  appUrl: string;    // o link do botão: a área de membros
   click: boolean;    // plano Click: acrescenta LINHA_CLICK no fim da lista
+  alertas?: Alerta[]; // alertas novos das coleções que ESTE membro guardou; vazio ou em falta: sem secção
 }
 
 /** A mensagem do dia, sem destinatário. `click` só acrescenta a linha do grupo de WhatsApp; o resto é igual. */
@@ -100,12 +122,14 @@ export function mensagemDiaria(itens: Item[], c: Contexto): Omit<Mensagem, "to">
   const titulo = `${n} ${n === 1 ? "collection" : "collections"} today`;
   const botao = { texto: "Open today's collections", url: c.appUrl };
   const rodape = `List of ${c.hoje}. Store links and Launch Kits (approved and under observation) are only in your member area, after you sign in. To cancel: “Manage subscription”, in the member area.`;
+  const alertas = c.alertas ?? [];
   const text = `${c.hoje} · ${titulo}\n\nOpen today's collections: ${c.appUrl}\n\n` + itens.map(linhaTextoCompleta).join("\n") +
-    (c.click ? `\n\n${LINHA_CLICK}` : "") + `\n\n${rodape}`;
+    (c.click ? `\n\n${LINHA_CLICK}` : "") + (alertas.length ? alertasTexto(alertas) : "") + `\n\n${rodape}`;
   const html = molde(
     titulo,
     `<p style="margin:-8px 0 0;font-size:15px;color:#5B6B66">${esc(c.hoje)}</p>` + botaoHtml(botao, "18px 0 24px") + listaHtml(itens) +
-      (c.click ? `<p style="margin:6px 0 0;font-size:15px;color:#5C645E">${esc(LINHA_CLICK)}</p>` : ""),
+      (c.click ? `<p style="margin:6px 0 0;font-size:15px;color:#5C645E">${esc(LINHA_CLICK)}</p>` : "") +
+      (alertas.length ? alertasHtml(alertas) : ""),
     undefined, // um só botão, antes da lista (pedido de 2026-11-11; no fim o Gmail escondia-o)
     rodape,
   );

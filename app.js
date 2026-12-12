@@ -516,7 +516,7 @@
     renderFeed(); renderSemana(d);
     if(verdes) renderArquivo();
     /* the trend badges arrive on their own: the cards never wait for the history */
-    carregarHistorico().then(ok => { if(ok && (historico.size || terminadas.size) && feedRows.length) renderFeed(); pintarGuardadasSeAberto(); });
+    carregarHistorico().then(ok => { if(ok && (historico.size || terminadas.size || sinais.size) && feedRows.length) renderFeed(); pintarGuardadasSeAberto(); });
     return true;
   }
 
@@ -748,7 +748,7 @@
       <div class="cc-photo"><span class="cc-ph">${iconeNicho(r)}</span>${imagem(r)}</div>
       <div class="cc-body">
         ${seloTopo(r, "cc-selo")}<div class="cc-title"><h3>${esc(titulo(r))}</h3><span>${esc(nicho(r.nicho))} · ${platTexto(r)}</span></div>
-        <div class="cc-meta">${ponto(ok ? "ok" : "obs", rotulo(r, "Observing"))}${chipMercado(r)}${chipOrc(r)}${adsEstado(r)}</div>${seloResto(r, "cc-selo")}
+        <div class="cc-meta">${ponto(ok ? "ok" : "obs", rotulo(r, "Observing"))}${chipMercado(r)}${chipOrc(r)}${adsEstado(r)}</div>${seloESinais(r, "cc-selo")}
         <dl class="cc-kpis"><div${adsT ? ` title="${esc(adsT)}"` : ""}><dt>${adsL}</dt><dd>${adsV}</dd></div><div><dt>Days live</dt><dd>${kpiDias(r)}</dd></div>${Number(r.alcance_eu) > 0 ? `<div><dt>Reach</dt>${kpiAlcance(r)}</div>` : ""}${temScore(r) ? `<div title="Score ${score(r.score)} out of 10"><dt>Score</dt><dd>${score(r.score)}</dd></div>` : ""}</dl>
         ${ok ? "" : `<p class="cc-note">Test with a small budget, or wait for tomorrow’s re-check.</p>`}
         <div class="cc-acts">${kit}${lk ? `<a class="cc-btn bl" href="${esc(lk.href)}" target="_blank" rel="noopener" title="Opens the collection on the store, in a new tab">Store ${SETA}</a>` : ""}${botaoGuardar(r, "cc-btn bl")}</div>
@@ -885,6 +885,36 @@
      the history is read without it (charts as before, no marks) and there is no Growing / Slowing down badge. */
   const H_COLS = "link_colecao,dia,anuncios_meta,anuncios_google,alcance_eu";
   const linkDe = r => String(r?.link_colecao ?? "");
+  /* ── signals of the collections (2026-12-12; migration 0044, rules and texts in sinais.js) ──────── */
+  /* Up to three badges next to the trend badge (Dropping fast / Expanding / Competition) and the line "Next market to
+     test", from colecao_sinais, written every night by the research routine. Read ONCE per visit, in one request for
+     every list and page: the rows of the last two days, newest first (never one request per card, and the address
+     does not grow with the number of collections). sinais.js keeps only the last day there is, and nothing when that
+     day is more than 2 days old. While the table is empty, missing (before 0044) or the read fails: no badges, and
+     nothing else changes. It is read together with the history (carregarHistorico), so every place that repaints
+     when the history arrives shows the signals too. */
+  const SIN = window.pdSinais || null;
+  let sinais = new Map(), sinaisACarregar = null;
+  function carregarSinais(){
+    if(!SIN || !sb) return Promise.resolve(false);
+    if(sinaisACarregar) return sinaisACarregar;
+    sinaisACarregar = (async () => {
+      const linhas = [], PAG = 1000, hoje = hojeLisboa();
+      const desde = new Date(Date.parse(hoje + "T12:00:00Z") - SIN.MAX_IDADE * 864e5).toISOString().slice(0, 10);
+      try {
+        for(let de = 0; de < 20 * PAG; de += PAG){
+          const { data, error } = await sb.from("colecao_sinais").select("link_colecao,dia,tipo,detalhe").gte("dia", desde).order("dia", { ascending: false }).order("link_colecao").order("tipo").range(de, de + PAG - 1);
+          if(error) throw error;
+          for(const x of data || []) linhas.push(x);
+          /* newest first: once a page is not full, or already reaches an older day, the last day is complete */
+          if(!data || data.length < PAG || String(data.at(-1).dia) !== String(linhas[0].dia)) break;
+        }
+        sinais = SIN.doDia(linhas, hoje).porLink;
+      } catch { sinais = new Map(); /* table not there yet (before 0044) or network: same as no signals */ }
+      return true;
+    })();
+    return sinaisACarregar;
+  }
   function carregarHistorico(){
     if(!EV || !sb) return Promise.resolve(false);
     if(historico) return Promise.resolve(true);
@@ -892,6 +922,7 @@
     historicoACarregar = (async () => {
       const mapa = new Map(), fim = new Map(), PAG = 1000;
       let comMetodo = true;
+      const lerSinais = carregarSinais();
       try {
         for(let de = 0; de < 100 * PAG; de += PAG){
           const ler = cols => sb.from("colecao_historico").select(cols).order("link_colecao").order("dia").range(de, de + PAG - 1);
@@ -905,6 +936,7 @@
         const t = await sb.from("colecao_terminada").select("link_colecao,terminada_em");
         if(!t.error) for(const x of t.data || []) if(x.terminada_em) fim.set(String(x.link_colecao), String(x.terminada_em));
       } catch { mapa.clear(); fim.clear(); /* tables not there yet (before 0027) or network: same as no history */ }
+      await lerSinais;
       historico = mapa; terminadas = fim; historicoComMetodo = comMetodo;
       return true;
     })().finally(() => { historicoACarregar = null; });
@@ -937,6 +969,23 @@
   }
   /* Always there on the collection page (empty until the history loads, or with no badge), so it can be repainted. */
   const seloTitulo = r => { const s = seloDe(r); return `<span class="cp-trend">${s ? htmlSelo(s, "cp-selo" + (s.tipo === "growing" ? " selo-top" : ""), s.tipo === "stopped" ? "" : miniGrafico(r)) : ""}</span>`; };
+  /* Signals (sinais.js): the badges of a collection, in the style of the trend badge and next to it. No row: no
+     element at all. On a card the competition is the level only (the rest is its tooltip); the collection page
+     writes it in full, and has the line "Next market to test". */
+  const sinaisDe = (r, lk) => SIN && sinais.size ? (lk && sinais.get(lk)) || sinais.get(linkDe(r)) || null : null;
+  const htmlSinal = (b, pagina) => {
+    const comp = b.tipo === "concorrencia", texto = comp && !pagina ? "" : b.texto;
+    return `<span class="selo sinal ${b.tipo}" data-sinal="${b.tipo}"${b.nivel ? ` data-nivel="${b.nivel}"` : ""}${b.texto ? ` title="${esc(b.texto)}"` : ""}><b><span aria-hidden="true">${b.icone}</span>${esc(comp && pagina ? "Competition" : b.rotulo)}</b>${texto ? `<small>${esc(texto)}</small>` : ""}</span>`;
+  };
+  const sinaisHtml = (r, lk) => { const s = sinaisDe(r, lk); return s ? SIN.selos(s).map(b => htmlSinal(b, false)).join("") : ""; };
+  /* The trend badge that is not Growing and, next to it, the signals (one row that wraps). Without signals: exactly
+     what there was before (the trend badge alone, or nothing). */
+  const seloESinais = (r, cls) => { const t = seloResto(r, cls), s = sinaisHtml(r); return s ? `<div class="sinais">${t}${s}</div>` : t; };
+  /* Always there on the collection page (hidden while there is nothing to show), so it can be repainted. */
+  const sinaisPagina = r => {
+    const s = sinaisDe(r), bs = s ? SIN.selos(s).map(b => htmlSinal(b, true)).join("") : "", prox = s ? SIN.linhaProximo(SIN.proximo(s)) : "";
+    return `<div class="cp-sinais"${bs || prox ? "" : " hidden"}>${bs ? `<div class="sinais">${bs}</div>` : ""}${prox ? `<p class="cp-prox">${esc(prox)}</p>` : ""}</div>`;
+  };
   /* The badge already says "No longer advertising": the state chip next to it is left out, not to say it twice. */
   const parouSelo = r => seloDe(r)?.tipo === "stopped";
   /* One chart: a plain line through the real measurements (a dot each; days never measured have none) over a light
@@ -1048,7 +1097,7 @@
   const analise = r => { const u = ultimaMedicao(r); return [r.entrou_em ? `Analysis ${esc(dia(r.entrou_em))}` : "", u ? `last check ${esc(diaMes(u))}` : ""].filter(Boolean).join(" · "); };
   function atualizarTopo(r){
     const troca = (sel, html) => { const el = document.querySelector("#colBox " + sel); if(el) el.outerHTML = html; };
-    troca(".cp-meta", metaLinha(r)); troca(".cp-trend", seloTitulo(r)); troca(".cp-nums", faixa(r)); troca(".cp-o-dates", datas(r));
+    troca(".cp-meta", metaLinha(r)); troca(".cp-trend", seloTitulo(r)); troca(".cp-sinais", sinaisPagina(r)); troca(".cp-nums", faixa(r)); troca(".cp-o-dates", datas(r));
     const d = document.querySelector("#colBox .cp-why-d"); if(d) d.innerHTML = analise(r);
   }
   /* Tabs of the page. A tab stays out of the page until its data exists, and the row of tabs only shows when there
@@ -1075,7 +1124,7 @@
     document.title = `${t} · ProvenDrop`;
     box.innerHTML = `<div class="cp-page" data-c="${esc(id)}">${voltar}
       <header class="cp-head">
-        <div class="cp-id"><div class="cp-tit"><h1>${esc(t)}</h1>${seloTitulo(r)}</div>${metaLinha(r)}</div>
+        <div class="cp-id"><div class="cp-tit"><h1>${esc(t)}</h1>${seloTitulo(r)}</div>${metaLinha(r)}${sinaisPagina(r)}</div>
         <div class="cp-acts"><span class="cp-sv" data-sv-pag="${esc(linkDe(r))}">${botaoGuardar(r, "cc-btn bl")}</span>${lk ? `<a class="cc-btn bl" href="${esc(lk.href)}" target="_blank" rel="noopener" data-ev="colecao_aberta">Open store collection ${SETA}</a>` : ""}${pagina ? `<a class="cc-btn bl" href="${esc(ADLIB(pagina))}" target="_blank" rel="noopener noreferrer" data-ev="anuncios_abertos">See their ads ${SETA}</a>` : ""}${kit("cc-btn bd cp-kit-top")}</div>
       </header>
       ${faixa(r)}
@@ -1924,7 +1973,7 @@
       $("#fPais").innerHTML = '<option value="">All markets</option>' + paises.map(p => `<option value="${esc(p)}">${esc(pais(p))}</option>`).join("");
       renderArquivo(); pintarGuardadasSeAberto();
       /* the trend badges and the "stopped advertising" days arrive on their own: the table never waits for them */
-      carregarHistorico().then(ok => { if(ok && (historico.size || terminadas.size) && verdes) renderArquivo(); pintarGuardadasSeAberto(); });
+      carregarHistorico().then(ok => { if(ok && (historico.size || terminadas.size || sinais.size) && verdes) renderArquivo(); pintarGuardadasSeAberto(); });
     })().finally(() => { arquivoACarregar = null; });
     return arquivoACarregar;
   }
@@ -2020,7 +2069,7 @@
         <td class="lib-c"><span class="lib-col"><span class="lthumb">${iconeNicho(r)}${imagem(r)}</span><span class="min-w-0">${seloTopo(r, "lib-selo")}<b class="lib-n" title="${esc(titulo(r))}">${esc(titulo(r))}</b><span class="sub">${esc(nicho(r.nicho))}${enviado ? ` · sent ${esc(enviado)}` : ""}${orcDe(r) ? " · " + chipOrc(r) : ""}</span></span></span></td>
         <td class="lib-mk">${chipMercado(r)}</td>
         <td class="n lib-a r"${r.anuncios_ultima_verificacao != null ? ` title="At the last check, on ${esc(diaMes(r.ultima_verificacao) || "")}"` : ""}>${ads}${ads ? '<span class="lib-u"> ads</span>' : ""}</td>
-        <td class="lib-t">${seloResto(r, "lib-selo")}</td>
+        <td class="lib-t">${seloESinais(r, "lib-selo")}</td>
         <td class="n lib-d r">${n != null && n !== "" ? fmt(n) : ""}</td>
         <td class="n lib-sc r"><b>${score(r.score)}</b></td>
         <td class="lib-st">${st}</td>
@@ -2161,7 +2210,7 @@
     else if(d.agora != null) partes.push(`now ${nAds(d.agora)}`);
     return `<article class="sv-card${tipo ? " " + tipo : ""}"${attrC(r)}>
       <div class="sv-top"><span class="lthumb">${iconeNicho(r)}${imagem(r)}</span><div class="sv-id"><h3 title="${esc(t)}">${esc(t)}</h3><p class="sv-mk">${mk}${mk ? " " : ""}<span>${esc(nicho(r.nicho))}</span></p></div>${rem()}</div>
-      ${tendencia ? `<div class="sv-trend">${tendencia}</div>` : ""}
+      ${tendencia || sinaisHtml(r, d.lk) ? `<div class="sv-trend">${tendencia}${sinaisHtml(r, d.lk)}</div>` : ""}
       <div class="sv-graf">${miniGuardada(d)}${d.ult ? `<p class="sv-ult"><b>${fmt(d.ult.valor)}</b> ${Number(d.ult.valor) === 1 ? "ad" : "ads"} on ${esc(diaMes(d.ult.dia))}</p>` : ""}</div>
       <p class="sv-was">${partes.join(" · ")}</p>
       <div class="sv-nota-w"><input class="field sv-nota" type="text" maxlength="${SV_NOTA}" data-nota="${esc(d.lk)}" value="${esc(g.nota || "")}" placeholder="Add a private note" aria-label="Private note for ${esc(t)}" autocomplete="off"><span class="sv-nota-st" role="status" hidden></span></div>

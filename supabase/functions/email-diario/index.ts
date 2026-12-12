@@ -16,6 +16,12 @@
 // loja nem o anunciante Google: o título da coleção passa por limparTitulo
 // (/titulo.js), que tira a parte que nomeia a loja.
 //
+// Alertas das coleções guardadas (2026-12-12, migração 0044; alertas.ts): quem tem coleções em Saved com alertas novos
+// (colecao_sinais.alertar no último dia da tabela, e só se esse dia for ontem) leva, depois da lista, a secção
+// "Alerts on your saved collections": uma linha por alerta (máx. 10), ligada à página da coleção na área de membros.
+// Quem não tem alertas recebe o e-mail de sempre, igual para todos. Se a leitura dos alertas falhar (tabela em falta
+// incluída), o e-mail sai sem a secção: os alertas nunca travam o envio.
+//
 // Deploy:  supabase functions deploy email-diario --no-verify-jwt
 // Segredos: CRON_SECRET (igual ao valor em public.config), RESEND_API_KEY,
 //   EMAIL_FROM, APP_URL, HORA_ENVIO (ex.: "9"). STRIPE_SECRET_KEY (opcional): só para confirmar no Stripe quem está
@@ -42,6 +48,7 @@ import { confirmadorStripe, destinatariosDoEmailDiario, type LinhaEmail } from "
 import { dataPorExtenso, listaJaDeviaTerSaido, momentoDeEnvio, proximaTentativa } from "./estado.ts";
 import { alertar } from "../_shared/alerta.ts";
 import { type Item, mensagemDiaria } from "./mensagem.ts";
+import { type Alerta, alertasPorMembro } from "./alertas.ts";
 
 const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
   auth: { persistSession: false, autoRefreshToken: false },
@@ -119,14 +126,27 @@ Deno.serve(async (req) => {
   // ou no plano Click validado. Em atraso, teste grátis, Click pendente/recusado, bloqueados e contas de teste: não.
   // Só quem já tem login (o e-mail leva à área de membros). A regra corre aqui, em código, sobre estas linhas.
   const subs = await admin.from("subscritores")
-    .select("email,origem,estado,estado_click,bloqueado_em,is_test,periodo_fim,acesso_fim,stripe_subscription_id")
+    .select("user_id,email,origem,estado,estado_click,bloqueado_em,is_test,periodo_fim,acesso_fim,stripe_subscription_id")
     .in("origem", ["direto", "click"]).in("estado", ["ativo", "cancelado"])
     .is("bloqueado_em", null).not("user_id", "is", null)
     .eq("is_test", false);  // contas de teste (0026): nunca recebem o e-mail diário
   if (subs.error) return json({ erro: semSegredos(subs.error.message) }, 500);
   const recebem = teste ? [] : await destinatariosDoEmailDiario(
-    (subs.data ?? []) as LinhaEmail[], Date.now(), confirmadorStripe(Deno.env.get("STRIPE_SECRET_KEY")),
+    (subs.data ?? []) as (LinhaEmail & { user_id?: string | null })[], Date.now(), confirmadorStripe(Deno.env.get("STRIPE_SECRET_KEY")),
   );
+
+  // Alertas das coleções guardadas (alertas.ts), por membro. Antes de reservar o dia, e sem nunca travar o envio:
+  // qualquer erro aqui (a tabela ainda não existe, a base falhou) é "sem alertas".
+  let alertas = new Map<string, Alerta[]>();
+  if (recebem.length) {
+    try {
+      alertas = await alertasPorMembro(admin, dia, APP_URL);
+    } catch (e) {
+      console.error(`email-diario: alertas das coleções guardadas por ler (o e-mail sai sem a secção): ${semSegredos((e as Error).message).slice(0, 200)}`);
+      alertas = new Map();
+    }
+  }
+  const alertasDe = (s: { user_id?: string | null }) => (s.user_id ? alertas.get(s.user_id) : undefined) ?? [];
 
   const n = itens.length;
   const ctx = { ddmm, hoje: dataPorExtenso(), appUrl: APP_URL }; // hoje: "Tuesday, 10 November" (Europe/Lisbon)
@@ -134,7 +154,12 @@ Deno.serve(async (req) => {
   const paraClick = mensagemDiaria(itens, { ...ctx, click: true }); // igual, mais a linha do grupo de WhatsApp no fim
   const mensagens: Mensagem[] = teste
     ? [{ to: ALERT_EMAIL, ...paraDireto }]
-    : recebem.map((s) => ({ to: s.email, ...(s.origem === "click" ? paraClick : paraDireto) }));
+    : recebem.map((s) => {
+      const meus = alertasDe(s);
+      if (meus.length) return { to: s.email, ...mensagemDiaria(itens, { ...ctx, click: s.origem === "click", alertas: meus }) };
+      return { to: s.email, ...(s.origem === "click" ? paraClick : paraDireto) };
+    });
+  const comAlertas = recebem.filter((s) => alertasDe(s).length > 0).length;
   const porOrigem = { direto: recebem.filter((s) => s.origem === "direto").length, click: recebem.filter((s) => s.origem === "click").length };
   // Reserva o dia ANTES de enviar: sem a reserva gravada não sai nenhum e-mail (uma falha da base não pode acabar em
   // quatro envios da mesma lista). 23505 = outra chamada já tem o dia.
@@ -184,5 +209,5 @@ Deno.serve(async (req) => {
   // O dia já está reservado: mesmo que esta escrita falhe, a lista não volta a sair hoje.
   const reg = await admin.from("envios_diarios").update({ feed_dia: feedDia, enviados, enviado_em: new Date().toISOString() }).eq("dia", dia);
   if (reg.error) return json({ erro: semSegredos(reg.error.message), enviados }, 500);
-  return json({ ok: true, dia, feed_dia: feedDia, colecoes: n, destinatarios: mensagens.length, por_origem: porOrigem, enviados });
+  return json({ ok: true, dia, feed_dia: feedDia, colecoes: n, destinatarios: mensagens.length, por_origem: porOrigem, com_alertas: comAlertas, enviados });
 });
