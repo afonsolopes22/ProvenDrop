@@ -192,8 +192,22 @@
      consumed here, by verifyOtp, so an e-mail scanner that opens the URL does not burn them. */
   const LINK_GASTO = "This sign-in link has expired or was already used. Enter your e-mail to get a new one.";
   function linkGasto(){ show("vLogin"); $("#formLogin").hidden = false; $("#loginEnviado").hidden = true; msg($("#msgLogin"), LINK_GASTO, "erro"); $("#email").focus(); }
+  /* "Continue with Google" (2026-12-11). Members only: Supabase links Google to the account that already has that
+     (verified) e-mail and, with sign-ups off in the project, never creates one. The button leaves a mark in this tab
+     (G_KEY, 15 minutes) so an error on the way back is known to be Google's and not a spent e-mail link; a message
+     about it stays on the sign-in screen (ficarNoLogin: not replaced by the preview of a pending /c/<id>). */
+  const G_KEY = "pd_google", ERRO_GOOGLE = "Google sign-in didn't go through. Try again, or get a sign-in link by e-mail below.";
+  const semMembro = quem => "There is no ProvenDrop membership for " + quem + ". Sign in with the e-mail you used to pay, or contact us.";
+  let veioDoGoogle = false, ficarNoLogin = false;
+  try { veioDoGoogle = Date.now() - Number(sessionStorage.getItem(G_KEY) || 0) < 9e5; sessionStorage.removeItem(G_KEY); } catch { /* private mode */ }
+  function avisoGoogle(texto){ ficarNoLogin = true; show("vLogin"); $("#formLogin").hidden = false; $("#loginEnviado").hidden = true; msg($("#msgGoogle"), texto, "erro"); }
   async function entrarPorTokenHash(){
     const q = new URLSearchParams(location.search), h = new URLSearchParams(location.hash.replace(/^#/, ""));
+    const cod = q.get("error_code") || h.get("error_code") || "", desc = q.get("error_description") || h.get("error_description") || "";
+    /* Back from Google with an error (the person cancelled, Google or Supabase failed, or that Google account has no
+       member account: "signup_disabled"): a plain sentence on the sign-in screen, never the code. */
+    const semConta = cod === "signup_disabled" || /signups? not allowed/i.test(desc);
+    if(cod !== "otp_expired" && (semConta || (veioDoGoogle && (q.get("error") || h.get("error") || cod)))){ history.replaceState(null, "", location.pathname); avisoGoogle(semConta ? semMembro("this Google account") : ERRO_GOOGLE); return false; }
     /* A link already used or expired (Supabase redirects with ?error=access_denied&error_code=otp_expired, in the
        query or in the fragment): say so and offer a new one. The URL is cleaned either way. */
     if(/^(access_denied|otp_expired)$/.test(q.get("error") || q.get("error_code") || h.get("error") || h.get("error_code") || "")){ history.replaceState(null, "", location.pathname); linkGasto(); return false; }
@@ -207,15 +221,27 @@
 
   /* Sign-in (interface of 2026-12-01; the magic link itself is asked for exactly as before). pedirLink() answers
      "ok" (neutral: the same whether or not the e-mail has an account, S11), "limite" (too many requests) or "erro". */
+  /* Where a sign-in comes back to (the magic link and Google alike): a pending /c/<id>, store, product or tab rides along. */
+  const urlRegresso = () => location.origin + "/app.html" + (cPedido ? "?c=" + cPedido : lojaPedida ? "?store=" + encodeURIComponent(lojaPedida) : produtoPedido ? "?produto=" + encodeURIComponent(produtoPedido) : (tabPedida && tabPedida !== "hoje" ? "?tab=" + ROTAS[tabPedida].slice(1) : ""));
   async function pedirLink(email){
-    /* A pending /c/<id> rides along in the redirect so the magic link comes back to that collection. */
-    const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + "/app.html" + (cPedido ? "?c=" + cPedido : lojaPedida ? "?store=" + encodeURIComponent(lojaPedida) : produtoPedido ? "?produto=" + encodeURIComponent(produtoPedido) : (tabPedida && tabPedida !== "hoje" ? "?tab=" + ROTAS[tabPedida].slice(1) : "")), shouldCreateUser: false } });
+    const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: urlRegresso(), shouldCreateUser: false } });
     if(!error || /signup|not allowed|not found|user/i.test(error.message)) return "ok";
     return error.status === 429 || /rate limit|too many|security purposes/i.test(error.message) ? "limite" : "erro";
   }
   const ERRO_LINK = { limite: "Too many requests. Wait a minute and try again.", erro: "The link could not be sent right now. Please try again in a minute." };
   const erroLogin = t => { msg($("#msgLogin"), t, "erro"); if(t) $("#email").setAttribute("aria-invalid", "true"); else $("#email").removeAttribute("aria-invalid"); };
-  $("#email").addEventListener("input", () => { if(!$("#msgLogin").hidden) erroLogin(""); });
+  $("#email").addEventListener("input", () => { if(!$("#msgLogin").hidden) erroLogin(""); msg($("#msgGoogle"), ""); });
+  /* Google: the browser leaves for Google (through Supabase) and comes back to urlRegresso() with ?code=…, which
+     supabase-js exchanges for the session and takes out of the address (PKCE, detectSessionInUrl). */
+  $("#btnGoogle").addEventListener("click", async e => {
+    const b = e.currentTarget; b.disabled = true; msg($("#msgGoogle"), ""); erroLogin("");
+    try { sessionStorage.setItem(G_KEY, String(Date.now())); } catch { /* private mode */ }
+    let falhou = false;
+    try { const { error } = await sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: urlRegresso(), queryParams: { prompt: "select_account" } } }); falhou = !!error; } catch { falhou = true; }
+    if(falhou){ try { sessionStorage.removeItem(G_KEY); } catch { /* private mode */ } b.disabled = false; avisoGoogle(ERRO_GOOGLE); }
+  });
+  /* Back from Google with the browser's "back" button: the page may come from its cache with the button still off. */
+  addEventListener("pageshow", () => { $("#btnGoogle").disabled = false; });
   /* "Resend link" is available again 30 seconds after each request. */
   const ESPERA_REENVIO = 30;
   let emailPedido = "", reenvioTimer = null;
@@ -265,7 +291,16 @@
      (2026-11-09: a second entrar() re-rendered the tables and lost the /c/<id> highlight). */
   const mesmoUser = session => !!session?.user?.id && session.user.id === user?.id;
   sb.auth.onAuthStateChange((_ev, session) => { if(session?.user?.id !== user?.id) entrar(session); });
-  entrarPorTokenHash().then(ok => { if(!ok) sb.auth.getSession().then(({ data }) => { if(!mesmoUser(data.session)) entrar(data.session); }); });
+  /* Google's ?code=… is exchanged and removed by supabase-js before getSession() answers. One it could not exchange
+     (expired, used twice, or opened in another browser) stays in the address with nobody signed in: take it out and say so. */
+  const tinhaCode = new URLSearchParams(location.search).has("code");
+  function codigoPorTrocar(session){
+    if(!tinhaCode) return;
+    const q = new URLSearchParams(location.search);
+    if(q.has("code")){ q.delete("code"); const qs = q.toString(); history.replaceState(history.state, "", location.pathname + (qs ? "?" + qs : "") + location.hash); }
+    if(!session) avisoGoogle(ERRO_GOOGLE);
+  }
+  entrarPorTokenHash().then(ok => { if(!ok) sb.auth.getSession().then(({ data }) => { codigoPorTrocar(data.session); if(!mesmoUser(data.session)) entrar(data.session); }); });
 
   const CAMPOS_BASE = "email,origem,estado,estado_click,nichos,paises,guia_visto,criado_em,em_atraso_desde,acesso_fim,bloqueado_em,boas_vindas_em,teste_fim";
   /* periodo_fim (migration 0025): end of the paid period = day of the next payment. Without the column the page works as before. */
@@ -274,13 +309,23 @@
   const CAMPOS_PRAZO = CAMPOS + ",prazo_pagamento";
   async function entrar(session){
     user = session?.user || null;
-    if(!user){ sub = null; $("#who").hidden = true; if(cPedido && !previewFechada) return mostrarPreview(cPedido); show("vLogin"); return; }
+    if(!user){ sub = null; $("#who").hidden = true; if(cPedido && !previewFechada && !ficarNoLogin) return mostrarPreview(cPedido); show("vLogin"); return; }
     $("#whoEmail").textContent = user.email || ""; $("#who").hidden = false;
     lerTema();
     let { data, error } = await sb.from("subscritores").select(CAMPOS_PRAZO).eq("user_id", user.id).maybeSingle();
     if(error && /prazo_pagamento/.test(String(error.message || ""))) ({ data, error } = await sb.from("subscritores").select(CAMPOS).eq("user_id", user.id).maybeSingle());
     if(error && /periodo_fim/.test(String(error.message || ""))) ({ data, error } = await sb.from("subscritores").select(CAMPOS_BASE).eq("user_id", user.id).maybeSingle());
     sub = error ? null : data;
+    /* An account that exists only because of Google (its one identity) and has no member row was not made by a
+       payment: signed out at once, with the reason. (With sign-ups off in Supabase such an account is never made;
+       this is the second lock.) A member whose row exists, whatever its state, goes on to the usual screens. */
+    const pr = user.app_metadata?.providers;
+    if(!error && !data && Array.isArray(pr) && pr.length === 1 && pr[0] === "google"){
+      const quem = user.email || "this Google account"; ficarNoLogin = true;
+      const r = await sb.auth.signOut().catch(() => ({ error: true }));
+      if(r?.error) await sb.auth.signOut({ scope: "local" }).catch(() => {});
+      user = null; $("#who").hidden = true; avisoGoogle(semMembro(quem)); return;
+    }
     if(!temAcesso(sub)) return semAcesso();
     show("vApp");
     go(tabPedida || "hoje", "replace"); tabPedida = null;
