@@ -189,6 +189,16 @@
     }
     return fora;
   }
+  /* A card (Today, Collections, Saved) shows at most MAX_CARTAO signal badges, by this priority; the trend badge
+     (selo.js) is not one of them and is always there. → { selos: the ones shown, mais: how many are left out }.
+     The collection page shows them all (selosPagina). */
+  var MAX_CARTAO = 3;
+  var PRIORIDADE = ["queda", "pico", "kpi_colecao", "expansao", "concorrencia", "todo_ano", "idade_anuncios"];
+  function selosCartao(s, max) {
+    var n = inteiro(max) != null && max >= 0 ? max : MAX_CARTAO;
+    var todos = selos(s).slice().sort(function (a, b) { return PRIORIDADE.indexOf(a.tipo) - PRIORIDADE.indexOf(b.tipo); });
+    return { selos: todos.slice(0, n), mais: Math.max(0, todos.length - n) };
+  }
   /* The same four on the collection page, written in full (the peak: up to 3 countries, one badge each). */
   function novosPagina(s) {
     var fora = [];
@@ -259,6 +269,6 @@
     return "";
   }
 
-  g.pdSinais = { doDia: doDia, selos: selos, selosPagina: selosPagina, linhasPagina: linhasPagina, curto: curto, epoca: epoca, proximo: proximo, linhaProximo: linhaProximo, alerta: alerta, MAX_IDADE: MAX_IDADE,
+  g.pdSinais = { doDia: doDia, selos: selos, selosCartao: selosCartao, MAX_CARTAO: MAX_CARTAO, selosPagina: selosPagina, linhasPagina: linhasPagina, curto: curto, epoca: epoca, proximo: proximo, linhaProximo: linhaProximo, alerta: alerta, MAX_IDADE: MAX_IDADE,
     TIPOS: ["queda", "parou", "expansao", "proximo_mercado", "concorrencia", "pico", "kpi_colecao", "idade_anuncios", "todo_ano", "cpc_categoria"] };
 })(typeof globalThis !== "undefined" ? globalThis : window);

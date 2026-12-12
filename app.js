@@ -981,7 +981,13 @@
     if(b.resto != null) return `<span class="selo sinal ${b.tipo}" data-sinal="${b.tipo}"${b.fase ? ` data-fase="${b.fase}"` : ""}${b.dica ? ` title="${esc(b.dica)}"` : ""}><b>${b.icone ? `<span aria-hidden="true">${b.icone}</span>` : ""}${esc(b.rotulo)}</b>${b.resto ? ` <small>${esc(b.resto)}</small>` : ""}</span>`;
     return `<span class="selo sinal ${b.tipo}" data-sinal="${b.tipo}"${b.nivel ? ` data-nivel="${b.nivel}"` : ""}${b.texto ? ` title="${esc(b.texto)}"` : ""}><b><span aria-hidden="true">${b.icone}</span>${esc(comp && pagina ? "Competition" : b.rotulo)}</b>${texto ? `<small>${esc(texto)}</small>` : ""}</span>`;
   };
-  const sinaisHtml = (r, lk) => { const s = sinaisDe(r, lk); return s ? SIN.selos(s).map(b => htmlSinal(b, false)).join("") : ""; };
+  /* On a card: at most 3 signal badges, by priority (sinais.js, selosCartao); the rest is a quiet "+N". The card
+     itself opens the collection page on a click, so does the "+N"; the page shows every signal. */
+  const sinaisHtml = (r, lk) => {
+    const s = sinaisDe(r, lk); if(!s) return "";
+    const c = SIN.selosCartao ? SIN.selosCartao(s) : { selos: SIN.selos(s), mais: 0 };
+    return c.selos.map(b => htmlSinal(b, false)).join("") + (c.mais ? `<span class="selo sinal-mais" data-mais="${c.mais}" title="${c.mais} more ${c.mais === 1 ? "signal" : "signals"} on the collection page">+${c.mais}</span>` : "");
+  };
   /* The trend badge that is not Growing and, next to it, the signals (one row that wraps). Without signals: exactly
      what there was before (the trend badge alone, or nothing). */
   const seloESinais = (r, cls) => { const t = seloResto(r, cls), s = sinaisHtml(r); return s ? `<div class="sinais">${t}${s}</div>` : t; };

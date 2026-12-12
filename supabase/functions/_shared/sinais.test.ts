@@ -185,6 +185,23 @@ Deno.test("the new badges come after the older ones, in a fixed order; the older
   assertEquals(S.selosPagina(s).slice(0, 2), S.selos({ queda: s.queda, concorrencia: s.concorrencia }));
 });
 
+Deno.test("a card shows at most 3 signal badges, by priority, and how many are left out", () => {
+  const todos = { queda: { de: 28, para: 17, dias: 3 }, expansao: { paises: ["DE"], proximo: null }, concorrencia: { lojas: 6, nivel: "medium", variacao: 2, pais: "FR" },
+    todo_ano: { paises: ["DE"] }, idade_anuncios: IDADE, kpi_colecao: KPI, pico: PICO, cpc_categoria: CPC, parou: { desde: "2026-12-10" }, proximo_mercado: { pais: "ES" } };
+  // deno-lint-ignore no-explicit-any
+  const t = (s: any, max?: number) => { const c = S.selosCartao(s, max); return [c.selos.map((b: any) => b.tipo).join(","), c.mais]; };
+  assertEquals(t(todos), ["queda,pico,kpi_colecao", 4]);
+  assertEquals(t({ ...todos, queda: null }), ["pico,kpi_colecao,expansao", 3]);
+  assertEquals(t({ ...todos, queda: null, pico: null, kpi_colecao: { ...KPI, ok: false } }), ["expansao,concorrencia,todo_ano", 1]);
+  assertEquals(t({ concorrencia: todos.concorrencia, todo_ano: todos.todo_ano, idade_anuncios: IDADE }), ["concorrencia,todo_ano,idade_anuncios", 0]);
+  assertEquals(t({ idade_anuncios: IDADE, queda: todos.queda }), ["queda,idade_anuncios", 0]);
+  assertEquals(t({}), ["", 0]); assertEquals(t(null), ["", 0]); assertEquals(t({ cpc_categoria: CPC }), ["", 0]);
+  assertEquals(t(todos, 7), ["queda,pico,kpi_colecao,expansao,concorrencia,todo_ano,idade_anuncios", 0]);
+  // the badges themselves are the ones of selos(), and the page still has them all
+  assertEquals(S.selosCartao(todos).selos[1], S.selos(todos).find((b: { tipo: string }) => b.tipo === "pico"));
+  assertEquals(S.selosPagina(todos).length, 8);
+});
+
 Deno.test("e-mail: the peak line comes from the countries with alerta = true, not from the first of the list", () => {
   assertEquals(S.alerta("pico", PICO), "peak season in FR in ~5 weeks: launch now");
   assertEquals(S.alerta("pico", { paises: [{ pais: "FR", semanas: 6, semana_pico: "2027-W06", alerta: true }, { pais: "IT", semanas: 5, semana_pico: "2027-W05", alerta: true }] }),
