@@ -122,7 +122,7 @@
   const temAcesso = s => !!s && !s.bloqueado_em && (s.origem === "direto" || (ehClick(s) && s.estado_click === "validado")) && (s.estado === "ativo" || s.estado === "teste");
 
   const views = ["vConfig","vLogin","vPreview","vSemAcesso","vApp"];
-  function show(id){ views.forEach(v => { $("#"+v).hidden = v !== id; }); const app = id === "vApp"; $("#tabs").hidden = !app; }
+  function show(id){ views.forEach(v => { $("#"+v).hidden = v !== id; }); const app = id === "vApp"; $("#tabs").hidden = !app; if(id === "vLogin") prepararLogin(); }
   function msg(el, texto, tipo){ el.textContent = texto; el.className = "msg" + (tipo ? " "+tipo : ""); el.hidden = !texto; }
 
   const SB_URL = String(C.SUPABASE_URL||"").trim(), SB_KEY = String(C.SUPABASE_ANON_KEY||"").trim();
@@ -187,11 +187,68 @@
   /* Reload without going through 404.html: back to app.html on the same tab. */
   const recarregar = () => location.replace("/app.html" + (tabAtual && tabAtual !== "hoje" ? "?tab=" + ROTAS[tabAtual].slice(1) : ""));
 
+  /* ── the e-mail of the last sign-in (2026-12-12) ────────────────── */
+  /* A member who comes back should not have to type the e-mail again. Once a session is valid AND the plan gives
+     access (entrar(), never when the link is asked for: no typos, nobody who is not a member), this browser keeps
+     "pd_last_email" (trimmed, lower-case) and "pd_last_method" ("email" | "google") in localStorage. The sign-in
+     screen then comes with the field filled in, and the button of that method focused and marked "Last used".
+     Signing out keeps it; only "Not you?" removes it. It never leaves this browser (not in analytics, not in an
+     address, not in any request but the magic-link one the member asks for). Without localStorage (private mode)
+     every read answers "nothing" and the sign-in is the one of always. */
+  const ULT_EMAIL = "pd_last_email", ULT_METODO = "pd_last_method", EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  function lerUltimo(){
+    try {
+      const e = String(localStorage.getItem(ULT_EMAIL) || "").trim().toLowerCase(); if(!EMAIL_RE.test(e)) return null;
+      const m = localStorage.getItem(ULT_METODO); return { email: e, metodo: m === "google" || m === "email" ? m : null };
+    } catch { return null; }
+  }
+  /* How this session was opened, from the "amr" claim of its access token (Supabase Auth writes "oauth" for Google,
+     the only provider here, and "otp" or "magiclink" for the e-mail link). null when the token does not say. */
+  function metodoDaSessao(session){
+    try {
+      const p = JSON.parse(atob(String(session.access_token).split(".")[1].replace(/-/g, "+").replace(/_/g, "/")));
+      const ms = (Array.isArray(p.amr) ? p.amr : []).map(a => typeof a === "string" ? a : a?.method);
+      return ms.includes("oauth") ? "google" : ms.some(m => m === "otp" || m === "magiclink") ? "email" : null;
+    } catch { return null; }
+  }
+  function lembrarEmail(session){
+    const e = String(session?.user?.email || "").trim().toLowerCase(), m = metodoDaSessao(session);
+    if(!EMAIL_RE.test(e)) return;
+    try {
+      const antes = localStorage.getItem(ULT_EMAIL);
+      localStorage.setItem(ULT_EMAIL, e);
+      if(m) localStorage.setItem(ULT_METODO, m); else if(antes !== e) localStorage.removeItem(ULT_METODO);
+    } catch { /* private mode: nothing is remembered */ }
+  }
+  /* The sign-in screen for whoever is remembered: subtitle, "Not you?" and the "Last used" label. The subtitle names
+     the remembered address only while the field still holds it. */
+  function pintarLogin(){
+    const u = lerUltimo(), on = !!u && $("#email").value.trim().toLowerCase() === u.email;
+    $("#loginSub").hidden = on; $("#loginVolta").hidden = !on; $("#loginQuem").textContent = on ? u.email : "";
+    $("#loginNaoEu").hidden = !u;
+    $("#btnGoogle").toggleAttribute("data-ultimo", u?.metodo === "google"); $("#btnLogin").toggleAttribute("data-ultimo", u?.metodo === "email");
+    return on;
+  }
+  /* Where the keyboard goes on the sign-in form: with the remembered e-mail in the field, the button of the way the
+     member came in last time ("Continue with Google" after Google, else "Send sign-in link"); otherwise the field. */
+  const botaoUltimo = () => $(lerUltimo()?.metodo === "google" ? "#btnGoogle" : "#btnLogin");
+  function focoLogin(){ (pintarLogin() ? botaoUltimo() : $("#email")).focus(); }
+  /* Every way into the sign-in screen passes here (show("vLogin")). A field someone is typing in is never replaced. */
+  function prepararLogin(){
+    const u = lerUltimo(), c = $("#email");
+    if(u && !c.value) c.value = u.email;
+    if(pintarLogin()) botaoUltimo().focus();
+  }
+  $("#btnNaoEu").addEventListener("click", () => {
+    try { localStorage.removeItem(ULT_EMAIL); localStorage.removeItem(ULT_METODO); } catch { /* private mode */ }
+    const c = $("#email"); c.value = ""; c.removeAttribute("aria-invalid"); msg($("#msgLogin"), ""); pintarLogin(); c.focus();
+  });
+
   /* ── session ────────────────────────────────────────────────────── */
   /* Sign-in links from our e-mails carry ?token_hash=…&type=magiclink: they are only
      consumed here, by verifyOtp, so an e-mail scanner that opens the URL does not burn them. */
   const LINK_GASTO = "This sign-in link has expired or was already used. Enter your e-mail to get a new one.";
-  function linkGasto(){ show("vLogin"); $("#formLogin").hidden = false; $("#loginEnviado").hidden = true; msg($("#msgLogin"), LINK_GASTO, "erro"); $("#email").focus(); }
+  function linkGasto(){ show("vLogin"); $("#formLogin").hidden = false; $("#loginEnviado").hidden = true; msg($("#msgLogin"), LINK_GASTO, "erro"); focoLogin(); }
   /* "Continue with Google" (2026-12-11). Members only: Supabase links Google to the account that already has that
      (verified) e-mail and, with sign-ups off in the project, never creates one. The button leaves a mark in this tab
      (G_KEY, 15 minutes) so an error on the way back is known to be Google's and not a spent e-mail link; a message
@@ -230,7 +287,7 @@
   }
   const ERRO_LINK = { limite: "Too many requests. Wait a minute and try again.", erro: "The link could not be sent right now. Please try again in a minute." };
   const erroLogin = t => { msg($("#msgLogin"), t, "erro"); if(t) $("#email").setAttribute("aria-invalid", "true"); else $("#email").removeAttribute("aria-invalid"); };
-  $("#email").addEventListener("input", () => { if(!$("#msgLogin").hidden) erroLogin(""); msg($("#msgGoogle"), ""); });
+  $("#email").addEventListener("input", () => { if(!$("#msgLogin").hidden) erroLogin(""); msg($("#msgGoogle"), ""); pintarLogin(); });
   /* Google: the browser leaves for Google (through Supabase) and comes back to urlRegresso() with ?code=…, which
      supabase-js exchanges for the session and takes out of the address (PKCE, detectSessionInUrl). */
   $("#btnGoogle").addEventListener("click", async e => {
@@ -327,6 +384,7 @@
       user = null; $("#who").hidden = true; avisoGoogle(semMembro(quem)); return;
     }
     if(!temAcesso(sub)) return semAcesso();
+    lembrarEmail(session);
     show("vApp");
     go(tabPedida || "hoje", "replace"); tabPedida = null;
     { const lj = lojaPedida, pr = produtoPedido; esquecerLoja(); esquecerProduto();
@@ -510,7 +568,7 @@
       </div>
     </article>`;
   }
-  $("#prevEntrar").addEventListener("click", () => { previewFechada = true; window.pdTrack("preview_sign_in_click", { id_curto: cPedido || "" }); show("vLogin"); $("#email").focus(); });
+  $("#prevEntrar").addEventListener("click", () => { previewFechada = true; window.pdTrack("preview_sign_in_click", { id_curto: cPedido || "" }); show("vLogin"); focoLogin(); });
   $("#prevAcesso").addEventListener("click", () => { window.pdTrack("preview_get_access_click", { id_curto: cPedido || "" }); });
 
   /* Attribute for /c/<id>: lets abrirColecao() find a collection in Today (card or "From your library" row) or in the Library table. */
