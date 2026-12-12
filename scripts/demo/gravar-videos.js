@@ -251,7 +251,7 @@ const CENAS = {
   hero: {
     async preparar(p, base, a, vp, m){
       await abrirHoje(p, base, a);
-      if(m){ await a.saltar(await a.topo(CARTAO, 76)); await a.parado(); await a.por(vp.width * .8, vp.height * .7); }
+      if(m){ await a.saltar(await a.topo(CARTAO, 76)); await a.parado(); await a.por(vp.width * .9, vp.height * .34); }   // on empty space: the poster is this first frame, the cursor must not cover a number
       else await a.por(vp.width * .72, vp.height * .42);
     },
     async cena(p, a, vp, m){
