@@ -161,6 +161,17 @@
   .selo-mini path { fill: none; stroke: var(--tx-3); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
   .selo.growing .selo-mini path { stroke: var(--ok); }
   .selo.slowing .selo-mini path { stroke: var(--bad); }
+  /* signals of a collection (sinais.js, 2026-12-12): up to three badges next to the trend badge, in the same style.
+     Competition: low green, medium amber, high red. */
+  .sinais { display: flex; min-width: 0; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; }
+  .selo.queda b, .selo.concorrencia[data-nivel="high"] b { color: var(--bad); }
+  .selo.concorrencia[data-nivel="medium"] b { color: var(--warn); }
+  .selo.concorrencia[data-nivel="low"] b { color: var(--ok); }
+  .sv-trend { display: flex; min-width: 0; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; }
+  .cp-sinais { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; }
+  .cp-sinais[hidden] { display: none; }
+  .cp-sinais .selo { font-size: 13.5px; }
+  .cp-prox { font-size: 13px; line-height: 1.45; color: var(--tx-2); }
   /* ── Saved (2026-12-07): the "☆ Save" / "★ Saved" button and the cards of the Saved tab ── */
   .sv-btn { white-space: nowrap; }
   .sv-btn[aria-pressed="true"], .sv-btn[aria-pressed="true"]:hover { border-color: var(--accent); color: var(--accent); }
