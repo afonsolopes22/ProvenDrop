@@ -100,3 +100,104 @@ Deno.test("e-mail alerts: a detail that is not usable gives no line", () => {
   assertEquals(S.alerta("proximo_mercado", { pais: "ES" }), "");
   assertEquals(S.alerta("outra", {}), "");
 });
+
+// ── the five types of migration 0045 ──────────────────────────────────────────────────────────────────────────
+const PICO = { paises: [{ pais: "DE", semanas: 3, semana_pico: "2027-W03" }, { pais: "FR", semanas: 5, semana_pico: "2027-W05", alerta: true }] };
+const KPI = { pais: "DE", alcance_7d: 310000, minimo: 250000, ok: true, fonte: "pais" };
+const IDADE = { pais: "US", dias: 12, fase: "ideal" };
+const CPC = { pais: "DE", cpc: 0.48, moeda: "USD", volume: 12100, fonte: "google" };
+// deno-lint-ignore no-explicit-any
+const frase = (b: any) => [b.icone, b.rotulo, b.resto].filter(Boolean).join(" ");
+// deno-lint-ignore no-explicit-any
+const cartao = (s: any) => S.selos(s).map(frase), pagina = (s: any) => S.selosPagina(s).map(frase);
+
+Deno.test("numbers: 310k, 1.2M, 12.1k", () => {
+  assertEquals([310000, 1200000, 12100, 250000, 1000, 999, 99960, 999600, 2000000].map(S.curto), ["310k", "1.2M", "12.1k", "250k", "1k", "999", "100k", "1M", "2M"]);
+});
+
+Deno.test("peak: the month of the Monday of the ISO week; 1–10 early, 11–20 mid, 21+ late", () => {
+  assertEquals(S.epoca("2027-W03"), "mid-January");    // Monday 18 January 2027
+  assertEquals(S.epoca("2027-W05"), "early-February"); // Monday 1 February 2027
+  assertEquals(S.epoca("2027-W04"), "late-January");   // Monday 25 January 2027
+  assertEquals(S.epoca("2026-W53"), "late-December");  // Monday 28 December 2026
+  assertEquals(S.epoca("2027-W01"), "early-January");  // Monday 4 January 2027
+  assertEquals(S.epoca("2026-W01"), "late-December");  // Monday 29 December 2025
+  for (const x of ["", "2027-W00", "2027-W54", "2027-03", "W03", null, 202703]) assertEquals(S.epoca(x), "");
+});
+
+Deno.test("peak: card = the first country; \"next week\" for 1 week; page = up to 3 countries", () => {
+  assertEquals(cartao({ pico: PICO }), ["📅 Peak in DE in ~3 weeks"]);
+  assertEquals(cartao({ pico: { paises: [{ pais: "DE", semanas: 1, semana_pico: "2026-W52" }] } }), ["📅 Peak in DE next week"]);
+  assertEquals(pagina({ pico: PICO }), ["📅 Peak season in DE usually around mid-January · launch now", "📅 Peak season in FR usually around early-February · launch now"]);
+  const quatro = { paises: ["DE", "FR", "IT", "ES"].map((pais, i) => ({ pais, semanas: i + 2, semana_pico: "2027-W0" + (i + 3) })) };
+  assertEquals(pagina({ pico: quatro }).length, 3);
+  assertEquals(pagina({ pico: quatro })[2].startsWith("📅 Peak season in IT "), true);
+  // weeks outside 1–8, no country, no list: no badge (never "no peak")
+  for (const d of [{ paises: [] }, {}, null, { paises: [{ pais: "DE", semanas: 0, semana_pico: "2027-W03" }] }, { paises: [{ pais: "DE", semanas: 9, semana_pico: "2027-W03" }] },
+    { paises: [{ pais: "Germany", semanas: 3, semana_pico: "2027-W03" }] }, { paises: [{ pais: "DE", semanas: "3", semana_pico: "2027-W03" }] }]) {
+    assertEquals(S.selos({ pico: d }), []); assertEquals(S.selosPagina({ pico: d }), []);
+  }
+  // a week that cannot be read: the card still says in how many weeks; the page has no sentence for that country
+  assertEquals(cartao({ pico: { paises: [{ pais: "DE", semanas: 3 }] } }), ["📅 Peak in DE in ~3 weeks"]);
+  assertEquals(pagina({ pico: { paises: [{ pais: "DE", semanas: 3 }] } }), []);
+});
+
+Deno.test("collection KPI: only when ok is true; \"(EU reach)\" when the reach is the EU one", () => {
+  assertEquals(cartao({ kpi_colecao: KPI }), ["✓ Collection KPI"]);
+  assertEquals(pagina({ kpi_colecao: KPI }), ["✓ Collection KPI met · 310k reach / 7 days in DE (min 250k)"]);
+  assertEquals(pagina({ kpi_colecao: { ...KPI, fonte: "ue" } }), ["✓ Collection KPI met · 310k reach / 7 days in DE (min 250k) (EU reach)"]);
+  for (const ok of [false, null, undefined, "true", 1]) { assertEquals(S.selos({ kpi_colecao: { ...KPI, ok } }), []); assertEquals(S.selosPagina({ kpi_colecao: { ...KPI, ok } }), []); }
+  assertEquals(pagina({ kpi_colecao: { ok: true } }), ["✓ Collection KPI met"]);
+});
+
+Deno.test("ad age: too early, the 4–30 day window, 30+ days; the low-budget line under it on the page", () => {
+  assertEquals(cartao({ idade_anuncios: { pais: "US", dias: 2, fase: "cedo" } }), ["Too early · ads 2 days old"]);
+  assertEquals(cartao({ idade_anuncios: { pais: "US", dias: 1, fase: "cedo" } }), ["Too early · ads 1 day old"]);
+  assertEquals(cartao({ idade_anuncios: IDADE }), ["✓ 4–30 day window · 12 days"]);
+  assertEquals(cartao({ idade_anuncios: { pais: "US", dias: 41, fase: "saturacao" } }), ["Ads 30+ days · may be saturating"]);
+  assertEquals(pagina({ idade_anuncios: IDADE }), cartao({ idade_anuncios: IDADE }));
+  assertEquals(S.linhasPagina({ idade_anuncios: IDADE }), [{ tipo: "idade_anuncios", texto: "Low-budget tests: up to 35 days" }]);
+  for (const d of [{ dias: 12 }, { dias: 12, fase: "outra" }, {}, null]) { assertEquals(S.selos({ idade_anuncios: d }), []); assertEquals(S.linhasPagina({ idade_anuncios: d }), []); }
+});
+
+Deno.test("all-season demand: card = the first country; page = all of them", () => {
+  assertEquals(cartao({ todo_ano: { paises: ["DE", "GB"] } }), ["♾️ All-season demand in DE"]);
+  assertEquals(pagina({ todo_ano: { paises: ["DE", "GB"] } }), ["♾️ Search interest stays high all year in DE, GB · test any time"]);
+  assertEquals(S.selos({ todo_ano: { paises: [] } }), []); assertEquals(S.selosPagina({ todo_ano: {} }), []);
+});
+
+Deno.test("Google CPC of the category: on the page only, always with the note", () => {
+  assertEquals(S.selos({ cpc_categoria: CPC }), []); assertEquals(S.selosPagina({ cpc_categoria: CPC }), []);
+  assertEquals(S.linhasPagina({ cpc_categoria: CPC }), [{ tipo: "cpc_categoria", texto: "Google search CPC for this category in DE: $0.48 · 12.1k searches/month",
+    nota: "Google Ads search cost per click for the product category — not the Meta CPC you will pay." }]);
+  assertEquals(S.linhasPagina({ cpc_categoria: { ...CPC, cpc: 1.5, moeda: "EUR", volume: 1200000 } })[0].texto, "Google search CPC for this category in DE: €1.50 · 1.2M searches/month");
+  assertEquals(S.linhasPagina({ cpc_categoria: { ...CPC, volume: null } })[0].texto, "Google search CPC for this category in DE: $0.48");
+  for (const d of [{ ...CPC, cpc: 0 }, { ...CPC, cpc: null }, { ...CPC, cpc: "0.48" }, { ...CPC, pais: "" }, { ...CPC, moeda: null }, {}]) assertEquals(S.linhasPagina({ cpc_categoria: d }), []);
+});
+
+Deno.test("the new badges come after the older ones, in a fixed order; the older ones are what they were", () => {
+  const s = { queda: { de: 28, para: 17, dias: 3 }, concorrencia: { lojas: 6, nivel: "medium", variacao: 2, pais: "FR" }, todo_ano: { paises: ["DE"] }, idade_anuncios: IDADE, kpi_colecao: KPI, pico: PICO, cpc_categoria: CPC };
+  // deno-lint-ignore no-explicit-any
+  assertEquals(S.selos(s).map((b: any) => b.tipo), ["queda", "concorrencia", "pico", "kpi_colecao", "idade_anuncios", "todo_ano"]);
+  // deno-lint-ignore no-explicit-any
+  assertEquals(S.selosPagina(s).map((b: any) => b.tipo), ["queda", "concorrencia", "pico", "pico", "kpi_colecao", "idade_anuncios", "todo_ano"]);
+  assertEquals(S.selos(s).slice(0, 2), S.selos({ queda: s.queda, concorrencia: s.concorrencia }));
+  assertEquals(S.selosPagina(s).slice(0, 2), S.selos({ queda: s.queda, concorrencia: s.concorrencia }));
+});
+
+Deno.test("e-mail: the peak line comes from the countries with alerta = true, not from the first of the list", () => {
+  assertEquals(S.alerta("pico", PICO), "peak season in FR in ~5 weeks: launch now");
+  assertEquals(S.alerta("pico", { paises: [{ pais: "FR", semanas: 6, semana_pico: "2027-W06", alerta: true }, { pais: "IT", semanas: 5, semana_pico: "2027-W05", alerta: true }] }),
+    "peak season in FR in ~6 weeks and IT in ~5 weeks: launch now");
+  assertEquals(S.alerta("pico", { paises: ["DE", "FR", "IT"].map((pais, i) => ({ pais, semanas: i + 4, semana_pico: "2027-W10", alerta: true })) }),
+    "peak season in DE in ~4 weeks, FR in ~5 weeks and IT in ~6 weeks: launch now");
+  assertEquals(S.alerta("pico", { paises: [{ pais: "DE", semanas: 1, semana_pico: "2026-W52", alerta: true }] }), "peak season in DE next week: launch now");
+  // no country alerted (or alerta is not exactly true): no line
+  assertEquals(S.alerta("pico", { paises: [{ pais: "DE", semanas: 3, semana_pico: "2027-W03" }, { pais: "FR", semanas: 5, semana_pico: "2027-W05", alerta: "true" }] }), "");
+  assertEquals(S.alerta("pico", {}), "");
+});
+
+Deno.test("e-mail: the other four new types never give a line", () => {
+  assertEquals(S.alerta("kpi_colecao", KPI), ""); assertEquals(S.alerta("idade_anuncios", IDADE), "");
+  assertEquals(S.alerta("todo_ano", { paises: ["DE", "GB"] }), ""); assertEquals(S.alerta("cpc_categoria", CPC), "");
+});

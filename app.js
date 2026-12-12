@@ -886,8 +886,9 @@
   const H_COLS = "link_colecao,dia,anuncios_meta,anuncios_google,alcance_eu";
   const linkDe = r => String(r?.link_colecao ?? "");
   /* ── signals of the collections (2026-12-12; migration 0044, rules and texts in sinais.js) ──────── */
-  /* Up to three badges next to the trend badge (Dropping fast / Expanding / Competition) and the line "Next market to
-     test", from colecao_sinais, written every night by the research routine. Read ONCE per visit, in one request for
+  /* Badges next to the trend badge (Dropping fast / Expanding / Competition and, since migration 0045, Peak / Collection
+     KPI / ad age / All-season demand; the Google CPC of the category on the collection page only) and the line "Next
+     market to test", from colecao_sinais, written every night by the research routine. Read ONCE per visit, in one request for
      every list and page: the rows of the last two days, newest first (never one request per card, and the address
      does not grow with the number of collections). sinais.js keeps only the last day there is, and nothing when that
      day is more than 2 days old. While the table is empty, missing (before 0044) or the read fails: no badges, and
@@ -975,6 +976,8 @@
   const sinaisDe = (r, lk) => SIN && sinais.size ? (lk && sinais.get(lk)) || sinais.get(linkDe(r)) || null : null;
   const htmlSinal = (b, pagina) => {
     const comp = b.tipo === "concorrencia", texto = comp && !pagina ? "" : b.texto;
+    /* the badges of migration 0045 (pico, kpi_colecao, idade_anuncios, todo_ano): label, then the rest of the sentence */
+    if(b.resto != null) return `<span class="selo sinal ${b.tipo}" data-sinal="${b.tipo}"${b.fase ? ` data-fase="${b.fase}"` : ""}${b.dica ? ` title="${esc(b.dica)}"` : ""}><b>${b.icone ? `<span aria-hidden="true">${b.icone}</span>` : ""}${esc(b.rotulo)}</b>${b.resto ? ` <small>${esc(b.resto)}</small>` : ""}</span>`;
     return `<span class="selo sinal ${b.tipo}" data-sinal="${b.tipo}"${b.nivel ? ` data-nivel="${b.nivel}"` : ""}${b.texto ? ` title="${esc(b.texto)}"` : ""}><b><span aria-hidden="true">${b.icone}</span>${esc(comp && pagina ? "Competition" : b.rotulo)}</b>${texto ? `<small>${esc(texto)}</small>` : ""}</span>`;
   };
   const sinaisHtml = (r, lk) => { const s = sinaisDe(r, lk); return s ? SIN.selos(s).map(b => htmlSinal(b, false)).join("") : ""; };
@@ -983,8 +986,10 @@
   const seloESinais = (r, cls) => { const t = seloResto(r, cls), s = sinaisHtml(r); return s ? `<div class="sinais">${t}${s}</div>` : t; };
   /* Always there on the collection page (hidden while there is nothing to show), so it can be repainted. */
   const sinaisPagina = r => {
-    const s = sinaisDe(r), bs = s ? SIN.selos(s).map(b => htmlSinal(b, true)).join("") : "", prox = s ? SIN.linhaProximo(SIN.proximo(s)) : "";
-    return `<div class="cp-sinais"${bs || prox ? "" : " hidden"}>${bs ? `<div class="sinais">${bs}</div>` : ""}${prox ? `<p class="cp-prox">${esc(prox)}</p>` : ""}</div>`;
+    const s = sinaisDe(r), bs = s ? SIN.selosPagina(s).map(b => htmlSinal(b, true)).join("") : "", prox = s ? SIN.linhaProximo(SIN.proximo(s)) : "";
+    /* lines under the badges (0045): "Low-budget tests…" under the ad-age badge; the Google CPC of the category, page only, always with its note */
+    const ls = s ? SIN.linhasPagina(s).map(l => `<p class="cp-prox cp-linha" data-linha="${l.tipo}"${l.nota ? ` title="${esc(l.nota)}"` : ""}>${esc(l.texto)}${l.nota ? `<small class="cp-nota">${esc(l.nota)}</small>` : ""}</p>`).join("") : "";
+    return `<div class="cp-sinais"${bs || prox || ls ? "" : " hidden"}>${bs ? `<div class="sinais">${bs}</div>` : ""}${prox ? `<p class="cp-prox">${esc(prox)}</p>` : ""}${ls}</div>`;
   };
   /* The badge already says "No longer advertising": the state chip next to it is left out, not to say it twice. */
   const parouSelo = r => seloDe(r)?.tipo === "stopped";

@@ -1,5 +1,5 @@
 /* ProvenDrop · signals of a collection (2026-12-12, migration 0044).
-   Up to three badges NEXT TO the trend badge (selo.js, which stays as it is): "Dropping fast", "Expanding: DE, IT"
+   Badges NEXT TO the trend badge (selo.js, which stays as it is): "Dropping fast", "Expanding: DE, IT"
    and "Competition: Medium", plus the line "Next market to test: ES (no reach measured there yet)". The same texts
    serve the alerts of the daily e-mail. Classic script on purpose (no export statement), like selo.js and titulo.js:
    app.html loads it before app.js (window.pdSinais) and the e-mail function and the tests import it for its side
@@ -12,6 +12,25 @@
      expansao         { paises: ["DE","IT"], proximo: "ES" | null }
      proximo_mercado  { pais: "ES" }
      concorrencia     { lojas: 6, nivel: "low" | "medium" | "high", variacao: 2 | null, pais: "FR" }
+   Since migration 0045 (2026-12-12), five more types, next to the ones above and in the same style:
+     pico             { paises: [{ pais: "DE", semanas: 3, semana_pico: "2027-W03" [, alerta: true] }, …] }
+                      nearest peak first; semanas 1–8; `alerta` only on the countries that alerted that day
+                      card "📅 Peak in DE in ~3 weeks" (1st country; 1 week: "next week"); page, up to 3 countries:
+                      "Peak season in DE usually around mid-January · launch now"; e-mail (row with alertar = true):
+                      "peak season in FR in ~5 weeks: launch now", from the countries with alerta = true
+     kpi_colecao      { pais: "DE", alcance_7d: 310000, minimo: 250000, ok: true, fonte: "pais" | "ue" }
+                      only when ok is true: card "✓ Collection KPI"; page "Collection KPI met · 310k reach / 7 days
+                      in DE (min 250k)" (+ " (EU reach)" when fonte = "ue"). ok = false shows NOTHING.
+     idade_anuncios   { pais: "US", dias: 12, fase: "cedo" | "ideal" | "saturacao" }
+                      "Too early · ads 2 days old" | "✓ 4–30 day window · 12 days" | "Ads 30+ days · may be
+                      saturating"; on the page, below: "Low-budget tests: up to 35 days"
+     todo_ano         { paises: ["DE", "GB"] }
+                      card "♾️ All-season demand in DE"; page "Search interest stays high all year in DE, GB · test
+                      any time"
+     cpc_categoria    { pais: "DE", cpc: 0.48, moeda: "USD", volume: 12100, fonte: "google" }
+                      page only: "Google search CPC for this category in DE: $0.48 · 12.1k searches/month", always
+                      with the note that it is the Google search cost, not the Meta CPC
+   These four never go to the e-mail: kpi_colecao, idade_anuncios, todo_ano, cpc_categoria.
 
    Rules:
      - only the rows of the LAST day there is in the table are shown; days are never mixed;
@@ -73,8 +92,9 @@
 
   /* The badges of one collection (s = porLink.get(link)), in this order: queda, expansao, concorrencia.
      Each: { tipo, icone, rotulo, texto [, nivel] }. `rotulo` is what a card shows; `texto` is the tooltip / the
-     second line. "parou" and "proximo_mercado" have no badge. */
-  function selos(s) {
+     second line. "parou" and "proximo_mercado" have no badge. After them, the badges of 0045 (novosCartao);
+     "cpc_categoria" has no badge on a card. */
+  function selos(s, soAntigos) {
     var fora = [];
     if (!s) return fora;
     if (s.queda) {
@@ -90,8 +110,123 @@
       if (NIVEIS[nv]) fora.push({ tipo: "concorrencia", icone: "🧭", rotulo: "Competition: " + NIVEIS[nv], nivel: nv,
         nome: NIVEIS[nv], texto: [NIVEIS[nv]].concat(partesConcorrencia(s.concorrencia)).join(" · ") });
     }
+    return soAntigos === true ? fora : fora.concat(novosCartao(s));
+  }
+
+  /* ── the five types of migration 0045 ───────────────────────────────────────────────────────── */
+  var MESES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  var MOEDAS = { USD: "$", EUR: "€", GBP: "£" };
+  var NOTA_CPC = "Google Ads search cost per click for the product category — not the Meta CPC you will pay.";
+  var NOTA_IDADE = "Low-budget tests: up to 35 days";
+  function positivo(v) { return typeof v === "number" && Number.isFinite(v) && v > 0 ? v : null; }
+  /* 310k, 1.2M, 12.1k: one decimal for thousands below 100k and for millions (a ".0" is dropped), none in between. */
+  function curto(n) {
+    var um = function (x) { return x.toFixed(1).replace(/\.0$/, ""); };
+    if (n >= 999500) return um(n / 1e6) + "M";
+    if (n >= 99950) return Math.round(n / 1e3) + "k";
+    if (n >= 1000) return um(n / 1e3) + "k";
+    return String(Math.round(n));
+  }
+  /* "2027-W03" → "mid-January": the month of the Monday of that ISO week; day 1–10 early, 11–20 mid, 21+ late. */
+  function epoca(semana) {
+    var m = /^(\d{4})-W(\d{2})$/.exec(typeof semana === "string" ? semana.trim() : "");
+    if (!m) return "";
+    var w = Number(m[2]);
+    if (w < 1 || w > 53) return "";
+    var j4 = Date.UTC(Number(m[1]), 0, 4), seg = new Date(j4 - ((new Date(j4).getUTCDay() + 6) % 7) * 864e5 + (w - 1) * 7 * 864e5);
+    var d = seg.getUTCDate();
+    return (d <= 10 ? "early" : d <= 20 ? "mid" : "late") + "-" + MESES[seg.getUTCMonth()];
+  }
+  /* The countries of a peak row that can be shown: a country and 1–8 whole weeks. In the order of the row. */
+  function picos(d) {
+    var l = Array.isArray(obj(d).paises) ? obj(d).paises : [], fora = [];
+    l.forEach(function (x) {
+      x = obj(x);
+      var cc = pais(x.pais), n = inteiro(x.semanas);
+      if (cc && n != null && n >= 1 && n <= 8) fora.push({ pais: cc, semanas: n, epoca: epoca(x.semana_pico), alerta: x.alerta === true });
+    });
     return fora;
   }
+  function quando(p) { return p.pais + (p.semanas === 1 ? " next week" : " in ~" + p.semanas + " weeks"); }
+  function fraseEpoca(p) { return p.epoca ? "usually around " + p.epoca + " · launch now" : ""; }
+  function kpi(d) {
+    d = obj(d);
+    if (d.ok !== true) return null;
+    var a = positivo(d.alcance_7d), min = positivo(d.minimo), cc = pais(d.pais), t = "";
+    if (a != null) t = curto(a) + " reach / 7 days" + (cc ? " in " + cc : "") + (min != null ? " (min " + curto(min) + ")" : "") + (d.fonte === "ue" ? " (EU reach)" : "");
+    return { texto: t };
+  }
+  function idade(d) {
+    d = obj(d);
+    var n = naoNeg(d.dias), f = typeof d.fase === "string" ? d.fase.trim().toLowerCase() : "";
+    if (f === "cedo") return { fase: f, icone: "", rotulo: "Too early", resto: n != null ? "ads " + fmt(n) + (n === 1 ? " day" : " days") + " old" : "" };
+    if (f === "ideal") return { fase: f, icone: "✓", rotulo: "4–30 day window", resto: n != null ? fmt(n) + (n === 1 ? " day" : " days") : "" };
+    if (f === "saturacao") return { fase: f, icone: "", rotulo: "Ads 30+ days", resto: "may be saturating" };
+    return null;
+  }
+  function ponto(t) { return t ? "· " + t : ""; }
+  /* The new badges of a card, after the three older ones: pico, kpi_colecao, idade_anuncios, todo_ano.
+     { tipo, icone, rotulo, resto, dica [, fase] }: `resto` is written after the label, `dica` is the tooltip. */
+  function novosCartao(s) {
+    var fora = [];
+    if (s.pico) {
+      var ps = picos(s.pico);
+      if (ps.length) fora.push({ tipo: "pico", icone: "📅", rotulo: "Peak in " + quando(ps[0]), resto: "",
+        dica: ps[0].epoca ? "Peak season in " + ps[0].pais + " " + fraseEpoca(ps[0]) : "" });
+    }
+    if (s.kpi_colecao) {
+      var k = kpi(s.kpi_colecao);
+      if (k) fora.push({ tipo: "kpi_colecao", icone: "✓", rotulo: "Collection KPI", resto: "", dica: k.texto });
+    }
+    if (s.idade_anuncios) {
+      var i = idade(s.idade_anuncios);
+      if (i) fora.push({ tipo: "idade_anuncios", icone: i.icone, rotulo: i.rotulo, resto: ponto(i.resto), dica: "", fase: i.fase });
+    }
+    if (s.todo_ano) {
+      var ta = paisesDe(s.todo_ano);
+      if (ta.length) fora.push({ tipo: "todo_ano", icone: "♾️", rotulo: "All-season demand in " + ta[0], resto: "",
+        dica: "Search interest stays high all year in " + ta.join(", ") + " · test any time" });
+    }
+    return fora;
+  }
+  /* The same four on the collection page, written in full (the peak: up to 3 countries, one badge each). */
+  function novosPagina(s) {
+    var fora = [];
+    if (s.pico) picos(s.pico).filter(function (p) { return p.epoca; }).slice(0, 3).forEach(function (p) {
+      fora.push({ tipo: "pico", icone: "📅", rotulo: "Peak season in " + p.pais, resto: fraseEpoca(p), dica: "" });
+    });
+    if (s.kpi_colecao) {
+      var k = kpi(s.kpi_colecao);
+      if (k) fora.push({ tipo: "kpi_colecao", icone: "✓", rotulo: "Collection KPI met", resto: ponto(k.texto), dica: "" });
+    }
+    if (s.idade_anuncios) {
+      var i = idade(s.idade_anuncios);
+      if (i) fora.push({ tipo: "idade_anuncios", icone: i.icone, rotulo: i.rotulo, resto: ponto(i.resto), dica: "", fase: i.fase });
+    }
+    if (s.todo_ano) {
+      var ta = paisesDe(s.todo_ano);
+      if (ta.length) fora.push({ tipo: "todo_ano", icone: "♾️", rotulo: "Search interest stays high all year in " + ta.join(", "), resto: "· test any time", dica: "" });
+    }
+    return fora;
+  }
+  /* The badges of the collection page: the three older ones as on a card, then the new ones in full. */
+  function selosPagina(s) { return s ? selos(s, true).concat(novosPagina(s)) : []; }
+  /* The lines under the badges of the collection page: { tipo, texto [, nota] }. */
+  function linhasPagina(s) {
+    var fora = [];
+    if (!s) return fora;
+    if (s.idade_anuncios && idade(s.idade_anuncios)) fora.push({ tipo: "idade_anuncios", texto: NOTA_IDADE });
+    if (s.cpc_categoria) {
+      var d = obj(s.cpc_categoria), cc = pais(d.pais), v = positivo(d.cpc), vol = positivo(d.volume);
+      var m = typeof d.moeda === "string" ? d.moeda.trim().toUpperCase() : "";
+      if (cc && v != null && /^[A-Z]{3}$/.test(m)) fora.push({ tipo: "cpc_categoria", nota: NOTA_CPC,
+        texto: "Google search CPC for this category in " + cc + ": " + (MOEDAS[m] ? MOEDAS[m] + v.toFixed(2) : m + " " + v.toFixed(2)) +
+          (vol != null ? " · " + curto(vol) + " searches/month" : "") });
+    }
+    return fora;
+  }
+  /* "a", "a and b", "a, b and c" */
+  function lista(l) { return l.length < 2 ? l.join("") : l.slice(0, -1).join(", ") + " and " + l[l.length - 1]; }
 
   /* The country of "Next market to test": the one of the expansion when the collection is expanding, else the one
      of its proximo_mercado row. "" when there is none. */
@@ -115,9 +250,14 @@
       if (lojas != null) { p.push(fmt(lojas) + (lojas === 1 ? " store" : " stores") + (cc ? " in " + cc : "")); if (v != null && v > 0) p.push("+" + fmt(v)); }
       return "competition rose to " + NIVEIS[nv] + (p.length ? " (" + p.join(", ") + ")" : "");
     }
+    if (tipo === "pico") {
+      /* only the countries that alerted that day (never just the first of the list) */
+      var al = picos(d).filter(function (p) { return p.alerta; }).map(quando);
+      return al.length ? "peak season in " + lista(al) + ": launch now" : "";
+    }
     return "";
   }
 
-  g.pdSinais = { doDia: doDia, selos: selos, proximo: proximo, linhaProximo: linhaProximo, alerta: alerta, MAX_IDADE: MAX_IDADE,
-    TIPOS: ["queda", "parou", "expansao", "proximo_mercado", "concorrencia"] };
+  g.pdSinais = { doDia: doDia, selos: selos, selosPagina: selosPagina, linhasPagina: linhasPagina, curto: curto, epoca: epoca, proximo: proximo, linhaProximo: linhaProximo, alerta: alerta, MAX_IDADE: MAX_IDADE,
+    TIPOS: ["queda", "parou", "expansao", "proximo_mercado", "concorrencia", "pico", "kpi_colecao", "idade_anuncios", "todo_ano", "cpc_categoria"] };
 })(typeof globalThis !== "undefined" ? globalThis : window);
