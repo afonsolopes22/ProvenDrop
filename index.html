@@ -67,8 +67,8 @@
 <section id="top" class="hero">
 <div class="wrap hero-in">
 <div class="herotext">
-<h1 class="h1"><span class="l1">Stop guessing.</span> <span class="grad">Get validated collections every morning at <span data-fill="hour">09:00</span>.</span></h1>
-<p class="hero-lead">Collections already running ads in eight markets, re-checked after 24 hours, each with a Launch Kit.</p>
+<h1 class="h1"><span class="l1">Collections that are already selling,</span> <span class="grad">and when to launch them.</span></h1>
+<p class="hero-lead">Every morning at <span data-fill="hour">09:00</span>: validated collections running ads in 8 markets, a ready Launch Kit, and signals that tell you where to launch, when the season peaks and when to stop.</p>
 <form class="leadf" data-formulario="hero" novalidate>
 <label class="leadf-l" for="leadEmailHero">Get a free sample collection by e-mail</label>
 <div class="leadf-row"><input class="leadf-in" type="email" id="leadEmailHero" name="email" autocomplete="email" inputmode="email" placeholder="you@example.com" required><button class="btn btn-buy leadf-btn" type="submit">Get the free sample</button></div>
@@ -91,6 +91,9 @@
 </div>
 </div>
 </section>
+
+<!-- proof strip: real counts of the research log on 2026-12-13 (234 collections analysed, 40 approved, since 2026-10-22). Static text on purpose: no counter, no animation; update it by hand -->
+<div class="proof"><div class="wrap"><p>Since October we’ve analysed <b>230+ collections</b> and approved <b>fewer than 1 in 5</b>. You only see the ones that passed.</p></div></div>
 
 <!-- bento: four cards; the 24-hour re-check lives inside the "checks" card -->
 <section id="how" class="bento-sec">
@@ -135,6 +138,22 @@
 </ul>
 </article>
 </div>
+</div>
+</section>
+
+<!-- signals: when to launch and when to stop. Four example badges in the style of the badges of the member area (sinais.js); example data only -->
+<section id="signals" class="sig-sec" aria-labelledby="sigH">
+<div class="wrap sig-in">
+<div class="bento-head">
+<h2 class="h2" id="sigH"><span class="l1">Know when to launch,</span> <span class="grad">and when to stop</span></h2>
+</div>
+<ul class="bcard sig">
+<li><span class="sig-b pk"><span aria-hidden="true">📅</span> Peak in DE in ~3 weeks</span><span class="sig-d">Launch before the season, not after.</span></li>
+<li><span class="sig-b bad"><span aria-hidden="true">🔻</span> Dropping fast</span><span class="sig-d">Ads falling 30%+ in 3 days. Time to stop.</span></li>
+<li><span class="sig-b ok"><span aria-hidden="true">🧭</span> Competition: Low <small>· 2 stores in IT</small></span><span class="sig-d">How crowded the market is, country by country.</span></li>
+<li><span class="sig-b"><span aria-hidden="true">🔔</span> Alerts on your saved collections</span><span class="sig-d">In your <span data-fill="hour">09:00</span> e-mail when something changes.</span></li>
+</ul>
+<span class="exnote">Example data</span>
 </div>
 </section>
 </div>
@@ -186,7 +205,7 @@
 <div class="price"><span class="big64">€<span data-fill="price-first">40</span></span><span class="mono fs12 c-muted" data-if-joining>first month · then €<span data-fill="price-monthly">15</span>/month</span><span class="mono fs12 c-muted" data-if-no-joining hidden>/month</span></div>
 <p class="plan-day" data-if-joining>That’s €<span data-fill="price-day">0.50</span> a day after the first month</p>
 <p class="plan-terms"><span data-if-joining><b>The €<span data-fill="price-joining">25</span> joining fee is paid once</b>, with your first payment. </span><b>No minimum term:</b> cancel anytime and keep access until the end of the month you’ve paid for.</p>
-<ul class="plan-list"><li>New validated collections every day at <span data-fill="hour">09:00</span></li><li>Daily e-mail at <span data-fill="hour">09:00</span> and your member area</li><li>Kit download on every collection, collections and products with filters</li></ul>
+<ul class="plan-list"><li>New validated collections every day at <span data-fill="hour">09:00</span></li><li>Daily e-mail at <span data-fill="hour">09:00</span> and your member area</li><li>Kit download on every collection, collections and products with filters</li><li>Single products with Low / Mid / High budget labels</li><li>Store pages with each store’s best-sellers</li><li>Signals and alerts on your saved collections</li></ul>
 <!-- "#buy-direct" in the mock-up: the link comes from STRIPE_LINK_DIRECT in config.js. -->
 <a class="btn btn-buy plan-btn" id="btnSubscribe" aria-disabled="true">Subscribe · <span data-if-joining>€<span data-fill="price-first">40</span> first month</span><span data-if-no-joining hidden>€<span data-fill="price-monthly">15</span>/month</span></a>
 <p class="plan-safe">Secure payment by Stripe · No VAT added · <b>EU 14-day right of withdrawal:</b> full refund if you haven’t used the service yet. <a href="refunds.html">Refund policy</a></p>
@@ -197,7 +216,7 @@
 <dl class="plan-facts plan-facts-d"><div><dt>For</dt><dd>Click Dynamics clients only</dd></div><div><dt>Delivery</dt><dd>Click WhatsApp group + member area + daily e-mail</dd></div><div><dt>Joining fee</dt><dd>None</dd></div></dl>
 <p class="plan-who">Not sure what Click is? Visit <a href="https://click-dynamics.com/" target="_blank" rel="noopener">click-dynamics.com</a>&nbsp;→</p>
 <div class="price"><span class="big64">€<span data-fill="price-monthly">15</span></span><span class="mono fs12 price-sub-d">/month · no joining fee</span></div>
-<ul class="plan-list plan-list-d"><li>Daily list in the Click WhatsApp group, with the ZIP</li><li>Member area, kits, all collections and products</li><li>Daily e-mail with the list</li><li>Instant access. If Click Dynamics doesn’t confirm you as a client, your payment is refunded in full.</li></ul>
+<ul class="plan-list plan-list-d"><li>Daily list in the Click WhatsApp group, with the ZIP</li><li>Member area, kits, all collections and products</li><li>Single products with Low / Mid / High budget labels</li><li>Store pages with each store’s best-sellers</li><li>Signals and alerts on your saved collections</li><li>Daily e-mail with the list</li><li>Instant access. If Click Dynamics doesn’t confirm you as a client, your payment is refunded in full.</li></ul>
 <!-- "#buy-click" in the mock-up: the link comes from STRIPE_LINK_CLICK in config.js (enabled by the script at the end). -->
 <a class="btn btn-buy plan-btn js-click-link" id="btnClick" aria-disabled="true">Subscribe with Click</a>
 <p class="plan-alt">Not a Click client? Choose <a href="#planPlatform">ProvenDrop Platform</a> instead.</p>
@@ -205,7 +224,6 @@
 </div>
 <div class="plans-notes">
 <p class="mono plans-note"><span class="dot dot-8"></span>Next list · tomorrow <span data-fill="hour">09:00</span> · sign in by e-mail, no password · <a href="refunds.html">refund policy</a></p>
-<p class="mono plans-note" id="noteClosed">Subscriptions are not open on this page yet.</p>
 </div>
 </div>
 </section>
@@ -215,7 +233,7 @@
 <div class="wrap faq-in">
 <h2 class="h2">Frequently asked questions</h2>
 <div class="qa-list">
-<details class="qa"><summary>What exactly is ProvenDrop?</summary><p>An ecommerce market intelligence service with three components: product research and market validation, AI-powered creative production, and a collection report for every opportunity. We discover collections from generic stores already advertising on Meta and Google in international markets, validate them, and deliver each one as a Launch Kit. It is not a store, a product catalogue or an advertising agency.</p></details>
+<details class="qa"><summary>What exactly is ProvenDrop?</summary><p>An ecommerce market intelligence service with three components: product research and market validation, AI-powered creative production, and a collection report for every opportunity. We discover collections from generic stores already advertising on Meta and Google in international markets, validate them, and deliver each one as a Launch Kit. The member area also gives you signals and alerts on the collections you save, single products with budget labels, and store pages with each store’s best-sellers. It is not a store, a product catalogue or an advertising agency.</p></details>
 <details class="qa"><summary>What time do the collections arrive?</summary><p>Every day at <span data-fill="hour">09:00</span>, weekends included.</p></details>
 <details class="qa"><summary>What is included in the Launch Kit?</summary><p>Four things: the product reference photos; a creative prompt tailored to the collection, to paste into ChatGPT or your image AI and generate as many ad creatives as you want; a video prompt for your video AI; and the collection report. No video comes in the kit: you generate it with the prompt. The photos are references only and must not be published in ads.</p></details>
 <details class="qa"><summary>How much does it cost?</summary><p>ProvenDrop Platform: <span data-if-joining>€<span data-fill="price-first">40</span> the first month (it includes the €<span data-fill="price-joining">25</span> joining fee), then €<span data-fill="price-monthly">15</span> a month</span><span data-if-no-joining hidden>€<span data-fill="price-monthly">15</span> a month</span>. Cancel anytime. Click Dynamics clients have their own plan: see the Click card in <a href="#plans">Plans</a>.</p></details>
@@ -296,8 +314,6 @@
   var b=document.getElementById("btnSubscribe");
   if(b && isLink(direct)){ b.href=direct; b.removeAttribute("aria-disabled"); }
   if(isLink(click)){ document.querySelectorAll(".js-click-link").forEach(function(e){ e.href=click; e.removeAttribute("aria-disabled"); }); }
-  var closed=document.getElementById("noteClosed");
-  if(closed && isLink(direct) && isLink(click)) closed.hidden=true;
 
   /* Stripe customer portal: the footer link appears only when it is configured. */
   var portal=s("STRIPE_PORTAL_LINK"), fp=document.getElementById("footPortal");

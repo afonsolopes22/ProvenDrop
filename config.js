@@ -7,8 +7,7 @@
    Supabase service role key or the CRON secret (those go to
    `supabase secrets set`, see docs/SETUP.md).
 
-   Empty values are safe: the Subscribe button stays disabled ("enrolment
-   not open yet"), the CTR block stays hidden, the time shows "[HOUR]". */
+   Empty values are safe: the Subscribe buttons stay disabled, the CTR block stays hidden, the time shows "[HOUR]". */
 window.PROVENDROP_CONFIG = {
   /* Supabase project (Settings → API). */
   SUPABASE_URL: "https://maljrfgnnhtrjunnwlre.supabase.co",
