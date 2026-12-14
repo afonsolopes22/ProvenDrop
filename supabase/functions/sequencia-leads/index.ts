@@ -1,4 +1,5 @@
-// Follow-up e-mails for free-sample leads who did not subscribe: days 2, 4 and 7 (2026-11-30).
+// Follow-up e-mails for free-sample leads who did not subscribe: days 2, 4, 5 and 7 (2026-11-30; day 5 since 2026-12-14,
+// migration 0047: apply it BEFORE deploying this version, the query below reads leads.seq_dia5_em).
 //
 // Called by pg_cron at 10:05 and 11:05 UTC (migration 0023); it only sends when it is 11:00 in Lisbon, after the
 // 09:00 daily e-mail. Texts: textos.ts (approved copy in docs/emails-leads.md), English or PT-PT by leads.origem.
@@ -35,7 +36,7 @@ Deno.serve(async (req) => {
   const agora = new Date();
   if (!forcar && horaLisboa(agora) !== HORA) return json({ ok: true, saltado: "fora da hora", hora: horaLisboa(agora) });
 
-  const campos = "id, email, origem, token_cancelar, amostra_enviada_em, unsubscribed_em, seq_dia2_em, seq_dia4_em, seq_dia7_em";
+  const campos = "id, email, origem, token_cancelar, amostra_enviada_em, unsubscribed_em, seq_dia2_em, seq_dia4_em, seq_dia5_em, seq_dia7_em";
   let pedido = admin.from("leads").select(campos).not("amostra_enviada_em", "is", null).order("amostra_enviada_em", { ascending: true }).limit(5000);
   if (so) pedido = pedido.eq("email", so);
   const [lr, mr] = await Promise.all([pedido, admin.from("subscritores").select("email")]);
@@ -48,7 +49,7 @@ Deno.serve(async (req) => {
 
   // the cap counts every follow-up sent today, not only this run's (the cron may call twice)
   let livres = LIMITE_DIA - (so ? 0 : enviadosHoje(leads, agora));
-  const enviados = { 2: 0, 4: 0, 7: 0 } as Record<number, number>;
+  const enviados = { 2: 0, 4: 0, 5: 0, 7: 0 } as Record<number, number>;
   let falhas = 0, esperam = 0, parado = "";
 
   for (const l of leads) {
@@ -79,7 +80,7 @@ Deno.serve(async (req) => {
   if (parado || falhas) {
     await alertar("Lead follow-up e-mails: problem", [
       parado ? "Resend refused with 429 (daily limit): the run stopped; the rest go tomorrow." : `${falhas} follow-up e-mail(s) could not be sent; they will be retried tomorrow.`,
-      `Sent this run: day 2 = ${enviados[2]}, day 4 = ${enviados[4]}, day 7 = ${enviados[7]}.`,
+      `Sent this run: day 2 = ${enviados[2]}, day 4 = ${enviados[4]}, day 5 = ${enviados[5]}, day 7 = ${enviados[7]}.`,
     ]);
   }
   return json({ ok: true, enviados, falhas, esperam_amanha: esperam, limite_dia: LIMITE_DIA, parado: parado || undefined });

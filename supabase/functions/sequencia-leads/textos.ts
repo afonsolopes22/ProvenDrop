@@ -1,10 +1,10 @@
-// The three follow-up e-mails for free-sample leads (days 2, 4 and 7), English and PT-PT ("tu").
-// Approved copy: docs/emails-leads.md (2026-11-30). Facts only from the site: the kit and the steps of the welcome
+// The four follow-up e-mails for free-sample leads (days 2, 4, 5 and 7), English and PT-PT ("tu").
+// Approved copy: docs/emails-leads.md (2026-11-30; day 5 and the day-7 list approved on 2026-12-13). Facts only from the site: the kit and the steps of the welcome
 // pages, the time estimates of the home page ("a typical estimate for one niche"), the Platform price, and the
 // cancellation rules of the terms (section 4). No invented numbers, customers or testimonials.
 import { esc, molde, type Mensagem } from "../_shared/email.ts";
 
-export type Dia = 2 | 4 | 7;
+export type Dia = 2 | 4 | 5 | 7;
 export type Lingua = "en" | "pt";
 
 interface Texto { assunto: string; titulo: string; corpo: string[]; botao: string; ancora: string }
@@ -47,6 +47,19 @@ const EN: Record<Dia, Texto> = {
     ],
     botao: "See plans & prices", ancora: "plans",
   },
+  5: {
+    assunto: "Know when to launch, and when to stop",
+    titulo: "Know when to launch, and when to stop",
+    corpo: [
+      "Finding a collection is half the work. The other half is timing.",
+      "Every collection in your member area now shows:",
+      "- 📅 when its season peaks in each market, so you launch before the peak, not after it",
+      "- 🔻 when its ads start dropping fast, so you stop in time",
+      "- 🧭 how many stores already sell the same kind of product in its best market",
+      "Save a collection and you get an alert in your morning e-mail when something changes.",
+    ],
+    botao: "See how it works", ancora: "plans",
+  },
   7: {
     assunto: "Last e-mail: your plan and its real price",
     titulo: "Your plan and its real price",
@@ -54,7 +67,8 @@ const EN: Record<Dia, Texto> = {
       "This is the last e-mail in this series.",
       "If the sample was useful, this is what you get every morning at 09:00 with **ProvenDrop Platform**:",
       "- New validated collections, in your inbox and your member area",
-      "- A Launch Kit with every collection, and all collections and products with filters",
+      "- Single products with Low / Mid / High budget labels",
+      "- A Launch Kit with every collection, and signals and alerts on the collections you save",
       "**The price:** €40 the first month (it includes the €25 joining fee), then €15 a month. That's €0.50 a day after the first month.",
       "There is no minimum term: cancel anytime from \"Manage subscription\" in your member area, and you keep access until the end of the month you've paid for. Payment is handled securely by Stripe.",
     ],
@@ -100,6 +114,19 @@ const PT: Record<Dia, Texto> = {
     ],
     botao: "Ver planos e preços", ancora: "plans",
   },
+  5: {
+    assunto: "Fica a saber quando lançar e quando parar",
+    titulo: "Fica a saber quando lançar e quando parar",
+    corpo: [
+      "Encontrar uma coleção é metade do trabalho. A outra metade é o momento certo.",
+      "Cada coleção na tua área de membros mostra agora:",
+      "- 📅 quando é o pico da época em cada mercado, para lançares antes do pico, não depois",
+      "- 🔻 quando os anúncios começam a cair depressa, para parares a tempo",
+      "- 🧭 quantas lojas já vendem o mesmo tipo de produto no melhor mercado da coleção",
+      "Guarda uma coleção e recebes um alerta no teu e-mail da manhã quando algo mudar.",
+    ],
+    botao: "Ver como funciona", ancora: "plans",
+  },
   7: {
     assunto: "Último e-mail: o teu plano e o preço real",
     titulo: "O teu plano e o preço real",
@@ -107,7 +134,8 @@ const PT: Record<Dia, Texto> = {
       "Este é o último e-mail desta série.",
       "Se a amostra te foi útil, é isto que recebes todas as manhãs às 09:00 com a **ProvenDrop Platform**:",
       "- Novas coleções validadas, no teu e-mail e na tua área de membros",
-      "- Um Launch Kit em cada coleção, e todas as coleções e produtos com filtros",
+      "- Produtos individuais com etiquetas de orçamento Low / Mid / High",
+      "- Um Launch Kit em cada coleção, e sinais e alertas nas coleções que guardares",
       "**O preço:** 40 € no primeiro mês (inclui a taxa de adesão de 25 €), depois 15 € por mês. Ou seja, 0,50 € por dia depois do primeiro mês.",
       "Não há período mínimo: cancelas quando quiseres em \"Manage subscription\", na tua área de membros, e manténs o acesso até ao fim do mês que já pagaste. O pagamento é feito em segurança pela Stripe. A área de membros e os kits estão em inglês.",
     ],
