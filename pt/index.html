@@ -68,8 +68,8 @@
 <section id="top" class="hero">
 <div class="wrap hero-in">
 <div class="herotext">
-<h1 class="h1"><span class="l1">Deixa de adivinhar.</span> <span class="grad">Recebe coleções validadas todas as manhãs às <span data-fill="hour">09:00</span>.</span></h1>
-<p class="hero-lead">Coleções já a anunciar em oito mercados, verificadas outra vez 24 horas depois, cada uma com um Launch Kit.</p>
+<h1 class="h1"><span class="l1">Coleções que já estão a vender,</span> <span class="grad">e quando as lançar.</span></h1>
+<p class="hero-lead">Todas as manhãs às <span data-fill="hour">09:00</span>: coleções validadas a anunciar em 8 mercados, um Launch Kit pronto e sinais que te dizem onde lançar, quando é o pico da época e quando parar.</p>
 <form class="leadf" data-formulario="hero" novalidate>
 <label class="leadf-l" for="leadEmailHero">Recebe grátis uma coleção de exemplo</label>
 <div class="leadf-row"><input class="leadf-in" type="email" id="leadEmailHero" name="email" autocomplete="email" inputmode="email" placeholder="o-teu@email.pt" required><button class="btn btn-buy leadf-btn" type="submit">Quero a amostra grátis</button></div>
@@ -92,6 +92,9 @@
 </div>
 </div>
 </section>
+
+<!-- proof strip: rounded from the real counts of the research log (checked on 2026-12-13). Static text on purpose: no counter, no animation; update it by hand -->
+<div class="proof"><div class="wrap"><p>Desde outubro analisámos <b>mais de 230 coleções</b> e aprovámos <b>menos de 1 em cada 5</b>. Só vês as que passaram.</p></div></div>
 
 <!-- bento: four cards; the 24-hour re-check lives inside the "checks" card -->
 <section id="how" class="bento-sec">
@@ -136,6 +139,22 @@
 </ul>
 </article>
 </div>
+</div>
+</section>
+
+<!-- signals: when to launch and when to stop. Four example badges in the style of the badges of the member area (sinais.js); example data only -->
+<section id="signals" class="sig-sec" aria-labelledby="sigH">
+<div class="wrap sig-in">
+<div class="bento-head">
+<h2 class="h2" id="sigH"><span class="l1">Fica a saber quando lançar,</span> <span class="grad">e quando parar</span></h2>
+</div>
+<ul class="bcard sig">
+<li><span class="sig-b pk"><span aria-hidden="true">📅</span> Pico em DE daqui a ~3 semanas</span><span class="sig-d">Lança antes da época, não depois.</span></li>
+<li><span class="sig-b bad"><span aria-hidden="true">🔻</span> A cair depressa</span><span class="sig-d">Anúncios a cair 30% ou mais em 3 dias. Hora de parar.</span></li>
+<li><span class="sig-b ok"><span aria-hidden="true">🧭</span> Concorrência: Baixa <small>· 2 lojas em IT</small></span><span class="sig-d">Quão concorrido está o mercado, país a país.</span></li>
+<li><span class="sig-b"><span aria-hidden="true">🔔</span> Alertas nas tuas coleções guardadas</span><span class="sig-d">No teu e-mail das <span data-fill="hour">09:00</span>, quando algo mudar.</span></li>
+</ul>
+<span class="exnote">Dados de exemplo. A área de membros é em inglês.</span>
 </div>
 </section>
 </div>
@@ -187,7 +206,7 @@
 <div class="price"><span class="big64"><span data-fill="price-first">40</span>&nbsp;€</span><span class="mono fs12 c-muted" data-if-joining>no primeiro mês · depois <span data-fill="price-monthly">15</span>&nbsp;€/mês</span><span class="mono fs12 c-muted" data-if-no-joining hidden>/mês</span></div>
 <p class="plan-day" data-if-joining>Ou seja, <span data-fill="price-day">0,50</span>&nbsp;€ por dia depois do primeiro mês</p>
 <p class="plan-terms"><span data-if-joining><b>A adesão de <span data-fill="price-joining">25</span>&nbsp;€ é paga uma só vez</b>, com o primeiro pagamento. </span><b>Sem período mínimo:</b> cancelas quando quiseres e manténs o acesso até ao fim do mês que já pagaste.</p>
-<ul class="plan-list"><li>Novas coleções validadas todos os dias às <span data-fill="hour">09:00</span></li><li>E-mail diário às <span data-fill="hour">09:00</span> e a tua área de membros</li><li>Kit para descarregar em cada coleção, coleções e produtos com filtros</li></ul>
+<ul class="plan-list"><li>Novas coleções validadas todos os dias às <span data-fill="hour">09:00</span></li><li>E-mail diário às <span data-fill="hour">09:00</span> e a tua área de membros</li><li>Kit para descarregar em cada coleção, coleções e produtos com filtros</li><li>Produtos individuais com etiquetas de orçamento Low / Mid / High</li><li>Páginas de loja com os best-sellers de cada loja</li><li>Sinais e alertas nas tuas coleções guardadas</li></ul>
 <!-- "#buy-direct" in the mock-up: the link comes from STRIPE_LINK_DIRECT in config.js. -->
 <a class="btn btn-buy plan-btn" id="btnSubscribe" aria-disabled="true">Subscrever · <span data-if-joining><span data-fill="price-first">40</span>&nbsp;€ no 1.º mês</span><span data-if-no-joining hidden><span data-fill="price-monthly">15</span>&nbsp;€/mês</span></a>
 <p class="plan-safe">Pagamento seguro com Stripe · Sem IVA acrescentado · <b>Direito de livre resolução de 14 dias (UE):</b> reembolso total se ainda não usaste o serviço. <a href="/refunds.html" hreflang="en">Política de reembolso (EN)</a></p>
@@ -198,7 +217,7 @@
 <dl class="plan-facts plan-facts-d"><div><dt>Para</dt><dd>Só clientes da Click Dynamics</dd></div><div><dt>Entrega</dt><dd>Grupo de WhatsApp da Click + área de membros + e-mail diário</dd></div><div><dt>Adesão</dt><dd>Nenhuma</dd></div></dl>
 <p class="plan-who">Não sabes o que é a Click? Visita <a href="https://click-dynamics.com/" target="_blank" rel="noopener">click-dynamics.com</a>&nbsp;→</p>
 <div class="price"><span class="big64"><span data-fill="price-monthly">15</span>&nbsp;€</span><span class="mono fs12 price-sub-d">/mês · sem taxa de adesão</span></div>
-<ul class="plan-list plan-list-d"><li>Lista diária no grupo de WhatsApp da Click, com o ZIP</li><li>Área de membros, kits, todas as coleções e produtos</li><li>E-mail diário com a lista</li><li>Acesso imediato. Se a Click Dynamics não confirmar que és cliente, o pagamento é reembolsado na totalidade.</li></ul>
+<ul class="plan-list plan-list-d"><li>Lista diária no grupo de WhatsApp da Click, com o ZIP</li><li>Área de membros, kits, todas as coleções e produtos</li><li>Produtos individuais com etiquetas de orçamento Low / Mid / High</li><li>Páginas de loja com os best-sellers de cada loja</li><li>Sinais e alertas nas tuas coleções guardadas</li><li>E-mail diário com a lista</li><li>Acesso imediato. Se a Click Dynamics não confirmar que és cliente, o pagamento é reembolsado na totalidade.</li></ul>
 <!-- "#buy-click" in the mock-up: the link comes from STRIPE_LINK_CLICK in config.js (enabled by the script at the end). -->
 <a class="btn btn-buy plan-btn js-click-link" id="btnClick" aria-disabled="true">Subscrever com a Click</a>
 <p class="plan-alt">Não és cliente da Click? Escolhe antes a <a href="#planPlatform">ProvenDrop Platform</a>.</p>
@@ -206,7 +225,6 @@
 </div>
 <div class="plans-notes">
 <p class="mono plans-note"><span class="dot dot-8"></span>Próxima lista · amanhã às <span data-fill="hour">09:00</span> · entrada por e-mail, sem palavra-passe · <a href="/refunds.html" hreflang="en">política de reembolso (EN)</a></p>
-<p class="mono plans-note" id="noteClosed">As subscrições ainda não estão abertas nesta página.</p>
 </div>
 </div>
 </section>
@@ -216,7 +234,7 @@
 <div class="wrap faq-in">
 <h2 class="h2">Perguntas frequentes</h2>
 <div class="qa-list">
-<details class="qa"><summary>O que é exatamente a ProvenDrop?</summary><p>Um serviço de informação de mercado para ecommerce com três partes: pesquisa de produto e validação de mercado, produção de criativos com IA e um relatório para cada oportunidade. Descobrimos coleções de lojas genéricas que já anunciam na Meta e na Google em mercados internacionais, validamo-las e entregamos cada uma como um Launch Kit. Não é uma loja, um catálogo de produtos nem uma agência de publicidade.</p></details>
+<details class="qa"><summary>O que é exatamente a ProvenDrop?</summary><p>Um serviço de informação de mercado para ecommerce com três partes: pesquisa de produto e validação de mercado, produção de criativos com IA e um relatório para cada oportunidade. Descobrimos coleções de lojas genéricas que já anunciam na Meta e na Google em mercados internacionais, validamo-las e entregamos cada uma como um Launch Kit. A área de membros dá-te também sinais e alertas nas coleções que guardares, produtos individuais com etiquetas de orçamento e páginas de loja com os best-sellers de cada loja. Não é uma loja, um catálogo de produtos nem uma agência de publicidade.</p></details>
 <details class="qa"><summary>A que horas chegam as coleções?</summary><p>Todos os dias às <span data-fill="hour">09:00</span> (hora de Lisboa), incluindo fins de semana.</p></details>
 <details class="qa"><summary>O que inclui o Launch Kit?</summary><p>Quatro coisas: as fotos de referência dos produtos; um prompt para criativos feito para a coleção, para colares no ChatGPT ou na tua IA de imagem e gerares os criativos que quiseres; um prompt de vídeo para a tua IA de vídeo; e o relatório da coleção. O kit não traz vídeos: geras-os tu com o prompt. As fotos são só de referência e não podem ser publicadas em anúncios.</p></details>
 <details class="qa"><summary>Quanto custa?</summary><p>ProvenDrop Platform: <span data-if-joining><span data-fill="price-first">40</span>&nbsp;€ no primeiro mês (inclui a taxa de adesão de <span data-fill="price-joining">25</span>&nbsp;€), depois <span data-fill="price-monthly">15</span>&nbsp;€ por mês</span><span data-if-no-joining hidden><span data-fill="price-monthly">15</span>&nbsp;€ por mês</span>. Cancela quando quiseres. Os clientes da Click Dynamics têm um plano próprio: vê o cartão da Click nos <a href="#plans">planos</a>.</p></details>
@@ -298,8 +316,6 @@
   var b=document.getElementById("btnSubscribe");
   if(b && isLink(direct)){ b.href=direct; b.removeAttribute("aria-disabled"); }
   if(isLink(click)){ document.querySelectorAll(".js-click-link").forEach(function(e){ e.href=click; e.removeAttribute("aria-disabled"); }); }
-  var closed=document.getElementById("noteClosed");
-  if(closed && isLink(direct) && isLink(click)) closed.hidden=true;
 
   /* Stripe customer portal: the footer link appears only when it is configured. */
   var portal=s("STRIPE_PORTAL_LINK"), fp=document.getElementById("footPortal");

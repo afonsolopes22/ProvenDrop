@@ -1,6 +1,6 @@
-# E-mails para quem pede a amostra e não subscreve (dias 2, 4 e 7)
+# E-mails para quem pede a amostra e não subscreve (dias 2, 4, 5 e 7)
 
-Textos aprovados a 2026-11-30, com duas mudanças: "1–2 days" no dia 2 e a frase do cancelamento do dia 7 confirmada nos termos e na área de membros. Enviados pela função `sequencia-leads` (ver o fim).
+Textos aprovados a 2026-11-30, com duas mudanças: "1–2 days" no dia 2 e a frase do cancelamento do dia 7 confirmada nos termos e na área de membros. A 2026-12-13 foram aprovados o e-mail novo do dia 5 (sinais e alertas) e a lista nova do dia 7. Enviados pela função `sequencia-leads` (ver o fim).
 O e-mail do dia 0 é a amostra que já existe (função `pedir-amostra`).
 
 ## Resumo da sequência
@@ -9,14 +9,14 @@ O e-mail do dia 0 é a amostra que já existe (função `pedir-amostra`).
 |---|---|
 | Entrada | o contacto recebeu a amostra (`leads.amostra_enviada_em` preenchido) |
 | Objetivo | subscrever o plano ProvenDrop Platform |
-| E-mails | 3: dia 2 (Launch Kit), dia 4 (tempo poupado), dia 7 (último lembrete com o preço) |
+| E-mails | 4: dia 2 (Launch Kit), dia 4 (tempo poupado), dia 5 (quando lançar e quando parar), dia 7 (último lembrete com o preço) |
 | Contagem dos dias | a partir de `amostra_enviada_em` (dia 2 = 2 dias depois da amostra) |
 | Língua | `origem = 'pt'` → PT-PT com "tu", botões para `/pt/`; os outros → inglês, botões para a homepage |
 | Saída | cancelou (`unsubscribed_em`), já é membro ou subscreveu entretanto (o e-mail está em `subscritores`), ou nunca recebeu a amostra |
 | Repetição | cada e-mail no máximo uma vez por pessoa |
 | Rodapé | o mesmo da amostra, com o link "Unsubscribe" / "Cancelar subscrição" e o cancelamento de um clique do Gmail |
 
-**De onde vêm os factos** (nada inventado): o kit e os passos vêm das páginas de boas-vindas (`bem-vindo.html`) e do FAQ. Os tempos vêm da secção "Hours of product research" da homepage, que os apresenta como "a typical estimate for one niche". O preço vem do cartão Platform. Não há números de clientes, testemunhos nem resultados de vendas.
+**De onde vêm os factos** (nada inventado): o kit e os passos vêm das páginas de boas-vindas (`bem-vindo.html`) e do FAQ. Os tempos vêm da secção "Hours of product research" da homepage, que os apresenta como "a typical estimate for one niche". O preço vem do cartão Platform. Os sinais do dia 5 (pico da época por mercado, anúncios a cair depressa, lojas que vendem o mesmo tipo de produto no melhor mercado) e os alertas das coleções guardadas no e-mail da manhã são os da área de membros (`sinais.js`). Não há números de clientes, testemunhos nem resultados de vendas.
 
 **Prazo do dia 2:** "1–2 days" / "1–2 dias", como nas páginas de boas-vindas ("Launch a collection in 1–2 days").
 
@@ -124,6 +124,42 @@ O e-mail do dia 0 é a amostra que já existe (função `pedir-amostra`).
 
 ---
 
+## Dia 5: quando lançar e quando parar
+
+### EN
+
+**Subject:** Know when to launch, and when to stop
+**Preview:** The signals on every collection, and the alerts in your 09:00 e-mail.
+
+> Finding a collection is half the work. The other half is timing.
+>
+> Every collection in your member area now shows:
+> - 📅 when its season peaks in each market, so you launch before the peak, not after it
+> - 🔻 when its ads start dropping fast, so you stop in time
+> - 🧭 how many stores already sell the same kind of product in its best market
+>
+> Save a collection and you get an alert in your morning e-mail when something changes.
+
+**Button:** See how it works → `https://provendrop.com/#plans`
+
+### PT-PT (tu)
+
+**Assunto:** Fica a saber quando lançar e quando parar
+**Pré-visualização:** Os sinais em cada coleção e os alertas no teu e-mail das 09:00.
+
+> Encontrar uma coleção é metade do trabalho. A outra metade é o momento certo.
+>
+> Cada coleção na tua área de membros mostra agora:
+> - 📅 quando é o pico da época em cada mercado, para lançares antes do pico, não depois
+> - 🔻 quando os anúncios começam a cair depressa, para parares a tempo
+> - 🧭 quantas lojas já vendem o mesmo tipo de produto no melhor mercado da coleção
+>
+> Guarda uma coleção e recebes um alerta no teu e-mail da manhã quando algo mudar.
+
+**Botão:** Ver como funciona → `https://provendrop.com/pt/#plans`
+
+---
+
 ## Dia 7: último lembrete, com o preço
 
 ### EN
@@ -135,7 +171,8 @@ O e-mail do dia 0 é a amostra que já existe (função `pedir-amostra`).
 >
 > If the sample was useful, this is what you get every morning at 09:00 with **ProvenDrop Platform**:
 > - New validated collections, in your inbox and your member area
-> - A Launch Kit with every collection, and all collections and products with filters
+> - Single products with Low / Mid / High budget labels
+> - A Launch Kit with every collection, and signals and alerts on the collections you save
 >
 > **The price:** €40 the first month (it includes the €25 joining fee), then €15 a month. That's €0.50 a day after the first month.
 >
@@ -152,7 +189,8 @@ O e-mail do dia 0 é a amostra que já existe (função `pedir-amostra`).
 >
 > Se a amostra te foi útil, é isto que recebes todas as manhãs às 09:00 com a **ProvenDrop Platform**:
 > - Novas coleções validadas, no teu e-mail e na tua área de membros
-> - Um Launch Kit em cada coleção, e todas as coleções e produtos com filtros
+> - Produtos individuais com etiquetas de orçamento Low / Mid / High
+> - Um Launch Kit em cada coleção, e sinais e alertas nas coleções que guardares
 >
 > **O preço:** 40 € no primeiro mês (inclui a taxa de adesão de 25 €), depois 15 € por mês. Ou seja, 0,50 € por dia depois do primeiro mês.
 >
@@ -162,26 +200,29 @@ O e-mail do dia 0 é a amostra que já existe (função `pedir-amostra`).
 
 ---
 
-## Rodapé (os 3 e-mails)
+## Rodapé (os 4 e-mails)
 
 **EN:** You're getting this because you asked for a free sample on provendrop.com. **Unsubscribe** *(link to `unsubscribe.html?t=<token>`)*
 **PT:** Recebes isto porque pediste uma amostra grátis em provendrop.com. **Cancelar subscrição** *(link to `unsubscribe.html?l=pt&t=<token>`)*
 
-Os 3 e-mails também levam os cabeçalhos `List-Unsubscribe` e `List-Unsubscribe-Post`, como a amostra, para o Gmail mostrar o "Cancelar subscrição" de um clique.
+Os 4 e-mails também levam os cabeçalhos `List-Unsubscribe` e `List-Unsubscribe-Post`, como a amostra, para o Gmail mostrar o "Cancelar subscrição" de um clique.
 
-Os links dos botões levam `utm_source=sample_email&utm_medium=email&utm_campaign=leads_dia2|dia4|dia7`, para saberes na PostHog qual e-mail trouxe a visita.
+Os links dos botões levam `utm_source=sample_email&utm_medium=email&utm_campaign=leads_dia2|dia4|dia5|dia7`, para saberes na PostHog qual e-mail trouxe a visita.
+
+**Pré-visualização:** as linhas "Preview" / "Pré-visualização" acima são o texto aprovado, mas a função ainda não as envia (o molde dos e-mails não tem pré-cabeçalho): nas caixas de entrada aparece o início do corpo. É assim nos 4 e-mails.
 
 ---
 
 ## Como funciona
 
-- **Migração:** uma coluna por e-mail em `leads` (`seq_dia2_em`, `seq_dia4_em`, `seq_dia7_em`), para cada um sair no máximo uma vez.
+- **Migração:** uma coluna por e-mail em `leads` (`seq_dia2_em`, `seq_dia4_em`, `seq_dia7_em` na 0023; `seq_dia5_em` na 0047), para cada um sair no máximo uma vez. A 0047 tem de ser aplicada antes de publicar a versão da função com o dia 5.
 - **Função agendada** (`sequencia-leads`), corrida uma vez por dia pelo `pg_cron`, às **11:00 de Lisboa**, depois do e-mail diário das 09:00. Escolhe quem:
-  - recebeu a amostra há 2, 4 ou 7 dias ou mais;
+  - recebeu a amostra há 2, 4, 5 ou 7 dias ou mais;
   - não cancelou;
   - não está em `subscritores`;
   - ainda não recebeu esse e-mail.
-- **Ordem dos e-mails:** se alguém ficar para trás, recebe o e-mail seguinte, nunca dois no mesmo dia.
+- **Ordem dos e-mails:** 2 → 4 → 5 → 7. Se alguém ficar para trás, recebe o e-mail seguinte, nunca dois no mesmo dia (quem já recebeu o dia 4 há mais de 7 dias recebe o dia 5 num dia e o dia 7 no dia seguinte).
+- **Quem já tinha acabado a sequência:** quem já recebeu o dia 7 ("o último e-mail desta série") antes de existir o dia 5 não recebe o dia 5.
 - **Limite do Resend:** o plano grátis permite 100 e-mails por dia e 3.000 por mês, partilhados com o e-mail diário. Hoje há 7 membros ativos, por isso o e-mail diário usa ~7 por dia, mais a amostra (até 60 por hora) e os alertas.
   - A função envia no máximo **50 por dia**. O que sobrar fica para o dia seguinte, a começar pelos mais antigos.
   - Se o Resend responder com limite atingido, para e manda um alerta.
