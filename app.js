@@ -1752,6 +1752,11 @@
     c.hidden = false; c.style.setProperty("--x", p.x + "%"); c.style.setProperty("--y", (p.y ?? 0) + "px");
     c.classList.toggle("dir", p.x > 62); c.classList.toggle("sem-g", p.g == null);
     c.querySelector(".tr-tip").innerHTML = `<b>${p.g != null ? "Week of" : "Counted on"} ${esc(p.d)}</b>${p.g != null ? `<span><i class="l"></i>Google <b>${fmt(p.g)}</b>/100</span>` : ""}${p.m != null ? `<span><i class="b"></i><b>${fmt(p.m)}</b> Meta ${p.m === 1 ? "ad" : "ads"}</span>` : ""}`;
+    /* keep the box inside the chart at every width (2026-12-19): right of the point when it fits, else left of it,
+       and never past either edge (on narrow phones it may sit over the point rather than leave the screen) */
+    const tip = c.querySelector(".tr-tip"), W = f.clientWidth, tw = tip.offsetWidth, px = p.x / 100 * W, GAP = 12;
+    let left = px + GAP + tw <= W ? px + GAP : px - GAP - tw;
+    tip.style.left = Math.max(0, Math.min(W - tw, left)) + "px";
   }
   const trApagar = f => { const c = f?.querySelector(".tr-cross"); if(c) c.hidden = true; };
   const trNoPonteiro = e => {
