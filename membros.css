@@ -975,3 +975,11 @@ header.sticky { padding-top: env(safe-area-inset-top); padding-left: env(safe-ar
 .lg-cod-row { display: flex; gap: 8px; margin-top: 6px; }
 .lg-cod-row .field { flex: 1 1 auto; min-width: 0; letter-spacing: .18em; font-variant-numeric: tabular-nums; }
 .lg-cod-row .lg-btn { width: auto; flex: none; margin-top: 0; padding-inline: 18px; }
+
+/* ── "Turn on notifications" (2026-12-19): under "Install app", only inside the installed app (push needs it on iPhone) ── */
+.side-notif { margin-top: 4px; min-height: 46px; }
+.side-notif[hidden], .side-notif-msg[hidden] { display: none !important; }
+body:has(#tabs[hidden]) .side-notif { display: none !important; }
+.side-notif[aria-pressed="true"] svg { color: var(--accent); }
+.side-notif-msg { margin: 4px 6px 0; font-size: 13px; color: var(--tx-3); }
+@media (max-width: 1023px) { #side .side-notif { min-height: 50px; border-radius: 12px; font-size: 17px; } }

@@ -382,6 +382,61 @@
   const CAMPOS = CAMPOS_BASE + ",periodo_fim";
   /* prazo_pagamento (migration 0029): the deadline to fix an overdue payment. Without the column the page works as before. */
   const CAMPOS_PRAZO = CAMPOS + ",prazo_pagamento";
+  /* Notifications (2026-12-19, Afonso: "já dá para meter notificações?"; only the 09:00 list). The button lives under
+     "Install app" and shows only where web push works: inside the installed app (on iPhone, iOS 16.4+ and only from
+     the Home Screen) or in a desktop browser that supports it. A tap asks the browser's permission, subscribes with
+     the public VAPID key (config.js) and saves the subscription in push_subscricoes (0048; RLS: own rows only).
+     Tapping again turns them off (unsubscribes and deletes the row). The push itself is sent by email-diario right
+     after the e-mail, to the same people (supabase/functions/_shared/push.ts); sw.js shows it and a tap opens /today. */
+  const VAPID = String(C.VAPID_PUBLIC_KEY || "");
+  const pushPossivel = () => !!VAPID && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window
+    && (!/iPad|iPhone|iPod/.test(navigator.userAgent) || instaladaApp());
+  function instaladaApp(){ return matchMedia("(display-mode: standalone)").matches || navigator.standalone === true; }
+  const b64url = s => { const p = "=".repeat((4 - s.length % 4) % 4), b = atob((s + p).replace(/-/g, "+").replace(/_/g, "/"));
+    return Uint8Array.from(b, c => c.charCodeAt(0)); };
+  async function regSW(){ return navigator.serviceWorker.register("/sw.js", { scope: "/" }); }
+  function pintarNotif(on){
+    const b = $("#btnNotif"); if(!b) return;
+    b.setAttribute("aria-pressed", on ? "true" : "false");
+    $("#notifTxt").textContent = on ? "Notifications on" : "Turn on notifications";
+    b.title = on ? "You get a notification at 09:00 when the day's collections are ready. Tap to turn off." : "";
+  }
+  function avisoNotif(t){ const m = $("#msgNotif"); if(!m) return; m.textContent = t || ""; m.hidden = !t; }
+  let notifIniciada = false;
+  async function iniciarNotif(){
+    const b = $("#btnNotif"); if(!b || !pushPossivel()) return;
+    b.hidden = false;
+    let atual = null;
+    try { const r = await regSW(); atual = await r.pushManager.getSubscription(); } catch(_){ }
+    pintarNotif(!!atual && Notification.permission === "granted");
+    if(notifIniciada) return; notifIniciada = true;
+    b.addEventListener("click", async () => {
+      avisoNotif(""); b.disabled = true;
+      try {
+        const r = await regSW(); await navigator.serviceWorker.ready;
+        const ja = await r.pushManager.getSubscription();
+        if(ja && Notification.permission === "granted"){
+          await sb.from("push_subscricoes").delete().eq("endpoint", ja.endpoint);
+          await ja.unsubscribe().catch(() => {});
+          pintarNotif(false); avisoNotif("Notifications are off."); window.pdTrack?.("notificacoes_off", {});
+          return;
+        }
+        const perm = await Notification.requestPermission();
+        if(perm !== "granted"){ pintarNotif(false); avisoNotif(perm === "denied"
+          ? "Notifications are blocked for ProvenDrop. Turn them on in your phone's Settings → Notifications → ProvenDrop."
+          : "Notifications were not turned on."); return; }
+        const s = ja || await r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64url(VAPID) });
+        const k = s.toJSON().keys || {};
+        const { error } = await sb.from("push_subscricoes").upsert({ user_id: user.id, endpoint: s.endpoint, p256dh: k.p256dh, auth: k.auth,
+          aparelho: (navigator.userAgent || "").slice(0, 200) }, { onConflict: "endpoint" });
+        if(error) throw error;
+        pintarNotif(true); avisoNotif("Done: you get a notification at 09:00 when the day's collections are ready.");
+        window.pdTrack?.("notificacoes_on", {});
+      } catch(e){ avisoNotif("Could not turn on notifications. Try again in a moment."); }
+      finally { b.disabled = false; }
+    });
+  }
+
   async function entrar(session){
     user = session?.user || null;
     if(!user){ sub = null; $("#who").hidden = true; if(cPedido && !previewFechada && !ficarNoLogin) return mostrarPreview(cPedido); show("vLogin"); return; }
@@ -403,7 +458,7 @@
     }
     if(!temAcesso(sub)) return semAcesso();
     lembrarEmail(session);
-    show("vApp");
+    show("vApp"); iniciarNotif();
     go(tabPedida || "hoje", "replace"); tabPedida = null;
     { const lj = lojaPedida, pr = produtoPedido; esquecerLoja(); esquecerProduto();
       if(lj && !cPedido) abrirLoja(lj, "replace"); else if(pr && !cPedido) abrirProduto(pr, "replace"); }
