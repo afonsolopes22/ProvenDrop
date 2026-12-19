@@ -1749,26 +1749,29 @@
   function trMarcar(f, i){
     const ps = trPts(f), c = f.querySelector(".tr-cross"); if(!c || !ps.length) return;
     i = Math.max(0, Math.min(ps.length - 1, i)); f._i = i; const p = ps[i];
-    c.hidden = false; c.style.setProperty("--x", p.x + "%"); c.style.setProperty("--y", p.y + "px");
-    c.classList.toggle("dir", p.x > 62);
-    c.querySelector(".tr-tip").innerHTML = `<b>Week of ${esc(p.d)}</b><span><i class="l"></i>Google <b>${fmt(p.g)}</b>/100</span>${p.m != null ? `<span><i class="b"></i><b>${fmt(p.m)}</b> Meta ${p.m === 1 ? "ad" : "ads"}</span>` : ""}`;
+    c.hidden = false; c.style.setProperty("--x", p.x + "%"); c.style.setProperty("--y", (p.y ?? 0) + "px");
+    c.classList.toggle("dir", p.x > 62); c.classList.toggle("sem-g", p.g == null);
+    c.querySelector(".tr-tip").innerHTML = `<b>${p.g != null ? "Week of" : "Counted on"} ${esc(p.d)}</b>${p.g != null ? `<span><i class="l"></i>Google <b>${fmt(p.g)}</b>/100</span>` : ""}${p.m != null ? `<span><i class="b"></i><b>${fmt(p.m)}</b> Meta ${p.m === 1 ? "ad" : "ads"}</span>` : ""}`;
   }
   const trApagar = f => { const c = f?.querySelector(".tr-cross"); if(c) c.hidden = true; };
-  $("#trBox").addEventListener("pointermove", e => {
+  const trNoPonteiro = e => {
     const f = e.target.closest("[data-tr-graf]"); if(!f) return;
     const sv = f.querySelector("svg"), b = sv.getBoundingClientRect(); if(!b.width) return;
     const x = (e.clientX - b.left) / b.width * 100, ps = trPts(f); if(!ps.length) return;
     let k = 0; for(let j = 1; j < ps.length; j++) if(Math.abs(ps[j].x - x) < Math.abs(ps[k].x - x)) k = j;
     trMarcar(f, k);
-  });
-  $("#trBox").addEventListener("pointerleave", e => { $("#trBox").querySelectorAll("[data-tr-graf]").forEach(trApagar); }, true);
+  };
+  /* a tap fires pointerdown (and then focus): mark the tapped week there, and never let the focus move it to the last week */
+  $("#trBox").addEventListener("pointermove", trNoPonteiro);
+  $("#trBox").addEventListener("pointerdown", e => { const f = e.target.closest("[data-tr-graf]"); if(f) f._toque = Date.now(); trNoPonteiro(e); });
+  $("#trBox").addEventListener("pointerleave", e => { if(e.pointerType === "mouse") $("#trBox").querySelectorAll("[data-tr-graf]").forEach(trApagar); }, true);
   $("#trBox").addEventListener("focusout", e => { const f = e.target.closest?.("[data-tr-graf]"); if(f) trApagar(f); });
   $("#trBox").addEventListener("keydown", e => {
     const f = e.target.closest?.("[data-tr-graf]"); if(!f || !["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) return;
     e.preventDefault(); const n = trPts(f).length, i = f._i ?? n - 1;
     trMarcar(f, e.key === "Home" ? 0 : e.key === "End" ? n - 1 : i + (e.key === "ArrowRight" ? 1 : -1));
   });
-  $("#trBox").addEventListener("focusin", e => { const f = e.target.closest?.("[data-tr-graf]"); if(f && f === e.target) trMarcar(f, f._i ?? trPts(f).length - 1); });
+  $("#trBox").addEventListener("focusin", e => { const f = e.target.closest?.("[data-tr-graf]"); if(f && f === e.target && !(f._toque && Date.now() - f._toque < 800)) trMarcar(f, f._i ?? trPts(f).length - 1); });
   /* The same collection in the member area: the newest visible sending of that link (its title and its page ?c=<id>). */
   const colNaProvenDrop = link => { const k = normLink(link); if(!k) return null; const r = feedTodos.find(x => visivel(x) && normLink(x.link_colecao) === k); const id = String(r?.id_curto || "").toUpperCase(); return C_RE.test(id) ? { id, nome: titulo(r), r } : null; };
   const trCartao = c => { const r = c.r || {}, n = r.ainda_a_anunciar === false ? r.dias_ativo : (diasAgora(r) ?? r.dias_ativo);
@@ -1830,8 +1833,13 @@
       for(let k = 0; d.getTime() <= fim; k++, d.setUTCMonth(d.getUTCMonth() + 1)){ const p = (d.getTime() - ini) / span * 100; if(p < 3 || p > 97) continue;
         if(k % 2 && k % 3) continue; rot.push(`<span class="${[k % 2 ? "n2" : "", k % 3 ? "n3" : ""].join(" ").trim()}" style="left:${p.toFixed(2)}%">${MESES[d.getUTCMonth()]}</span>`); } }
     /* hover / touch / arrow keys (2026-12-19): one point per drawn week, read by the listener below */
-    const mPor = new Map(barras.map(x => [x.t, x.m]));
-    const pontos = linha.map(x => ({ x: +(X(x.t) / W * 100).toFixed(2), y: +Y(x.g).toFixed(1), d: diaMes(new Date(x.t).toISOString().slice(0, 10)), g: x.g, m: mPor.has(x.t) ? mPor.get(x.t) : null }));
+    /* Google weeks and Meta bars do not share dates (Google ends on the last complete week, Meta is counted on the
+       measuring day): a Meta bar joins the Google week within 3 days of it, otherwise it is a point of its own (Meta
+       only, no dot), so every bar can be read too. */
+    const sem = linha.map(x => ({ t: x.t, g: x.g, m: null }));
+    for(const b of barras){ const p = sem.find(q => Math.abs(q.t - b.t) <= 3 * DIA && q.m == null); if(p) p.m = b.m; else sem.push({ t: b.t, g: null, m: b.m }); }
+    sem.sort((a, b) => a.t - b.t);
+    const pontos = sem.map(p => ({ x: +(X(p.t) / W * 100).toFixed(2), y: p.g != null ? +Y(p.g).toFixed(1) : null, d: diaMes(new Date(p.t).toISOString().slice(0, 10)), g: p.g, m: p.m }));
     return `<div class="tr-fig" data-tr-graf tabindex="0" aria-describedby="trFigAjuda" data-pts="${esc(JSON.stringify(pontos))}"><span id="trFigAjuda" class="sr-only">Move along the chart, or use the left and right arrow keys, to read each week.</span><div class="tr-cross" hidden><i class="tr-vl"></i><i class="tr-dot"></i><div class="tr-tip" role="status"></div></div><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Google searches over the last 12 months and Meta ads over the last 12 weeks">
         <line class="tr-base" x1="0" y1="${H}" x2="${W}" y2="${H}"/>${rects}${linha.length > 1 ? `<polyline class="tr-line" points="${pts}"/>` : `<circle class="tr-pt" cx="${pts.split(",")[0]}" cy="${pts.split(",")[1]}" r="3"/>`}</svg>
         <div class="tr-x" aria-hidden="true">${rot.join("")}</div></div>
