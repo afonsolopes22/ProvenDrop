@@ -146,9 +146,25 @@
     root.addEventListener("input", atualizar); atualizar();
   }
 
+  /* example of the 09:00 message: E-mail / WhatsApp tabs */
+  function mensagem(root) {
+    root.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-ms]"); if (!b) return;
+      root.querySelectorAll("[data-ms]").forEach(function (x) { x.setAttribute("aria-selected", String(x === b)); });
+      root.querySelectorAll("[data-ms-p]").forEach(function (x) { x.hidden = x.dataset.msP !== b.dataset.ms; });
+    });
+  }
+  /* the header becomes a fixed bar after the first screen (2026-12-19), so the anchors are always at hand */
+  function cabecalho() {
+    var h = document.querySelector(".site-head"); if (!h) return;
+    var f = function () { h.classList.toggle("fixa", window.scrollY > 120); };
+    window.addEventListener("scroll", f, { passive: true }); f();
+  }
   function iniciar() {
     var d = document.getElementById("demoApp"); if (d) demo(d);
     var c = document.getElementById("calcApp"); if (c) calc(c);
+    var m = document.getElementById("msgApp"); if (m) mensagem(m);
+    cabecalho();
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciar); else iniciar();
 })();
