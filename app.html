@@ -147,7 +147,14 @@
                 <p class="lg-mail ph-no-capture" id="loginEmail" data-ph-mask translate="no"></p>
                 <button class="lg-btn lg-btn-2" id="btnReenviar" type="button" disabled>Resend link</button>
                 <div class="msg" id="msgReenviar" role="alert" hidden></div>
-                <p class="lg-hint">Not there? Check the spam or promotions folder. Open the link on this device.</p>
+                <!-- sign-in code (2026-12-19): an app installed on the home screen cannot receive the link (iPhone opens it
+                     in the browser, which keeps its own session), so the e-mail also carries a code to type here -->
+                <form id="formCodigo" class="lg-cod" novalidate>
+                  <label class="lg-l" for="codigo">Or type the code from the e-mail</label>
+                  <div class="lg-cod-row"><input class="field" id="codigo" name="codigo" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]*" maxlength="10" placeholder="123456" aria-describedby="msgCodigo"><button class="lg-btn" id="btnCodigo" type="submit">Sign in</button></div>
+                  <div class="msg" id="msgCodigo" role="alert" hidden></div>
+                </form>
+                <p class="lg-hint" id="loginDica">Not there? Check the spam or promotions folder. Open the link on this device, or type the code above.</p>
                 <p class="lg-hint"><button class="lg-outro" id="loginOutro" type="button">Use another e-mail</button></p>
               </div>
             </div>

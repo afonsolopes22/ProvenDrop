@@ -310,7 +310,7 @@
   }
   function loginEnviado(on){
     $("#formLogin").hidden = on; $("#loginEnviado").hidden = !on;
-    if(on){ $("#loginEmail").textContent = emailPedido; msg($("#msgReenviar"), ""); esperarReenvio(); $("#loginEnviadoT").focus(); }
+    if(on){ $("#loginEmail").textContent = emailPedido; msg($("#msgReenviar"), ""); $("#codigo").value = ""; msg($("#msgCodigo"), ""); esperarReenvio(); $("#loginEnviadoT").focus(); }
     else { clearInterval(reenvioTimer); $("#email").focus(); }
   }
   $("#formLogin").addEventListener("submit", async e => {
@@ -322,6 +322,23 @@
     b.disabled = false; b.textContent = "Send sign-in link";
     if(r !== "ok") return erroLogin(ERRO_LINK[r]);
     emailPedido = email; loginEnviado(true);
+  });
+  /* Sign-in code (2026-12-19). The installed app (home screen) cannot receive the e-mail link: on an iPhone the link
+     opens in Safari, which has its own session, so the app stayed signed out. The same e-mail carries the one-time
+     code of that request ({{ .Token }} in the Supabase "Magic Link" template); typed here it signs in this window. */
+  const instalada = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+  if(instalada()) $("#loginDica").textContent = "Not there? Check the spam or promotions folder. In the app, type the code from the e-mail: the link would open in your browser instead.";
+  $("#formCodigo").addEventListener("submit", async e => {
+    e.preventDefault();
+    const c = $("#codigo"), b = $("#btnCodigo"), token = c.value.replace(/\D/g, "");
+    if(!emailPedido) return;
+    if(token.length < 6){ msg($("#msgCodigo"), "Type the code from the e-mail (6 digits or more).", "erro"); c.focus(); return; }
+    b.disabled = true; b.textContent = "Checking…"; msg($("#msgCodigo"), "");
+    let erro = null;
+    try { ({ error: erro } = await sb.auth.verifyOtp({ email: emailPedido, token, type: "email" })); } catch (x) { erro = x || true; }
+    b.disabled = false; b.textContent = "Sign in";
+    if(erro){ msg($("#msgCodigo"), "That code is wrong or has expired. Use the code from the latest e-mail, or resend it.", "erro"); c.select(); return; }
+    location.replace(urlRegresso());   /* the session is in this window now; open the page that was asked for */
   });
   $("#btnReenviar").addEventListener("click", async () => {
     const b = $("#btnReenviar"); if(!emailPedido) return;
@@ -1908,8 +1925,11 @@
     try { const curto = m === "EUR" || m === "USD" || m === "GBP", p = new Intl.NumberFormat("en-GB", { style: "currency", currency: m, currencyDisplay: curto ? "narrowSymbol" : "code" }).formatToParts(1).find(x => x.type === "currency");
       return p ? (curto ? p.value : p.value + " ") : ""; } catch { return ""; } };
   const pdValor = n => new Intl.NumberFormat("en-GB", { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 }).format(n);
+  /* No currency stored (the store's cart.json is often blocked): the currency of the product's market (2026-12-19) */
+  const PD_MOEDA_MK = { US: "USD", CA: "CAD", GB: "GBP", DK: "DKK", SE: "SEK", CH: "CHF" };
+  const pdMoeda = p => String(p?.moeda || "").trim() || PD_MOEDA_MK[pdMk(p)] || (pdMk(p) ? "EUR" : "");
   const pdPreco = p => { const a = pdNum(p.preco_min), b = pdNum(p.preco_max), lo = a > 0 ? a : null, hi = b > 0 ? b : null; if(lo == null && hi == null) return "";
-    const x = Math.min(lo ?? hi, hi ?? lo), y = Math.max(lo ?? hi, hi ?? lo); return pdSimbolo(p.moeda) + (x === y ? pdValor(x) : `${pdValor(x)}–${pdValor(y)}`); };
+    const x = Math.min(lo ?? hi, hi ?? lo), y = Math.max(lo ?? hi, hi ?? lo); return pdSimbolo(pdMoeda(p)) + (x === y ? pdValor(x) : `${pdValor(x)}–${pdValor(y)}`); };
   const pdDias = p => { const n = diasAgora(p); return n != null ? n : pdNum(p.dias_ativo); };
   /* "22 ads · 18 days · 61k reached (ref. 50k → above)". Reach not measured (or 0, which Meta never publishes): "Reach —".
      Without a reference the brackets are left out. "watching" = between 50% and 99% of the reference. */
@@ -2037,7 +2057,12 @@
       .filter(x => /^\d{4}-\d{2}-\d{2}$/.test(x.dia) && (x.ads != null || x.alc != null)).sort((a, b) => a.dia < b.dia ? -1 : a.dia > b.dia ? 1 : 0);
     const ads = s.filter(x => x.ads != null).map(x => ({ dia: x.dia, valor: x.ads })), alc = s.filter(x => x.alc != null).map(x => ({ dia: x.dia, valor: x.alc }));
     const topo = tabs => `<div class="cp-chart-top"><h2 class="cp-lbl">Active ads over time</h2>${tabs}</div>`;
-    if(!EV || ads.length < 2) return `<section class="cp-card cp-sec cp-chart" data-hist id="ppGraf">${topo("")}<p class="cp-chart-vazio">Not enough data yet</p></section>`;
+    /* fewer than 3 checks (2026-12-19): a flat line says nothing, so the numbers in words until the 3rd check */
+    if(!EV || ads.length < 3){
+      if(!ads.length) return `<section class="cp-card cp-sec cp-chart" data-hist id="ppGraf">${topo("")}<p class="cp-chart-vazio">Not enough data yet</p></section>`;
+      const a0 = ads[0], a1 = ads.at(-1), n = ads.length;
+      return `<section class="cp-card cp-sec cp-chart" data-hist id="ppGraf">${topo("")}<div class="cp-chart-h"><b>${fmt(a1.valor)}<small>${a1.valor === 1 ? "ad" : "ads"} on ${esc(diaMes(a1.dia))}</small></b></div><p class="pp-mede">Measuring since ${esc(diaMes(a0.dia))} · ${n} ${n === 1 ? "check" : "checks"}${n > 1 ? `: ${fmt(a0.valor)} → ${fmt(a1.valor)} ads` : ""}. The chart appears from the 3rd check; we count its ads every night.</p></section>`;
+    }
     const doDia = new Map(s.map(x => [x.dia, x]));
     const dica = d => { const x = doDia.get(d) || {}, t = [diaMes(d)]; if(x.ads != null) t.push(`${fmt(x.ads)} ${x.ads === 1 ? "ad" : "ads"}`); if(x.alc != null) t.push(`reach ${compacto(x.alc)}`); return t.join(" · "); };
     const u = ads.at(-1), ua = alc.at(-1), comAlc = alc.length >= 2;
@@ -2046,6 +2071,27 @@
       <div data-gpainel="ads"><div class="cp-chart-h"><b>${fmt(u.valor)}<small>${u.valor === 1 ? "ad" : "ads"} on ${esc(diaMes(u.dia))}</small></b></div>${painelGrafico(ads, [], dica)}</div>
       ${comAlc ? `<div data-gpainel="reach" hidden><div class="cp-chart-h"><b>${compacto(ua.valor)}<small>reach on ${esc(diaMes(ua.dia))}</small></b></div>${painelGrafico(alc, [], dica)}</div>` : ""}
       <div class="cp-chart-x"><span>First check ${esc(diaMes(ads[0].dia))} · ${ads.length} checks · last check ${esc(diaMes(u.dia))}</span></div></section>`;
+  }
+  /* "Why it is on the list" (2026-12-19): the rule behind its label, with its own numbers (values of the routine's
+     _dados/produtos/regua.json; keep them in step). Outside the EU Meta publishes no reach, so the rule there is
+     ads + days; in the EU it is the reach against our reference for the market and its days. */
+  const PD_FORA_UE = new Set(["US", "CA", "GB"]);
+  function pdPorque(p){
+    const cc = pdMk(p), an = pdNum(p.anuncios), d = pdDias(p), a = pdNum(p.alcance_eu), ref = pdNum(p.referencia), w = p.estado === "watching";
+    const onde = cc ? ` in ${/^(United|Netherlands)/.test(pdPais(cc)) ? "the " : ""}${esc(pdPais(cc))}` : "", nA = an != null ? `${fmt(an)} ${an === 1 ? "ad" : "ads"}` : "", nD = d != null ? `${fmt(d)} ${d === 1 ? "day" : "days"}` : "";
+    const corre = [nA, nD].filter(Boolean).join(" running for ");
+    let regra, alc;
+    if(PD_FORA_UE.has(cc)){
+      regra = w ? `<b>Watching:</b> ${corre}${onde}. It moves up to <b>Selling</b> at 10 ads running for 14 days.` : `<b>Selling:</b> ${corre}${onde}, above our bar of 10 ads for 14 days.`;
+      alc = `Meta does not publish reach for ads outside the EU, so here we go by the number of ads and how long they run.`;
+    } else if(a > 0 && ref > 0){
+      const pc = Math.round(a / ref * 100);
+      regra = w ? `<b>Watching:</b> ${compacto(a)} people reached${onde} in ${nD || "its first days"} — ${pc}% of our reference (${compacto(ref)}). It moves up to <b>Selling</b> when it reaches the reference.` : `<b>Selling:</b> ${compacto(a)} people reached${onde} in ${nD || "its first days"}, above our reference of ${compacto(ref)}.`;
+      alc = "";
+    } else {
+      regra = `<b>${w ? "Watching" : "Selling"}:</b> ${corre || "measured"}${onde}.`; alc = "";
+    }
+    return `<section class="cp-card cp-sec pp-porque"><h2 class="cp-lbl">Why it is on the list</h2><p>${regra}</p>${alc ? `<p class="pp-nota">${alc}</p>` : ""}</section>`;
   }
   function pintarProduto(){
     const p = produtoDados; if(!produtoAtual || !p) return;
@@ -2065,6 +2111,7 @@
           <p class="pp-facts">${pdFactos(p)}</p>${pdDeN(p)}${sub ? `<p class="pc-sub">${sub}</p>` : ""}</div></div>
         <div class="cp-acts">${pdBotoes(lojas[0], cc, "btn")}</div>
       </header>
+      ${pdPorque(p)}
       ${graficoProduto(p)}
       <section class="cp-card cp-sec" id="ppLojas"><h2 class="cp-lbl">Stores selling this product</h2>${linhas ? `<table class="ppt"><thead><tr><th>Store</th><th class="n">Ads</th><th>Running</th><th class="n">Reach</th><th><span class="sr-only">Links</span></th></tr></thead><tbody>${linhas}</tbody></table>` : '<p class="text-[13.5px] text-ink-2">No stores listed for this product yet.</p>'}</section>
     </div>`;

@@ -955,3 +955,23 @@ body:has(#tabs[hidden]) .side-inst { display: none !important; }
 .inst-t b { color: var(--tx); }
 .inst-n { margin: 10px 0 16px; font-size: 13.5px; color: var(--tx-3); }
 @media (max-width: 1023px) { #side .side-inst { min-height: 50px; margin-top: 12px; border-radius: 12px; border-top: 0; font-size: 17px; } }
+
+/* ── product page (2026-12-19): "Why it is on the list" and the chart before the 3rd check ── */
+.pp-porque p { font-size: 15px; line-height: 1.55; color: var(--tx-2); }
+.pp-porque p b { color: var(--tx); }
+.pp-porque .pp-nota { margin-top: 6px; font-size: 13.5px; color: var(--tx-3); }
+.pp-mede { margin-top: 8px; font-size: 14px; color: var(--tx-2); }
+
+/* ── 2026-12-19: installed app on a phone ──
+   The app runs full screen ("black-translucent" status bar): the page goes under the clock and the notch, so the
+   top bar and the drawer start below them (safe-area insets). Nothing may pan the page sideways on a phone. */
+body { overflow-x: clip; }
+header.sticky { padding-top: env(safe-area-inset-top); padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
+@media (max-width: 1023px) {
+  #side { padding-top: calc(16px + env(safe-area-inset-top)); padding-left: calc(14px + env(safe-area-inset-left)); }
+  header.sticky .tema { flex-shrink: 1; min-width: 0; }
+}
+/* sign-in code under "Check your inbox" */
+.lg-cod-row { display: flex; gap: 8px; margin-top: 6px; }
+.lg-cod-row .field { flex: 1 1 auto; min-width: 0; letter-spacing: .18em; font-variant-numeric: tabular-nums; }
+.lg-cod-row .lg-btn { width: auto; flex: none; margin-top: 0; padding-inline: 18px; }
