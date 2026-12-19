@@ -437,6 +437,17 @@
     });
   }
 
+  /* The ProvenDrop logo in the member area (side menu and top bar) goes to Today, not to the homepage (2026-12-19,
+     Afonso: "quando clico aqui tem de vir para /today"). Inside the area it switches tab without reloading and closes
+     the drawer. Signed out (sign-in screen; on a phone the top-bar logo is the only one) it stays a link to the homepage. */
+  document.addEventListener("click", e => {
+    const a = e.target.closest("a[data-hoje]"); if(!a || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
+    if(!user || $("#vApp")?.hidden) return;
+    e.preventDefault();
+    if(document.body.classList.contains("menu-aberto")) $("#btnMenuX")?.click();
+    go("hoje"); scrollTo({ top: 0 });
+  });
+
   async function entrar(session){
     user = session?.user || null;
     if(!user){ sub = null; $("#who").hidden = true; if(cPedido && !previewFechada && !ficarNoLogin) return mostrarPreview(cPedido); show("vLogin"); return; }
