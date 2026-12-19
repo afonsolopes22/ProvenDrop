@@ -423,7 +423,7 @@
         }
         const perm = await Notification.requestPermission();
         if(perm !== "granted"){ pintarNotif(false); avisoNotif(perm === "denied"
-          ? "Notifications are blocked for ProvenDrop. Turn them on in your phone's Settings → Notifications → ProvenDrop."
+          ? (/iPad|iPhone|iPod|Android/.test(navigator.userAgent) ? "Notifications are blocked for ProvenDrop. Turn them on in your phone's Settings → Notifications → ProvenDrop." : "Notifications are blocked for ProvenDrop. Allow them in your browser's site settings (the icon next to the address).")
           : "Notifications were not turned on."); return; }
         const s = ja || await r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64url(VAPID) });
         const k = s.toJSON().keys || {};
