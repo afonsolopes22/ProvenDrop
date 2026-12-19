@@ -22,6 +22,9 @@
 // Quem não tem alertas recebe o e-mail de sempre, igual para todos. Se a leitura dos alertas falhar (tabela em falta
 // incluída), o e-mail sai sem a secção: os alertas nunca travam o envio.
 //
+// Notificação da app (2026-12-19, 0048): depois do e-mail, a mesma lista vai como notificação a quem a ativou na
+// app (../_shared/push.ts). Segredos VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT; sem eles, não envia.
+//
 // Deploy:  supabase functions deploy email-diario --no-verify-jwt
 // Segredos: CRON_SECRET (igual ao valor em public.config), RESEND_API_KEY,
 //   EMAIL_FROM, APP_URL, HORA_ENVIO (ex.: "9"). STRIPE_SECRET_KEY (opcional): só para confirmar no Stripe quem está
@@ -49,6 +52,7 @@ import { dataPorExtenso, listaJaDeviaTerSaido, momentoDeEnvio, proximaTentativa 
 import { alertar } from "../_shared/alerta.ts";
 import { type Item, mensagemDiaria } from "./mensagem.ts";
 import { type Alerta, alertasPorMembro } from "./alertas.ts";
+import { enviarPushes, textoPush } from "../_shared/push.ts";
 
 const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
   auth: { persistSession: false, autoRefreshToken: false },
@@ -209,5 +213,12 @@ Deno.serve(async (req) => {
   // O dia já está reservado: mesmo que esta escrita falhe, a lista não volta a sair hoje.
   const reg = await admin.from("envios_diarios").update({ feed_dia: feedDia, enviados, enviado_em: new Date().toISOString() }).eq("dia", dia);
   if (reg.error) return json({ erro: semSegredos(reg.error.message), enviados }, 500);
-  return json({ ok: true, dia, feed_dia: feedDia, colecoes: n, destinatarios: mensagens.length, por_origem: porOrigem, com_alertas: comAlertas, enviados });
+  // Notificação da app (0048, ../_shared/push.ts): DEPOIS do e-mail e do registo, só a quem recebeu o e-mail. Nunca
+  // trava a resposta: um erro aqui fica no log e na resposta, o e-mail já saiu.
+  let push: unknown = null;
+  try {
+    const ids = [...new Set(recebem.map((s) => s.user_id).filter((u): u is string => !!u))];
+    push = await enviarPushes(admin, ids, textoPush(n, dia));
+  } catch (e) { push = { erro: semSegredos((e as Error).message ?? String(e)) }; console.error("push", push); }
+  return json({ ok: true, dia, feed_dia: feedDia, colecoes: n, destinatarios: mensagens.length, por_origem: porOrigem, com_alertas: comAlertas, enviados, push });
 });

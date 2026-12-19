@@ -13,6 +13,10 @@ window.PROVENDROP_CONFIG = {
   SUPABASE_URL: "https://maljrfgnnhtrjunnwlre.supabase.co",
   SUPABASE_ANON_KEY: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1hbGpyZmdubmh0cmp1bm53bHJlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTM1Njg4NTEsImV4cCI6MjEwOTE0NDg1MX0.wMbnDi7rG9nz4tVUYZ4Z_gEF28V3IJaSxnnjyydVzjU",
 
+  /* Web push (2026-12-19): PUBLIC VAPID key of the 09:00 notification. The private half is the VAPID_PRIVATE_KEY
+     secret of the Edge Functions (never here). Empty = no "Notifications" button. */
+  VAPID_PUBLIC_KEY: "BPsomrynwxycI_b6Sru-FHzuAieJqX7McTlEDwLcifnr9Tm5DPClVIGeDhgt82jHmMgkggrKN1-iYejotdMIrHs",
+
   /* Stripe Payment Link of the direct subscription (https://buy.stripe.com/…).
      LIVE link since 2026-11-06 (account activated; docs/STRIPE.md): monthly fee
      + joining fee, metadata origem=direto, redirects to bem-vindo.html after
