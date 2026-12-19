@@ -24,10 +24,16 @@
     $("#btnMenu").addEventListener("click", abrir);
     $("#btnMenuX").addEventListener("click", function () { fechar(true); });
     $("#sideScrim").addEventListener("click", function () { fechar(true); });
-    $("#tabs").addEventListener("click", function (e) { if (e.target.closest("[data-tab]") && estreito.matches) fechar(false); });
+    $("#tabs").addEventListener("click", function (e) {
+      if (!(e.target.closest("[data-tab]") && estreito.matches)) return;
+      fechar(false);
+      /* focus the title of the section just opened (not the page body) */
+      setTimeout(function () { var h = Array.prototype.find.call(document.querySelectorAll("main .pg-h"), function (x) { return x.offsetParent !== null; }); if (h) { if (!h.hasAttribute("tabindex")) h.tabIndex = -1; h.focus({ preventScroll: true }); } }, 0);
+    });
     $("#btnSair2").addEventListener("click", function () { var b = $("#btnSair"); if (b) b.click(); });
     document.addEventListener("keydown", function (e) {
       if (!aberto()) return;
+      if (document.querySelector("#instAjuda:not([hidden])")) return;   /* a dialog over the drawer closes first, alone */
       if (e.key === "Escape") { fechar(true); return; }
       if (e.key === "Tab") {   /* keep Tab inside the open drawer */
         var f = Array.prototype.filter.call($("#side").querySelectorAll("a[href],button:not([disabled])"), function (x) { return x.offsetParent !== null; });
