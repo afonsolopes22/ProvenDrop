@@ -44,12 +44,14 @@
 <div class="wrap head-in">
 <a href="#top" class="logo" translate="no" aria-label="ProvenDrop, back to top"><svg width="28" height="28" viewBox="0 0 64 64" aria-hidden="true"><rect x="4" y="4" width="56" height="56" rx="14" fill="#D6F576"/><rect x="16" y="36" width="7" height="12" rx="2" fill="#0A1C12" opacity=".55"/><rect x="28" y="26" width="7" height="22" rx="2" fill="#0A1C12" opacity=".8"/><rect x="40" y="16" width="7" height="32" rx="2" fill="#0A1C12"/></svg>ProvenDrop</a>
 <nav class="navl" aria-label="Main">
+<a href="#demo" class="navlink">Demo</a>
 <a href="#kit" class="navlink">Launch Kit</a>
 <a href="#plans" class="navlink">Pricing</a>
 <a href="#faq" class="navlink">FAQ</a>
 <a href="blog/" class="navlink">Blog</a>
 </nav>
 <div class="head-cta">
+<span class="lang" aria-label="Language"><a href="/" hreflang="en" aria-current="true">EN</a><a href="/pt/" hreflang="pt-PT">PT</a></span>
 <a href="app.html" class="btn btn-ghost signin">Sign in</a>
 <a href="#plans" class="btn btn-buy">Subscribe</a>
 </div>
@@ -76,7 +78,7 @@
 <p class="leadf-msg" role="status" aria-live="polite"></p>
 <p class="leadf-note">You get the sample and a few more e-mails about ProvenDrop. Unsubscribe anytime. <a href="privacy.html#leads">Privacy</a></p>
 </form>
-<p class="hero-cta"><span class="hero-price">ProvenDrop Platform: <span data-if-joining>€<span data-fill="price-first">40</span> first month, then €<span data-fill="price-monthly">15</span>/month.</span><span data-if-no-joining hidden>€<span data-fill="price-monthly">15</span>/month.</span></span> <a href="#plans">See plans &amp; prices</a></p>
+<p class="hero-cta"><span class="hero-price">ProvenDrop Platform: <span data-if-joining>€<span data-fill="price-first">40</span> first month, then €<span data-fill="price-monthly">15</span>/month.</span><span data-if-no-joining hidden>€<span data-fill="price-monthly">15</span>/month.</span></span> <a href="#plans">See plans &amp; prices</a> · <a href="#demo">Try the demo</a></p>
 </div>
 <div class="stage">
 <div class="frame">
@@ -92,8 +94,8 @@
 </div>
 </section>
 
-<!-- proof strip: rounded from the real counts of the research log (checked on 2026-12-13). Static text on purpose: no counter, no animation; update it by hand -->
-<div class="proof"><div class="wrap"><p>Since October we’ve analysed <b>230+ collections</b> and approved <b>fewer than 1 in 5</b>. You only see the ones that passed.</p></div></div>
+<!-- proof strip: 230+ / 1 in 5 from the research log (checked on 2026-12-13); 44 / 22 / 21 from the "verdes" tab of the bot sheet on 2026-12-19 (rows = approved collections; median of dias_ativo_na_aprovacao; ainda_a_anunciar = "sim"). Static text on purpose: no counter, no animation; update it by hand -->
+<div class="proof"><div class="wrap"><p>Since October we’ve analysed <b>230+ collections</b> and approved <b>fewer than 1 in 5</b>. You only see the ones that passed.</p><ul class="proof-st"><li><b>44</b>collections approved since 30 Oct</li><li><b>22</b>days of ads (median) before we approve</li><li><b>21</b>still advertising today</li></ul><p class="proof-d">Count from our archive on 19 Dec 2026.</p></div></div>
 
 <!-- bento: four cards; the 24-hour re-check lives inside the "checks" card -->
 <section id="how" class="bento-sec">
@@ -137,6 +139,18 @@
 <li>UK<b>5.2</b></li><li>US<b>4.6</b></li><li>Canada<b>4.4</b></li><li>Denmark<b>4.1</b></li>
 </ul>
 </article>
+</div>
+</div>
+</section>
+
+<!-- interactive demo of the member area (2026-12-19): invented example data only (home-demo.js), always labelled -->
+<section id="demo" class="demo-sec" aria-labelledby="demoH">
+<div class="wrap demo-in">
+<div class="split-head"><h2 class="h2" id="demoH">Try the member area.</h2><p class="sec-lead">Click a collection, see its score market by market and read the Trending chart week by week.</p></div>
+<div class="frame demo-frame" id="demoApp">
+<div class="frame-bar" aria-hidden="true"><i></i><i></i><i></i></div>
+<div class="dm-top"><div class="dm-tabs" role="tablist" aria-label="Demo"></div><span class="dm-ex">Example data · invented collections and numbers</span></div>
+<div class="dm-body" aria-live="polite"></div>
 </div>
 </div>
 </section>
@@ -193,6 +207,27 @@
 </div>
 </section>
 
+<!-- example of the 09:00 message (2026-12-19): invented collections, the same as the demo -->
+<section id="message" class="msg-sec light" aria-labelledby="msgH">
+<div class="wrap msg-in">
+<div class="split-head dark-t"><h2 class="h2" id="msgH">What you get at 09:00.</h2><p class="sec-lead">Every morning, by e-mail and in your member area (on the Click plan, also in the WhatsApp group). Here is an example with invented collections.</p></div>
+<div class="ms-wrap" id="msgApp">
+<div class="ms-tabs" role="tablist"><button type="button" role="tab" aria-selected="true" data-ms="mail">E-mail</button><button type="button" role="tab" aria-selected="false" data-ms="wa">WhatsApp (Click plan)</button></div>
+<div class="ms-mail" data-ms-p="mail"><div class="ms-head"><b>ProvenDrop</b><span>09:00</span><p>ProvenDrop · 19/12: 3 collections today</p></div><div class="ms-body"><p class="ms-tt">3 collections today</p><p class="ms-date">Saturday, 19 December</p><p class="ms-btn"><span>Open today's collections</span></p><table class="ms-tab" role="presentation"><tr><td>🟢</td><td><b>Nordic winter jumpers · Women's fashion · FR</b><br><span>18 Meta + 0 Google ads · 11 days · 58k people · kit ready</span><br><em><b>Why it’s working:</b> Nordic jumpers around €50; searches up 53% in France.</em></td></tr><tr><td>🟢</td><td><b>Men's wool coats · Men's fashion · ES</b><br><span>42 Meta + 0 Google ads · 25 days · 219k people · kit ready</span><br><em><b>Why it’s working:</b> Coats at €60–80; demand rising in Spain.</em></td></tr><tr><td>🟡</td><td><b>Chunky knit poufs · Home decor · US</b><br><span>new · confirmation tomorrow · 27 Meta + 0 Google ads · 30 days · kit ready</span><br><em><b>Why it’s working:</b> Demand still to confirm outside the US.</em></td></tr></table><p class="ms-rod">List of Saturday, 19 December. Store links and Launch Kits are only in your member area, after you sign in.</p></div></div>
+<div class="ms-wa" data-ms-p="wa" hidden><div class="ms-bub"><span class="ms-from">ProvenDrop</span><p><b>ProvenDrop · 19 Dec</b><br>3 collections today</p><p>🟢 <b>Nordic winter jumpers</b> · France<br>Women's fashion · 18 ads · 11 days · 58k people reached<br>💡 Nordic jumpers around €50; searches up 53% in France.<br>👉 provendrop.com/c/•••••</p><p>🟢 <b>Men's wool coats</b> · Spain<br>Men's fashion · 42 ads · 25 days · 219k people reached<br>💡 Coats at €60–80; demand rising in Spain.<br>👉 provendrop.com/c/•••••</p><p>🟡 <b>Chunky knit poufs</b> · United States <i>(new · confirmation tomorrow)</i><br>Home decor · 27 ads · 30 days<br>💡 Demand still to confirm outside the US.<br>👉 provendrop.com/c/•••••</p><p>📚 All past collections, kits and filters: provendrop.com/app</p><span class="ms-time">09:00 ✓✓</span></div><div class="ms-zip">📦 kit.zip</div></div>
+<span class="exnote dark-n">Example message · invented collections</span>
+</div>
+</div>
+</section>
+
+<!-- researching alone vs ProvenDrop (2026-12-19) -->
+<section id="compare" class="cmp-sec light" aria-labelledby="cmpH">
+<div class="wrap cmp-in">
+<div class="split-head dark-t"><h2 class="h2" id="cmpH">Researching alone, or with ProvenDrop.</h2><p class="sec-lead">You can do all of this yourself. It is what we do every day, in 8 markets, so you don’t have to.</p></div>
+<div class="cmp-wrap"><table class="cmp"><thead><tr><th scope="col"><span class="sr-only">—</span></th><th scope="col">On your own</th><th scope="col" class="pd-col">With ProvenDrop</th></tr></thead><tbody><tr><th scope="row">Finding collections</th><td><span class="x" aria-hidden="true">–</span>Hours in the Ad Library, country by country</td><td class="pd-col"><span class="v" aria-hidden="true">✓</span>A ready list at 09:00, in 8 markets</td></tr><tr><th scope="row">Knowing there is demand</th><td><span class="x" aria-hidden="true">–</span>Guessing from the number of ads</td><td class="pd-col"><span class="v" aria-hidden="true">✓</span>Google Trends measured in each country</td></tr><tr><th scope="row">Meta and Google</th><td><span class="x" aria-hidden="true">–</span>Usually Meta only</td><td class="pd-col"><span class="v" aria-hidden="true">✓</span>Both, including stores that run on Google only</td></tr><tr><th scope="row">Brands and manufacturers</th><td><span class="x" aria-hidden="true">–</span>Mixed in with dropshipping stores</td><td class="pd-col"><span class="v" aria-hidden="true">✓</span>Excluded: verified dropshipping stores only</td></tr><tr><th scope="row">Checking it still runs</th><td><span class="x" aria-hidden="true">–</span>Going back the next day</td><td class="pd-col"><span class="v" aria-hidden="true">✓</span>Re-checked 24 hours later, before it reaches you</td></tr><tr><th scope="row">When to stop</th><td><span class="x" aria-hidden="true">–</span>When the money runs out</td><td class="pd-col"><span class="v" aria-hidden="true">✓</span>"Dropping fast" badge and alerts on saved collections</td></tr><tr><th scope="row">Creatives</th><td><span class="x" aria-hidden="true">–</span>Starting from scratch</td><td class="pd-col"><span class="v" aria-hidden="true">✓</span>A kit with reference photos and image and video prompts</td></tr></tbody></table></div>
+</div>
+</section>
+
 <section id="plans" class="plans light">
 <div class="wrap plans-in">
 <h2 class="h2 mw760">Every collection, every morning. One simple price.</h2>
@@ -239,6 +274,9 @@
 <details class="qa"><summary>How much does it cost?</summary><p>ProvenDrop Platform: <span data-if-joining>€<span data-fill="price-first">40</span> the first month (it includes the €<span data-fill="price-joining">25</span> joining fee), then €<span data-fill="price-monthly">15</span> a month</span><span data-if-no-joining hidden>€<span data-fill="price-monthly">15</span> a month</span>. Cancel anytime. Click Dynamics clients have their own plan: see the Click card in <a href="#plans">Plans</a>.</p></details>
 <details class="qa"><summary>Can I cancel?</summary><p>Yes, anytime, in “Manage subscription” in your member area, with no minimum term. Cancelling stops the next payment and you keep access until the end of the month you’ve paid for. A month that has started is not refunded, except in the cases in the <a href="refunds.html">refund policy</a>.</p></details>
 <details class="qa"><summary>Can I get a refund?</summary><p>If you’re a consumer in the EU, you can withdraw within 14 days of your first payment. If you haven’t signed in to the member area nor downloaded any Launch Kit (or, on the Click plan, joined the WhatsApp group), you get everything back, joining fee included. If you’ve already used the service, the monthly fee is refunded for the days not used and the joining fee is not. Billing errors are always refunded in full. See the <a href="refunds.html">refund policy</a>.</p></details>
+<details class="qa"><summary>Is this for beginners?</summary><p>Yes, if you have (or are about to have) a Shopify store and can launch a Meta or Google campaign. Every collection comes with the proof (ads, days, demand by country) and its kit; you choose the collection and launch it in your own store.</p></details>
+<details class="qa"><summary>What if a collection stops selling?</summary><p>We keep measuring every collection after we send it. If its ads drop fast you see the "Dropping fast" badge and, on the collections you saved, an alert in your 09:00 e-mail.</p></details>
+<details class="qa"><summary>Why not search the Ad Library myself?</summary><p>You can. We do it every day in 8 markets, on Meta and Google, measure demand in Google Trends, exclude brands and check again 24 hours later. It saves you the hours and the false positives.</p></details>
 <details class="qa-all"><summary><span>See all questions</span></summary>
 <details class="qa"><summary>Do I receive it on WhatsApp?</summary><p>Yes, with the Click plan: subscribe on this page with the Click button and you’ll join the Click WhatsApp group, and you also get the member area and the daily e-mail. The standard plan delivers in the member area and by e-mail.</p></details>
 <details class="qa"><summary>What if there is no approved collection one day?</summary><p>You receive the best collections still under observation, always labelled as such, and each one comes with its Launch Kit so you can test it with a small budget. We never show a collection as approved before it has passed the next-day confirmation.</p></details>
@@ -417,5 +455,6 @@
 document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("#btnSubscribe,#btnClick,.js-click-link");if(!b||b.getAttribute("aria-disabled")==="true"||!window.pdPixel)return;window.pdPixel.checkout(b.id==="btnSubscribe"?"platform":"click");});
 document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest("#btnSubscribe,#btnClick,.js-click-link,a[href='#plans']");if(!a)return;window.pdTrack&&window.pdTrack("subscribe_click",{plano:(a.id==="btnClick"||a.classList.contains("js-click-link"))?"click":(a.id==="btnSubscribe"?"direto":"ver_planos")});});
 </script>
+<script src="/home-demo.js" defer></script>
 </body>
 </html>

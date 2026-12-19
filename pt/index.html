@@ -47,11 +47,13 @@
 <div class="wrap head-in">
 <a href="#top" class="logo" translate="no" aria-label="ProvenDrop, voltar ao topo"><svg width="28" height="28" viewBox="0 0 64 64" aria-hidden="true"><rect x="4" y="4" width="56" height="56" rx="14" fill="#D6F576"/><rect x="16" y="36" width="7" height="12" rx="2" fill="#0A1C12" opacity=".55"/><rect x="28" y="26" width="7" height="22" rx="2" fill="#0A1C12" opacity=".8"/><rect x="40" y="16" width="7" height="32" rx="2" fill="#0A1C12"/></svg>ProvenDrop</a>
 <nav class="navl" aria-label="Principal">
+<a href="#demo" class="navlink">Demo</a>
 <a href="#kit" class="navlink">Launch Kit</a>
 <a href="#plans" class="navlink">Preços</a>
 <a href="#faq" class="navlink">Perguntas</a>
 </nav>
 <div class="head-cta">
+<span class="lang" aria-label="Language"><a href="/" hreflang="en">EN</a><a href="/pt/" hreflang="pt-PT" aria-current="true">PT</a></span>
 <a href="/app.html" class="btn btn-ghost signin">Entrar</a>
 <a href="#plans" class="btn btn-buy">Subscrever</a>
 </div>
@@ -77,7 +79,7 @@
 <p class="leadf-msg" role="status" aria-live="polite"></p>
 <p class="leadf-note">Recebes a amostra e mais alguns e-mails sobre a ProvenDrop. Podes cancelar quando quiseres. <a href="/privacy.html#leads">Privacidade</a></p>
 </form>
-<p class="hero-cta"><span class="hero-price">ProvenDrop Platform: <span data-if-joining><span data-fill="price-first">40</span>&nbsp;€ no primeiro mês, depois <span data-fill="price-monthly">15</span>&nbsp;€/mês.</span><span data-if-no-joining hidden><span data-fill="price-monthly">15</span>&nbsp;€/mês.</span></span> <a href="#plans">Ver planos e preços</a></p>
+<p class="hero-cta"><span class="hero-price">ProvenDrop Platform: <span data-if-joining><span data-fill="price-first">40</span>&nbsp;€ no primeiro mês, depois <span data-fill="price-monthly">15</span>&nbsp;€/mês.</span><span data-if-no-joining hidden><span data-fill="price-monthly">15</span>&nbsp;€/mês.</span></span> <a href="#plans">Ver planos e preços</a> · <a href="#demo">Experimentar a demo</a></p>
 </div>
 <div class="stage">
 <div class="frame">
@@ -93,8 +95,8 @@
 </div>
 </section>
 
-<!-- proof strip: rounded from the real counts of the research log (checked on 2026-12-13). Static text on purpose: no counter, no animation; update it by hand -->
-<div class="proof"><div class="wrap"><p>Desde outubro analisámos <b>mais de 230 coleções</b> e aprovámos <b>menos de 1 em cada 5</b>. Só vês as que passaram.</p></div></div>
+<!-- proof strip: 230+ / 1 in 5 from the research log (checked on 2026-12-13); 44 / 22 / 21 from the "verdes" tab of the bot sheet on 2026-12-19 (rows = approved collections; median of dias_ativo_na_aprovacao; ainda_a_anunciar = "sim"). Static text on purpose: no counter, no animation; update it by hand -->
+<div class="proof"><div class="wrap"><p>Desde outubro analisámos <b>mais de 230 coleções</b> e aprovámos <b>menos de 1 em cada 5</b>. Só vês as que passaram.</p><ul class="proof-st"><li><b>44</b>coleções aprovadas desde 30 out</li><li><b>22</b>dias de anúncios (mediana) antes de aprovarmos</li><li><b>21</b>ainda a anunciar hoje</li></ul><p class="proof-d">Contagem do arquivo a 19 dez 2026.</p></div></div>
 
 <!-- bento: four cards; the 24-hour re-check lives inside the "checks" card -->
 <section id="how" class="bento-sec">
@@ -138,6 +140,18 @@
 <li>Reino Unido<b>5.2</b></li><li>EUA<b>4.6</b></li><li>Canadá<b>4.4</b></li><li>Dinamarca<b>4.1</b></li>
 </ul>
 </article>
+</div>
+</div>
+</section>
+
+<!-- interactive demo of the member area (2026-12-19): invented example data only (home-demo.js), always labelled -->
+<section id="demo" class="demo-sec" aria-labelledby="demoH">
+<div class="wrap demo-in">
+<div class="split-head"><h2 class="h2" id="demoH">Experimenta a área de membros.</h2><p class="sec-lead">Clica numa coleção, vê o score por mercado e lê o gráfico do Trending semana a semana. (A área de membros é em inglês; a demo está traduzida.)</p></div>
+<div class="frame demo-frame" id="demoApp">
+<div class="frame-bar" aria-hidden="true"><i></i><i></i><i></i></div>
+<div class="dm-top"><div class="dm-tabs" role="tablist" aria-label="Demo"></div><span class="dm-ex">Dados de exemplo · coleções e números inventados</span></div>
+<div class="dm-body" aria-live="polite"></div>
 </div>
 </div>
 </section>
@@ -194,6 +208,27 @@
 </div>
 </section>
 
+<!-- example of the 09:00 message (2026-12-19): invented collections, the same as the demo -->
+<section id="message" class="msg-sec light" aria-labelledby="msgH">
+<div class="wrap msg-in">
+<div class="split-head dark-t"><h2 class="h2" id="msgH">O que recebes às 09:00.</h2><p class="sec-lead">Todas as manhãs, por e-mail e na área de membros (no plano Click, também no grupo de WhatsApp). A mensagem é em inglês; aqui fica um exemplo com coleções inventadas.</p></div>
+<div class="ms-wrap" id="msgApp">
+<div class="ms-tabs" role="tablist"><button type="button" role="tab" aria-selected="true" data-ms="mail">E-mail</button><button type="button" role="tab" aria-selected="false" data-ms="wa">WhatsApp (plano Click)</button></div>
+<div class="ms-mail" data-ms-p="mail"><div class="ms-head"><b>ProvenDrop</b><span>09:00</span><p>ProvenDrop · 19/12: 3 collections today</p></div><div class="ms-body"><p class="ms-tt">3 collections today</p><p class="ms-date">Saturday, 19 December</p><p class="ms-btn"><span>Open today's collections</span></p><table class="ms-tab" role="presentation"><tr><td>🟢</td><td><b>Nordic winter jumpers · Women's fashion · FR</b><br><span>18 Meta + 0 Google ads · 11 days · 58k people · kit ready</span><br><em><b>Why it’s working:</b> Nordic jumpers around €50; searches up 53% in France.</em></td></tr><tr><td>🟢</td><td><b>Men's wool coats · Men's fashion · ES</b><br><span>42 Meta + 0 Google ads · 25 days · 219k people · kit ready</span><br><em><b>Why it’s working:</b> Coats at €60–80; demand rising in Spain.</em></td></tr><tr><td>🟡</td><td><b>Chunky knit poufs · Home decor · US</b><br><span>new · confirmation tomorrow · 27 Meta + 0 Google ads · 30 days · kit ready</span><br><em><b>Why it’s working:</b> Demand still to confirm outside the US.</em></td></tr></table><p class="ms-rod">List of Saturday, 19 December. Store links and Launch Kits are only in your member area, after you sign in.</p></div></div>
+<div class="ms-wa" data-ms-p="wa" hidden><div class="ms-bub"><span class="ms-from">ProvenDrop</span><p><b>ProvenDrop · 19 Dec</b><br>3 collections today</p><p>🟢 <b>Nordic winter jumpers</b> · France<br>Women's fashion · 18 ads · 11 days · 58k people reached<br>💡 Nordic jumpers around €50; searches up 53% in France.<br>👉 provendrop.com/c/•••••</p><p>🟢 <b>Men's wool coats</b> · Spain<br>Men's fashion · 42 ads · 25 days · 219k people reached<br>💡 Coats at €60–80; demand rising in Spain.<br>👉 provendrop.com/c/•••••</p><p>🟡 <b>Chunky knit poufs</b> · United States <i>(new · confirmation tomorrow)</i><br>Home decor · 27 ads · 30 days<br>💡 Demand still to confirm outside the US.<br>👉 provendrop.com/c/•••••</p><p>📚 All past collections, kits and filters: provendrop.com/app</p><span class="ms-time">09:00 ✓✓</span></div><div class="ms-zip">📦 kit.zip</div></div>
+<span class="exnote dark-n">Mensagem de exemplo (em inglês) · coleções inventadas</span>
+</div>
+</div>
+</section>
+
+<!-- researching alone vs ProvenDrop (2026-12-19) -->
+<section id="compare" class="cmp-sec light" aria-labelledby="cmpH">
+<div class="wrap cmp-in">
+<div class="split-head dark-t"><h2 class="h2" id="cmpH">Pesquisar sozinho ou com a ProvenDrop.</h2><p class="sec-lead">Podes fazer tudo isto sozinho. É o que fazemos todos os dias, em 8 mercados, para não teres de o fazer.</p></div>
+<div class="cmp-wrap"><table class="cmp"><thead><tr><th scope="col"><span class="sr-only">—</span></th><th scope="col">Sozinho</th><th scope="col" class="pd-col">Com a ProvenDrop</th></tr></thead><tbody><tr><th scope="row">Encontrar coleções</th><td><span class="x" aria-hidden="true">–</span>Horas na Ad Library, país a país</td><td class="pd-col"><span class="v" aria-hidden="true">✓</span>Lista pronta às 09:00, em 8 mercados</td></tr><tr><th scope="row">Saber se há procura</th><td><span class="x" aria-hidden="true">–</span>Adivinhar pelo número de anúncios</td><td class="pd-col"><span class="v" aria-hidden="true">✓</span>Google Trends medido em cada país</td></tr><tr><th scope="row">Meta e Google</th><td><span class="x" aria-hidden="true">–</span>Quase sempre só o Meta</td><td class="pd-col"><span class="v" aria-hidden="true">✓</span>Os dois, incluindo lojas só no Google</td></tr><tr><th scope="row">Marcas e fabricantes</th><td><span class="x" aria-hidden="true">–</span>Misturados com lojas de drop</td><td class="pd-col"><span class="v" aria-hidden="true">✓</span>Excluídos: só lojas de dropshipping verificadas</td></tr><tr><th scope="row">Confirmar que continua</th><td><span class="x" aria-hidden="true">–</span>Voltar lá no dia seguinte</td><td class="pd-col"><span class="v" aria-hidden="true">✓</span>Revista 24 horas depois, antes de a receberes</td></tr><tr><th scope="row">Quando parar</th><td><span class="x" aria-hidden="true">–</span>Quando o dinheiro acaba</td><td class="pd-col"><span class="v" aria-hidden="true">✓</span>Selo "Dropping fast" e alertas nas guardadas</td></tr><tr><th scope="row">Criativos</th><td><span class="x" aria-hidden="true">–</span>Começar do zero</td><td class="pd-col"><span class="v" aria-hidden="true">✓</span>Kit com fotos de referência e prompts de imagem e vídeo</td></tr></tbody></table></div>
+</div>
+</section>
+
 <section id="plans" class="plans light">
 <div class="wrap plans-in">
 <h2 class="h2 mw760">Todas as coleções, todas as manhãs. Um preço simples.</h2>
@@ -240,6 +275,9 @@
 <details class="qa"><summary>Quanto custa?</summary><p>ProvenDrop Platform: <span data-if-joining><span data-fill="price-first">40</span>&nbsp;€ no primeiro mês (inclui a taxa de adesão de <span data-fill="price-joining">25</span>&nbsp;€), depois <span data-fill="price-monthly">15</span>&nbsp;€ por mês</span><span data-if-no-joining hidden><span data-fill="price-monthly">15</span>&nbsp;€ por mês</span>. Cancela quando quiseres. Os clientes da Click Dynamics têm um plano próprio: vê o cartão da Click nos <a href="#plans">planos</a>.</p></details>
 <details class="qa"><summary>Posso cancelar?</summary><p>Sim, quando quiseres, em “Manage subscription”, na tua área de membros, sem período mínimo. Cancelar trava o pagamento seguinte e manténs o acesso até ao fim do mês que já pagaste. Um mês já começado não é reembolsado, exceto nos casos da <a href="/refunds.html" hreflang="en">política de reembolso (EN)</a>.</p></details>
 <details class="qa"><summary>Posso ser reembolsado?</summary><p>Se és consumidor na UE, podes desistir nos 14 dias seguintes ao primeiro pagamento. Se ainda não entraste na área de membros nem descarregaste nenhum Launch Kit (ou, no plano Click, não entraste no grupo de WhatsApp), recebes tudo de volta, adesão incluída. Se já usaste o serviço, a mensalidade é reembolsada pelos dias não usados e a adesão não. Erros de cobrança são sempre reembolsados na totalidade. Vê a <a href="/refunds.html" hreflang="en">política de reembolso (EN)</a>.</p></details>
+<details class="qa"><summary>Isto serve para quem está a começar?</summary><p>Sim, se já tens (ou vais ter) uma loja Shopify e consegues lançar uma campanha no Meta ou no Google. Cada coleção vem com a prova (anúncios, dias, procura por país) e com o kit; tu escolhes a coleção e lança-la na tua loja.</p></details>
+<details class="qa"><summary>E se a coleção deixar de vender?</summary><p>Continuamos a medir cada coleção depois de a enviarmos. Se os anúncios caírem depressa, aparece o selo "Dropping fast" e, nas coleções que guardaste, um alerta no e-mail das 09:00.</p></details>
+<details class="qa"><summary>Porque não pesquiso eu na Ad Library?</summary><p>Podes. Nós fazemos isso todos os dias em 8 mercados, no Meta e no Google, medimos a procura no Google Trends, excluímos marcas e voltamos a verificar 24 horas depois. Poupa-te as horas e os falsos positivos.</p></details>
 <details class="qa-all"><summary><span>Ver todas as perguntas</span></summary>
 <details class="qa"><summary>Em que língua está o serviço?</summary><p>A área de membros, os e-mails diários e os relatórios estão em inglês. Os prompts também estão em inglês, prontos a colar nas ferramentas de IA. As coleções cobrem oito mercados, não Portugal.</p></details>
 <details class="qa"><summary>Posso receber no WhatsApp?</summary><p>Sim, com o plano Click: subscreve nesta página com o botão da Click e entras no grupo de WhatsApp da Click, e tens também a área de membros e o e-mail diário. O plano normal entrega na área de membros e por e-mail.</p></details>
@@ -419,5 +457,6 @@
 document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("#btnSubscribe,#btnClick,.js-click-link");if(!b||b.getAttribute("aria-disabled")==="true"||!window.pdPixel)return;window.pdPixel.checkout(b.id==="btnSubscribe"?"platform":"click");});
 document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest("#btnSubscribe,#btnClick,.js-click-link,a[href='#plans']");if(!a)return;window.pdTrack&&window.pdTrack("subscribe_click",{plano:(a.id==="btnClick"||a.classList.contains("js-click-link"))?"click":(a.id==="btnSubscribe"?"direto":"ver_planos")});});
 </script>
+<script src="/home-demo.js" defer></script>
 </body>
 </html>
