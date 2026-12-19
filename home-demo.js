@@ -1,4 +1,4 @@
-/* Home page (index.html and pt/index.html), 2026-12-19, after the analysis of click-dynamics.com:
+/* Home page (index.html and pt/index.html), 2026-12-19:
    1) an interactive demo of the member area (Today → collection page → Trending), with INVENTED example data only,
       always labelled "Example data"; nothing is fetched and no real store, collection or link appears;
    2) (the calculator was removed on 2026-12-19: ProvenDrop delivers collections, it does not manage ads or ROAS).
@@ -88,7 +88,7 @@
         '</ul><div class="dm-det"><h3>' + esc(KWS[kw][0]) + '</h3><p class="dm-facts">' + esc(T.searches) + " <b>+" + KWS[kw][1] + "%</b> " + esc(T.in30) + " · 🇫🇷 " + esc(T.mk.FR) + "</p>" +
         '<div class="dm-fig" tabindex="0" aria-label="' + esc(T.hintChart) + '"><div class="dm-cross" hidden><i class="vl"></i><i class="dot"></i><div class="tip" role="status"></div></div><svg viewBox="0 0 ' + W + " " + H + '" preserveAspectRatio="none" aria-hidden="true"><line class="dm-base" x1="0" y1="' + H + '" x2="' + W + '" y2="' + H + '"/>' + bars + '<polyline class="dm-line" points="' + pts + '"/></svg><div class="dm-x">' + meses.join("") + "</div></div>" +
         '<p class="dm-leg"><span><i class="l"></i>' + esc(T.legG) + '</span><span><i class="b"></i>' + esc(T.legM) + "</span></p>" +
-        '<p class="dm-h4">' + esc(T.inPD) + '</p><button type="button" class="dm-card row" data-col="0"><span class="dm-ph"><img src="' + c.img + '" alt="" width="480" height="480" loading="lazy" decoding="async"></span><span class="dm-cb"><b>' + esc(c.t) + "</b>" + chip(c) + '<span class="dm-nums"><b>' + c.ads + "</b> " + T.ads + " · <b>" + c.days + "</b> " + T.days + "</span>" + estado(c) + "</span></button></div></div>";
+        '<p class="dm-h4">' + esc(T.inPD) + '</p><button type="button" class="dm-card dm-row" data-col="0"><span class="dm-ph"><img src="' + c.img + '" alt="" width="480" height="480" loading="lazy" decoding="async"></span><span class="dm-cb"><b>' + esc(c.t) + "</b>" + chip(c) + '<span class="dm-nums"><b>' + c.ads + "</b> " + T.ads + " · <b>" + c.days + "</b> " + T.days + "</span>" + estado(c) + "</span></button></div></div>";
     }
     function pintar() {
       [].forEach.call(tabs.children, function (b, i) { b.setAttribute("aria-selected", String(i === vista)); });
@@ -107,12 +107,14 @@
       var c = e.target.closest("[data-col]"); if (c) { col = +c.dataset.col; vista = 1; pintar(); return; }
       var k = e.target.closest("[data-kw]"); if (k) { kw = +k.dataset.kw; pintar(); }
     });
-    root.addEventListener("pointermove", function (e) {
+    function noPonteiro(e) {
       var f = e.target.closest(".dm-fig"); if (!f || !root._pts) return;
       var b = f.querySelector("svg").getBoundingClientRect(), x = (e.clientX - b.left) / b.width * 100, k = 0;
       root._pts.forEach(function (p, j) { if (Math.abs(p.x - x) < Math.abs(root._pts[k].x - x)) k = j; }); marcar(k);
-    });
-    root.addEventListener("pointerdown", function (e) { if (e.target.closest(".dm-fig")) { root._toque = Date.now(); } });
+    }
+    root.addEventListener("pointermove", noPonteiro);
+    /* a single tap marks the tapped week (pointermove alone needs a drag) */
+    root.addEventListener("pointerdown", function (e) { if (e.target.closest(".dm-fig")) { root._toque = Date.now(); noPonteiro(e); } });
     root.addEventListener("keydown", function (e) {
       if (!e.target.closest(".dm-fig") || ["ArrowLeft", "ArrowRight", "Home", "End"].indexOf(e.key) < 0) return;
       e.preventDefault(); var n = root._pts.length, i = root._i == null ? n - 1 : root._i;
