@@ -77,7 +77,7 @@
 <p class="leadf-msg" role="status" aria-live="polite"></p>
 <p class="leadf-note">Recebes a amostra e mais alguns e-mails sobre a ProvenDrop. Podes cancelar quando quiseres. <a href="/privacy.html#leads">Privacidade</a></p>
 </form>
-<p class="hero-cta"><span class="hero-price">ProvenDrop Platform: <span data-if-joining><span data-fill="price-first">40</span>&nbsp;€ no primeiro mês, depois <span data-fill="price-monthly">15</span>&nbsp;€/mês.</span><span data-if-no-joining hidden><span data-fill="price-monthly">15</span>&nbsp;€/mês.</span></span> <a href="#plans">Ver planos e preços</a></p>
+<p class="hero-cta"><span class="hero-price">ProvenDrop Platform: <span data-if-joining><span data-fill="price-first">40</span>&nbsp;€ no primeiro mês, depois <span data-fill="price-monthly">15</span>&nbsp;€/mês.</span><span data-if-no-joining hidden><span data-fill="price-monthly">15</span>&nbsp;€/mês.</span></span> <a href="#plans">Ver planos e preços</a> · <a href="#demo">Experimentar a demo</a></p>
 </div>
 <div class="stage">
 <div class="frame">
@@ -142,6 +142,18 @@
 </div>
 </section>
 
+<!-- interactive demo of the member area (2026-12-19): invented example data only (home-demo.js), always labelled -->
+<section id="demo" class="demo-sec" aria-labelledby="demoH">
+<div class="wrap demo-in">
+<div class="split-head"><h2 class="h2" id="demoH">Experimenta a área de membros.</h2><p class="sec-lead">Clica numa coleção, vê o score por mercado e lê o gráfico do Trending semana a semana.</p></div>
+<div class="frame demo-frame" id="demoApp">
+<div class="frame-bar" aria-hidden="true"><i></i><i></i><i></i></div>
+<div class="dm-top"><div class="dm-tabs" role="tablist" aria-label="Demo"></div><span class="dm-ex">Dados de exemplo · coleções e números inventados</span></div>
+<div class="dm-body" aria-live="polite"></div>
+</div>
+</div>
+</section>
+
 <!-- signals: when to launch and when to stop. Four example badges in the style of the badges of the member area (sinais.js); example data only -->
 <section id="signals" class="sig-sec" aria-labelledby="sigH">
 <div class="wrap sig-in">
@@ -190,6 +202,34 @@
 <span class="screen"><picture><source media="(max-width:640px)" srcset="/assets/home/video/today-m.webp"><img src="/assets/home/video/today.webp" alt="O Today na área de membros: os cartões das coleções de exemplo do dia, com os selos de tendência, de concorrência e de queda rápida e a etiqueta de orçamento." loading="lazy" decoding="async"></picture><video muted loop playsinline preload="none" data-video="today" aria-hidden="true" tabindex="-1"></video></span>
 </div>
 <span class="exnote">Coleção e dados de exemplo. A área de membros é em inglês.</span>
+</div>
+</div>
+</section>
+
+<!-- calculator (2026-12-19): the visitor's numbers only, nothing is sent (home-demo.js) -->
+<section id="calc" class="calc-sec light" aria-labelledby="calcH">
+<div class="wrap calc-in">
+<div class="split-head dark-t"><h2 class="h2" id="calcH">Vale a pena testar esta coleção?</h2><p class="sec-lead">Mexe nos valores e vê com quantas vendas o teste se paga. É uma simulação com os teus números, não uma promessa de resultados.</p></div>
+<div class="calc" id="calcApp">
+<div class="calc-in-l">
+<label class="calc-r"><span>Preço de venda<b data-v="preco"></b></span><input type="range" name="preco" min="15" max="150" step="1" value="49"></label>
+<label class="calc-r"><span>Custo do produto + envio<b data-v="custo"></b></span><input type="range" name="custo" min="3" max="100" step="1" value="18"></label>
+<label class="calc-r"><span>Orçamento de teste por dia<b data-v="orc"></b></span><input type="range" name="orc" min="10" max="200" step="5" value="30"></label>
+<label class="calc-r"><span>Dias de teste<b data-v="dias"></b></span><input type="range" name="dias" min="3" max="14" step="1" value="7"></label>
+</div>
+<div class="calc-out">
+<p class="calc-k">ROAS de equilíbrio</p><p class="calc-big" data-o="roas"></p>
+<div class="calc-meter" aria-hidden="true"><i></i></div>
+<p class="calc-warn" hidden>Com este custo não há margem: o produto não se paga com anúncios.</p>
+<dl class="calc-grid">
+<div><dt>Custo máximo por venda</dt><dd data-o="cpa"></dd></div>
+<div><dt>Margem bruta</dt><dd data-o="margem"></dd></div>
+<div><dt>Investimento no teste</dt><dd data-o="total"></dd></div>
+<div><dt>Vendas para pagar o teste</dt><dd><span data-o="vendas"></span> <small>(<span data-o="porDia"></span> por dia)</small></dd></div>
+</dl>
+<p class="calc-note">Acima do ROAS de equilíbrio os anúncios pagam-se. Usa-o para decidir quando parar um teste, a par dos sinais da ProvenDrop.</p>
+<a class="btn btn-buy" href="#top">Recebe uma coleção de exemplo</a>
+</div>
 </div>
 </div>
 </section>
@@ -419,5 +459,6 @@
 document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("#btnSubscribe,#btnClick,.js-click-link");if(!b||b.getAttribute("aria-disabled")==="true"||!window.pdPixel)return;window.pdPixel.checkout(b.id==="btnSubscribe"?"platform":"click");});
 document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest("#btnSubscribe,#btnClick,.js-click-link,a[href='#plans']");if(!a)return;window.pdTrack&&window.pdTrack("subscribe_click",{plano:(a.id==="btnClick"||a.classList.contains("js-click-link"))?"click":(a.id==="btnSubscribe"?"direto":"ver_planos")});});
 </script>
+<script src="/home-demo.js" defer></script>
 </body>
 </html>

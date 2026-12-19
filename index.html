@@ -76,7 +76,7 @@
 <p class="leadf-msg" role="status" aria-live="polite"></p>
 <p class="leadf-note">You get the sample and a few more e-mails about ProvenDrop. Unsubscribe anytime. <a href="privacy.html#leads">Privacy</a></p>
 </form>
-<p class="hero-cta"><span class="hero-price">ProvenDrop Platform: <span data-if-joining>€<span data-fill="price-first">40</span> first month, then €<span data-fill="price-monthly">15</span>/month.</span><span data-if-no-joining hidden>€<span data-fill="price-monthly">15</span>/month.</span></span> <a href="#plans">See plans &amp; prices</a></p>
+<p class="hero-cta"><span class="hero-price">ProvenDrop Platform: <span data-if-joining>€<span data-fill="price-first">40</span> first month, then €<span data-fill="price-monthly">15</span>/month.</span><span data-if-no-joining hidden>€<span data-fill="price-monthly">15</span>/month.</span></span> <a href="#plans">See plans &amp; prices</a> · <a href="#demo">Try the demo</a></p>
 </div>
 <div class="stage">
 <div class="frame">
@@ -141,6 +141,18 @@
 </div>
 </section>
 
+<!-- interactive demo of the member area (2026-12-19): invented example data only (home-demo.js), always labelled -->
+<section id="demo" class="demo-sec" aria-labelledby="demoH">
+<div class="wrap demo-in">
+<div class="split-head"><h2 class="h2" id="demoH">Try the member area.</h2><p class="sec-lead">Click a collection, see its score market by market and read the Trending chart week by week.</p></div>
+<div class="frame demo-frame" id="demoApp">
+<div class="frame-bar" aria-hidden="true"><i></i><i></i><i></i></div>
+<div class="dm-top"><div class="dm-tabs" role="tablist" aria-label="Demo"></div><span class="dm-ex">Example data · invented collections and numbers</span></div>
+<div class="dm-body" aria-live="polite"></div>
+</div>
+</div>
+</section>
+
 <!-- signals: when to launch and when to stop. Four example badges in the style of the badges of the member area (sinais.js); example data only -->
 <section id="signals" class="sig-sec" aria-labelledby="sigH">
 <div class="wrap sig-in">
@@ -189,6 +201,34 @@
 <span class="screen"><picture><source media="(max-width:640px)" srcset="assets/home/video/today-m.webp"><img src="assets/home/video/today.webp" alt="Today in the member area: the cards of the day’s example collections, with trend, competition and dropping-fast badges and a budget label." loading="lazy" decoding="async"></picture><video muted loop playsinline preload="none" data-video="today" aria-hidden="true" tabindex="-1"></video></span>
 </div>
 <span class="exnote">Example collection, example data</span>
+</div>
+</div>
+</section>
+
+<!-- calculator (2026-12-19): the visitor's numbers only, nothing is sent (home-demo.js) -->
+<section id="calc" class="calc-sec light" aria-labelledby="calcH">
+<div class="wrap calc-in">
+<div class="split-head dark-t"><h2 class="h2" id="calcH">Is a collection worth testing?</h2><p class="sec-lead">Move the values and see how many sales pay for the test. It is a simulation with your numbers, not a promise of results.</p></div>
+<div class="calc" id="calcApp">
+<div class="calc-in-l">
+<label class="calc-r"><span>Selling price<b data-v="preco"></b></span><input type="range" name="preco" min="15" max="150" step="1" value="49"></label>
+<label class="calc-r"><span>Product cost + shipping<b data-v="custo"></b></span><input type="range" name="custo" min="3" max="100" step="1" value="18"></label>
+<label class="calc-r"><span>Test budget per day<b data-v="orc"></b></span><input type="range" name="orc" min="10" max="200" step="5" value="30"></label>
+<label class="calc-r"><span>Test days<b data-v="dias"></b></span><input type="range" name="dias" min="3" max="14" step="1" value="7"></label>
+</div>
+<div class="calc-out">
+<p class="calc-k">Break-even ROAS</p><p class="calc-big" data-o="roas"></p>
+<div class="calc-meter" aria-hidden="true"><i></i></div>
+<p class="calc-warn" hidden>At this cost there is no margin: the product cannot pay for its ads.</p>
+<dl class="calc-grid">
+<div><dt>Max cost per sale</dt><dd data-o="cpa"></dd></div>
+<div><dt>Gross margin</dt><dd data-o="margem"></dd></div>
+<div><dt>Spent on the test</dt><dd data-o="total"></dd></div>
+<div><dt>Sales to pay for the test</dt><dd><span data-o="vendas"></span> <small>(<span data-o="porDia"></span> a day)</small></dd></div>
+</dl>
+<p class="calc-note">Above the break-even ROAS the ads pay for themselves. Use it to decide when to stop a test, together with ProvenDrop’s signals.</p>
+<a class="btn btn-buy" href="#top">Get a sample collection</a>
+</div>
 </div>
 </div>
 </section>
@@ -417,5 +457,6 @@
 document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("#btnSubscribe,#btnClick,.js-click-link");if(!b||b.getAttribute("aria-disabled")==="true"||!window.pdPixel)return;window.pdPixel.checkout(b.id==="btnSubscribe"?"platform":"click");});
 document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest("#btnSubscribe,#btnClick,.js-click-link,a[href='#plans']");if(!a)return;window.pdTrack&&window.pdTrack("subscribe_click",{plano:(a.id==="btnClick"||a.classList.contains("js-click-link"))?"click":(a.id==="btnSubscribe"?"direto":"ver_planos")});});
 </script>
+<script src="/home-demo.js" defer></script>
 </body>
 </html>
