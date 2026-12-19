@@ -1758,8 +1758,47 @@
     const c = e.target.closest("[data-tr-c]");
     if(c){ if(e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); abrirPagina(c.dataset.trC); }
   });
+  /* Interactive chart (2026-12-19): a vertical line, a dot on the Google line and a small box with the week, the
+     Google value (0-100) and the Meta ads of that week, for the week nearest the pointer; arrow keys step through the
+     weeks when the chart has focus. Nothing is fetched: the weeks are the ones the chart already drew (data-pts). */
+  const trPts = f => { if(!f._pts){ try { f._pts = JSON.parse(f.dataset.pts || "[]"); } catch { f._pts = []; } } return f._pts; };
+  function trMarcar(f, i){
+    const ps = trPts(f), c = f.querySelector(".tr-cross"); if(!c || !ps.length) return;
+    i = Math.max(0, Math.min(ps.length - 1, i)); f._i = i; const p = ps[i];
+    c.hidden = false; c.style.setProperty("--x", p.x + "%"); c.style.setProperty("--y", (p.y ?? 0) + "px");
+    c.classList.toggle("dir", p.x > 62); c.classList.toggle("sem-g", p.g == null);
+    c.querySelector(".tr-tip").innerHTML = `<b>${p.g != null ? "Week of" : "Counted on"} ${esc(p.d)}</b>${p.g != null ? `<span><i class="l"></i>Google <b>${fmt(p.g)}</b>/100</span>` : ""}${p.m != null ? `<span><i class="b"></i><b>${fmt(p.m)}</b> Meta ${p.m === 1 ? "ad" : "ads"}</span>` : ""}`;
+    /* keep the box inside the chart at every width (2026-12-19): right of the point when it fits, else left of it,
+       and never past either edge (on narrow phones it may sit over the point rather than leave the screen) */
+    const tip = c.querySelector(".tr-tip"), W = f.clientWidth, tw = tip.offsetWidth, px = p.x / 100 * W, GAP = 12;
+    let left = px + GAP + tw <= W ? px + GAP : px - GAP - tw;
+    tip.style.left = Math.max(0, Math.min(W - tw, left)) + "px";
+  }
+  const trApagar = f => { const c = f?.querySelector(".tr-cross"); if(c) c.hidden = true; };
+  const trNoPonteiro = e => {
+    const f = e.target.closest("[data-tr-graf]"); if(!f) return;
+    const sv = f.querySelector("svg"), b = sv.getBoundingClientRect(); if(!b.width) return;
+    const x = (e.clientX - b.left) / b.width * 100, ps = trPts(f); if(!ps.length) return;
+    let k = 0; for(let j = 1; j < ps.length; j++) if(Math.abs(ps[j].x - x) < Math.abs(ps[k].x - x)) k = j;
+    trMarcar(f, k);
+  };
+  /* a tap fires pointerdown (and then focus): mark the tapped week there, and never let the focus move it to the last week */
+  $("#trBox").addEventListener("pointermove", trNoPonteiro);
+  $("#trBox").addEventListener("pointerdown", e => { const f = e.target.closest("[data-tr-graf]"); if(f) f._toque = Date.now(); trNoPonteiro(e); });
+  $("#trBox").addEventListener("pointerleave", e => { if(e.pointerType === "mouse") $("#trBox").querySelectorAll("[data-tr-graf]").forEach(trApagar); }, true);
+  $("#trBox").addEventListener("focusout", e => { const f = e.target.closest?.("[data-tr-graf]"); if(f) trApagar(f); });
+  $("#trBox").addEventListener("keydown", e => {
+    const f = e.target.closest?.("[data-tr-graf]"); if(!f || !["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) return;
+    e.preventDefault(); const n = trPts(f).length, i = f._i ?? n - 1;
+    trMarcar(f, e.key === "Home" ? 0 : e.key === "End" ? n - 1 : i + (e.key === "ArrowRight" ? 1 : -1));
+  });
+  $("#trBox").addEventListener("focusin", e => { const f = e.target.closest?.("[data-tr-graf]"); if(f && f === e.target && !(f._toque && Date.now() - f._toque < 800)) trMarcar(f, f._i ?? trPts(f).length - 1); });
   /* The same collection in the member area: the newest visible sending of that link (its title and its page ?c=<id>). */
-  const colNaProvenDrop = link => { const k = normLink(link); if(!k) return null; const r = feedTodos.find(x => visivel(x) && normLink(x.link_colecao) === k); const id = String(r?.id_curto || "").toUpperCase(); return C_RE.test(id) ? { id, nome: titulo(r) } : null; };
+  const colNaProvenDrop = link => { const k = normLink(link); if(!k) return null; const r = feedTodos.find(x => visivel(x) && normLink(x.link_colecao) === k); const id = String(r?.id_curto || "").toUpperCase(); return C_RE.test(id) ? { id, nome: titulo(r), r } : null; };
+  const trCartao = c => { const r = c.r || {}, n = r.ainda_a_anunciar === false ? r.dias_ativo : (diasAgora(r) ?? r.dias_ativo);
+    const ads = r.anuncios_ultima_verificacao != null ? r.anuncios_ultima_verificacao : r.anuncios_ativos;
+    const dados = [ads != null && ads !== "" ? `<b>${fmt(ads)}</b> ads` : "", n != null && n !== "" ? `<b>${fmt(n)}</b> days` : ""].filter(Boolean).join(" · ");
+    return `<a class="tr-card" href="/app.html?c=${esc(c.id)}" data-tr-c="${esc(c.id)}"><span class="lthumb">${iconeNicho(r)}${imagem(r)}</span><span class="tr-card-b"><b class="tr-card-n" title="${esc(c.nome)}">${esc(c.nome)}</b><span class="tr-card-m">${chipMercado(r)}<span class="tr-card-sc">Score <b>${score(r.score)}</b></span></span>${dados ? `<span class="tr-card-d">${dados}</span>` : ""}<span class="tr-card-st">${chipEstado(r, false)}</span></span></a>`; };
   async function pintarTrDetalhe(){
     const det = $("#trDet"); if(!det || $("#tTrending").hidden) return;
     const cc = trPais, r = (trCache.get(cc) || []).find(x => x.keyword === trSel); if(!r) return;
@@ -1773,10 +1812,11 @@
     const factos = [`Searches <b>${pct(r.d30)}</b> in 30 days`, ...(vol ? [`<b>${vol}</b> searches/month`] : []), `<b>${facto(r.anuncios_meta)}</b> Meta ads mentioning it`, ...(inteiro(r.lojas_seguidas) == null ? [] : [`<b>${facto(r.lojas_seguidas)}</b> stores we track`])];
     const mais = [`<p>Searched as “${esc(String(r.keyword).trim())}” in ${esc(pais(cc))}.</p>`];
     if(rel.length) mais.push(`<p>Rising: ${rel.map(esc).join(", ")}.</p>`);
-    if(cols.length) mais.push(`<p>In ProvenDrop: ${cols.map(c => `<a href="/app.html?c=${esc(c.id)}" data-tr-c="${esc(c.id)}">${esc(c.nome)}</a>`).join(", ")}</p>`);
+    /* "In ProvenDrop" (2026-12-19): cards right under the chart (photo, market and score, ads, days, status), not a line of links */
+    const cartoesPD = cols.length ? `<section class="tr-cols" aria-label="Collections in ProvenDrop"><h3 class="tr-cols-h">In ProvenDrop <span>${cols.length} ${cols.length === 1 ? "collection" : "collections"} with this search</span></h3><div class="tr-cards">${cols.map(trCartao).join("")}</div></section>` : "";
     const pintar = serie => { if(trSel !== r.keyword || trPais !== cc) return;
       const pico = trPico(serie, r.pico_mes), fs = pico ? [...factos, pico] : factos;
-      det.innerHTML = `<h2>${esc(trNome(r))}</h2><p class="tr-facts">${fs.map(f => `<span class="tr-f">${f}</span>`).join(" · ")}</p>${serie == null ? '<p class="tr-nodata">Loading…</p>' : serie === false ? '<p class="tr-nodata">The chart could not be loaded right now.</p>' : trGrafico(serie)}<div class="tr-more">${mais.join("")}<div class="tr-onde">${trOnde(cc, r)}</div></div>`; };
+      det.innerHTML = `<h2>${esc(trNome(r))}</h2><p class="tr-facts">${fs.map(f => `<span class="tr-f">${f}</span>`).join(" · ")}</p>${serie == null ? '<p class="tr-nodata">Loading…</p>' : serie === false ? '<p class="tr-nodata">The chart could not be loaded right now.</p>' : trGrafico(serie)}${cartoesPD}<div class="tr-more">${mais.join("")}<div class="tr-onde">${trOnde(cc, r)}</div></div>`; };
     if(trSerieCache.has(chaveS)) return pintar(trSerieCache.get(chaveS));
     pintar(null);
     let serie = null;   /* null after the read: it failed (shown as "could not be loaded", never as "No data"); not kept */
@@ -1813,7 +1853,15 @@
     const rot = []; { const d = new Date(ini); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() + 1); d.setUTCHours(12, 0, 0, 0);
       for(let k = 0; d.getTime() <= fim; k++, d.setUTCMonth(d.getUTCMonth() + 1)){ const p = (d.getTime() - ini) / span * 100; if(p < 3 || p > 97) continue;
         if(k % 2 && k % 3) continue; rot.push(`<span class="${[k % 2 ? "n2" : "", k % 3 ? "n3" : ""].join(" ").trim()}" style="left:${p.toFixed(2)}%">${MESES[d.getUTCMonth()]}</span>`); } }
-    return `<div class="tr-fig" data-tr-graf><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Google searches over the last 12 months and Meta ads over the last 12 weeks">
+    /* hover / touch / arrow keys (2026-12-19): one point per drawn week, read by the listener below */
+    /* Google weeks and Meta bars do not share dates (Google ends on the last complete week, Meta is counted on the
+       measuring day): a Meta bar joins the Google week within 3 days of it, otherwise it is a point of its own (Meta
+       only, no dot), so every bar can be read too. */
+    const sem = linha.map(x => ({ t: x.t, g: x.g, m: null }));
+    for(const b of barras){ const p = sem.find(q => Math.abs(q.t - b.t) <= 3 * DIA && q.m == null); if(p) p.m = b.m; else sem.push({ t: b.t, g: null, m: b.m }); }
+    sem.sort((a, b) => a.t - b.t);
+    const pontos = sem.map(p => ({ x: +(X(p.t) / W * 100).toFixed(2), y: p.g != null ? +Y(p.g).toFixed(1) : null, d: diaMes(new Date(p.t).toISOString().slice(0, 10)), g: p.g, m: p.m }));
+    return `<div class="tr-fig" data-tr-graf tabindex="0" aria-describedby="trFigAjuda" data-pts="${esc(JSON.stringify(pontos))}"><span id="trFigAjuda" class="sr-only">Move along the chart, or use the left and right arrow keys, to read each week.</span><div class="tr-cross" hidden><i class="tr-vl"></i><i class="tr-dot"></i><div class="tr-tip" role="status"></div></div><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Google searches over the last 12 months and Meta ads over the last 12 weeks">
         <line class="tr-base" x1="0" y1="${H}" x2="${W}" y2="${H}"/>${rects}${linha.length > 1 ? `<polyline class="tr-line" points="${pts}"/>` : `<circle class="tr-pt" cx="${pts.split(",")[0]}" cy="${pts.split(",")[1]}" r="3"/>`}</svg>
         <div class="tr-x" aria-hidden="true">${rot.join("")}</div></div>
       <p class="tr-leg"><span><i class="l"></i>Google Trends, last 12 months</span><span><i class="b"></i>Meta ads, last 12 weeks</span></p>`;
