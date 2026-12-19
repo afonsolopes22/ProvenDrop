@@ -991,3 +991,9 @@ body:has(#tabs[hidden]) .side-notif { display: none !important; }
 .pd-col > main { flex: 1 0 auto; }
 /* the side menu scrolls when it is taller than the screen, so "Need help?" is never cut at the bottom */
 #side { overflow-y: auto; }
+/* Sign-in and no-access screens on a computer: the card sits in the middle of the free height, between the top bar
+   and the footer (with the footer at the bottom, a card at the top left a big empty band under it). */
+@media (min-width: 1024px) {
+  main:has(> #vLogin:not([hidden])), main:has(> #vSemAcesso:not([hidden])) { display: flex; flex-direction: column; justify-content: center; }
+  main:has(> #vLogin:not([hidden])) .lg { margin-top: 0; }
+}
