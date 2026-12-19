@@ -310,7 +310,7 @@
   }
   function loginEnviado(on){
     $("#formLogin").hidden = on; $("#loginEnviado").hidden = !on;
-    if(on){ $("#loginEmail").textContent = emailPedido; msg($("#msgReenviar"), ""); esperarReenvio(); $("#loginEnviadoT").focus(); }
+    if(on){ $("#loginEmail").textContent = emailPedido; msg($("#msgReenviar"), ""); $("#codigo").value = ""; msg($("#msgCodigo"), ""); esperarReenvio(); $("#loginEnviadoT").focus(); }
     else { clearInterval(reenvioTimer); $("#email").focus(); }
   }
   $("#formLogin").addEventListener("submit", async e => {
@@ -322,6 +322,23 @@
     b.disabled = false; b.textContent = "Send sign-in link";
     if(r !== "ok") return erroLogin(ERRO_LINK[r]);
     emailPedido = email; loginEnviado(true);
+  });
+  /* Sign-in code (2026-12-19). The installed app (home screen) cannot receive the e-mail link: on an iPhone the link
+     opens in Safari, which has its own session, so the app stayed signed out. The same e-mail carries the one-time
+     code of that request ({{ .Token }} in the Supabase "Magic Link" template); typed here it signs in this window. */
+  const instalada = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+  if(instalada()) $("#loginDica").textContent = "Not there? Check the spam or promotions folder. In the app, type the code from the e-mail: the link would open in your browser instead.";
+  $("#formCodigo").addEventListener("submit", async e => {
+    e.preventDefault();
+    const c = $("#codigo"), b = $("#btnCodigo"), token = c.value.replace(/\D/g, "");
+    if(!emailPedido) return;
+    if(token.length < 6){ msg($("#msgCodigo"), "Type the code from the e-mail (6 digits or more).", "erro"); c.focus(); return; }
+    b.disabled = true; b.textContent = "Checking…"; msg($("#msgCodigo"), "");
+    let erro = null;
+    try { ({ error: erro } = await sb.auth.verifyOtp({ email: emailPedido, token, type: "email" })); } catch (x) { erro = x || true; }
+    b.disabled = false; b.textContent = "Sign in";
+    if(erro){ msg($("#msgCodigo"), "That code is wrong or has expired. Use the code from the latest e-mail, or resend it.", "erro"); c.select(); return; }
+    location.replace(urlRegresso());   /* the session is in this window now; open the page that was asked for */
   });
   $("#btnReenviar").addEventListener("click", async () => {
     const b = $("#btnReenviar"); if(!emailPedido) return;
