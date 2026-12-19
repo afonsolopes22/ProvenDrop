@@ -943,3 +943,15 @@ body:has(#tabs[hidden]) main { padding-bottom: 20px; }
   main { padding-bottom: 32px !important; }
 }
 @media (prefers-reduced-motion: reduce) { #side { transition: none !important; } }
+
+/* ── "Install app" (2026-12-19): under the sections in the side menu / drawer, and its help box ── */
+.side-inst { margin-top: 10px; border-top: 1px solid var(--line); border-radius: 0 0 6px 6px; padding-top: 10px; min-height: 46px; }
+.side-inst[hidden] { display: none !important; }
+body:has(#tabs[hidden]) .side-inst { display: none !important; }
+.inst-dlg { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 20px; background: var(--scrim); }
+.inst-dlg[hidden] { display: none; }
+.inst-box { width: min(420px, 100%); border: 1px solid var(--line); border-radius: 12px; background: var(--bg); padding: 22px; color: var(--tx-2); font-size: 15px; line-height: 1.55; }
+.inst-h { margin-bottom: 8px; font-size: 18px; font-weight: 600; color: var(--tx); }
+.inst-t b { color: var(--tx); }
+.inst-n { margin: 10px 0 16px; font-size: 13.5px; color: var(--tx-3); }
+@media (max-width: 1023px) { #side .side-inst { min-height: 50px; margin-top: 12px; border-radius: 12px; border-top: 0; font-size: 17px; } }

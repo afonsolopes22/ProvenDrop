@@ -13,6 +13,12 @@
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="icon" href="favicon-16.png" sizes="16x16" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<!-- Installable as an app (2026-12-19): manifest + instalar.js ("Install app" in the menu). -->
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ProvenDrop">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <!-- Inter (400-600) is served from this site (assets/fonts/, SIL OFL 1.1). The @font-face rules are in membros.css. -->
 <link rel="preload" href="assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
 <!-- Compiled Tailwind (src/tailwind.css → npm run build:css): the reset and the layout utilities. -->
@@ -40,6 +46,8 @@
 <script src="app.js" defer></script>
 <!-- Phone menu (2026-12-19): the side menu opens as a drawer from the ☰ button. -->
 <script src="menu.js" defer></script>
+<!-- "Install app" (2026-12-19) -->
+<script src="instalar.js" defer></script>
 <!-- Meta Pixel, only after "Accept" on the cookie banner (pixel.js). -->
 <script src="pixel.js"></script>
 </head>
@@ -63,6 +71,7 @@
       <button class="side-link" role="tab" data-tab="prefs" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2.5"/><circle cx="9" cy="17" r="2.5"/></svg>Preferences</button>
       <button class="side-link" role="tab" data-tab="conta" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/></svg>Subscription</button>
     </nav>
+    <button class="side-link side-inst" id="btnInstalar" type="button" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M12 7v7M9 11l3 3 3-3M10 18.5h4"/></svg>Install app</button>
     <div class="side-conta"><span class="side-av" id="sideAv" aria-hidden="true"></span><span class="min-w-0"><b>Signed in</b><span id="sideEmail"></span></span><button class="btn btn-line btn-sm" id="btnSair2" type="button">Sign out</button></div>
     <div class="side-help max-lg:hidden">
       <b>Need help?</b>
@@ -70,6 +79,7 @@
     </div>
   </aside>
   <div class="side-scrim" id="sideScrim" hidden></div>
+  <div class="inst-dlg" id="instAjuda" role="dialog" aria-modal="true" aria-labelledby="instH" hidden><div class="inst-box"><p class="inst-h" id="instH">Install ProvenDrop as an app</p><p class="inst-t"></p><p class="inst-n">It gets its own icon and opens full screen, straight on today’s list.</p><button type="button" class="btn btn-line btn-sm" data-fechar>OK</button></div></div>
 
   <div class="min-w-0 flex-1">
     <header class="sticky top-0 z-10 border-b border-line bg-page">
