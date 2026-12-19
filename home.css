@@ -381,9 +381,9 @@ img,video{max-width:100%}
 }
 @media (max-width:640px) and (prefers-reduced-motion:reduce){ .mobcta{transition:none} }
 
-/* ── 2026-12-19: interactive demo of the member area + "Is a collection worth testing?" calculator (home-demo.js) ──
-   Ideas taken from click-dynamics.com: a product you can click with example data, and a calculator with the
-   visitor's own numbers. Section titles left, the short explanation right (split-head). */
+/* ── 2026-12-19: interactive demo of the member area (home-demo.js) ──
+   Idea taken from click-dynamics.com: a product you can click with example data. The ROAS calculator was removed
+   the same day (ProvenDrop delivers collections, it does not manage ads). Section titles left, explanation right. */
 .split-head{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:24px 64px;align-items:end}
 .split-head .sec-lead{margin:0;color:var(--on-dark-2)}
 .split-head.dark-t .sec-lead{color:var(--ink-2)}
@@ -459,26 +459,6 @@ img,video{max-width:100%}
 .dm-leg .l,.dm-cross .tip .l{width:14px;border-top:2.5px solid #8FE3AC}
 .dm-leg .b,.dm-cross .tip .b{width:9px;height:9px;border-radius:2px;background:#5865A8}
 
-.calc-in{padding-top:110px;padding-bottom:40px}
-.calc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);margin-top:48px;border-radius:28px;overflow:hidden;border:1px solid var(--line);background:#fff}
-.calc-in-l{display:grid;gap:26px;padding:36px}
-.calc-r{display:grid;gap:10px;font-size:15px;color:var(--ink-2)}
-.calc-r > span{display:flex;justify-content:space-between;gap:12px}
-.calc-r b{font-size:20px;color:var(--ink);font-variant-numeric:tabular-nums}
-.calc-r input{-webkit-appearance:none;appearance:none;width:100%;height:6px;border-radius:3px;background:linear-gradient(90deg,var(--deep) var(--p,50%),var(--line) var(--p,50%));outline-offset:6px}
-.calc-r input::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:var(--lime);border:3px solid var(--deep);cursor:pointer}
-.calc-r input::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:var(--lime);border:3px solid var(--deep);cursor:pointer}
-.calc-out{padding:36px;background:var(--deep);color:var(--on-dark)}
-.calc-k{margin:0;font-size:14px;color:var(--on-dark-2)}
-.calc-big{margin:2px 0 0;font-size:64px;line-height:1;font-weight:600;letter-spacing:-.04em;color:var(--lime);font-variant-numeric:tabular-nums}
-.calc-meter{position:relative;height:6px;margin:18px 0 6px;border-radius:3px;background:linear-gradient(90deg,#FF9D91,#F2C46B 40%,#8FE3AC)}
-.calc-meter i{position:absolute;top:-5px;left:var(--be,30%);width:2px;height:16px;background:#fff}
-.calc-warn{margin:10px 0 0;font-size:14px;color:#FF9D91}
-.calc-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px 24px;margin:24px 0 0}
-.calc-grid dt{font-size:13px;color:var(--on-dark-2)}
-.calc-grid dd{margin:2px 0 0;font-size:22px;font-weight:600;font-variant-numeric:tabular-nums}
-.calc-grid small{font-size:13px;font-weight:400;color:var(--on-dark-2)}
-.calc-note{margin:24px 0 18px;font-size:14px;line-height:1.55;color:var(--on-dark-2)}
 @media (max-width:900px){
   .split-head{grid-template-columns:1fr}
   .dm-cards{grid-template-columns:1fr}
@@ -486,13 +466,10 @@ img,video{max-width:100%}
   .dm-card .dm-ph{width:96px;height:96px;aspect-ratio:auto;flex:none}
   .dm-tr{grid-template-columns:1fr}
   .dm-colh{flex-direction:column}
-  .calc{grid-template-columns:1fr}
 }
 @media (max-width:640px){
   .dm-body{padding:14px}
   .dm-bars li{grid-template-columns:110px 1fr 34px;font-size:13px}
-  .calc-in-l,.calc-out{padding:24px}
-  .calc-big{font-size:52px}
 }
 @media (prefers-reduced-motion:reduce){.dm-card{transition:none}.dm-card:hover{transform:none}}
 

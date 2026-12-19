@@ -229,34 +229,6 @@
 </div>
 </section>
 
-<!-- calculator (2026-12-19): the visitor's numbers only, nothing is sent (home-demo.js) -->
-<section id="calc" class="calc-sec light" aria-labelledby="calcH">
-<div class="wrap calc-in">
-<div class="split-head dark-t"><h2 class="h2" id="calcH">Vale a pena testar esta coleção?</h2><p class="sec-lead">Mexe nos valores e vê com quantas vendas o teste se paga. É uma simulação com os teus números, não uma promessa de resultados.</p></div>
-<div class="calc" id="calcApp">
-<div class="calc-in-l">
-<label class="calc-r"><span>Preço de venda<b data-v="preco"></b></span><input type="range" name="preco" min="15" max="150" step="1" value="49"></label>
-<label class="calc-r"><span>Custo do produto + envio<b data-v="custo"></b></span><input type="range" name="custo" min="3" max="100" step="1" value="18"></label>
-<label class="calc-r"><span>Orçamento de teste por dia<b data-v="orc"></b></span><input type="range" name="orc" min="10" max="200" step="5" value="30"></label>
-<label class="calc-r"><span>Dias de teste<b data-v="dias"></b></span><input type="range" name="dias" min="3" max="14" step="1" value="7"></label>
-</div>
-<div class="calc-out">
-<p class="calc-k">ROAS de equilíbrio</p><p class="calc-big" data-o="roas"></p>
-<div class="calc-meter" aria-hidden="true"><i></i></div>
-<p class="calc-warn" hidden>Com este custo não há margem: o produto não se paga com anúncios.</p>
-<dl class="calc-grid">
-<div><dt>Custo máximo por venda</dt><dd data-o="cpa"></dd></div>
-<div><dt>Margem bruta</dt><dd data-o="margem"></dd></div>
-<div><dt>Investimento no teste</dt><dd data-o="total"></dd></div>
-<div><dt>Vendas para pagar o teste</dt><dd><span data-o="vendas"></span> <small>(<span data-o="porDia"></span> por dia)</small></dd></div>
-</dl>
-<p class="calc-note">Acima do ROAS de equilíbrio os anúncios pagam-se. Usa-o para decidir quando parar um teste, a par dos sinais da ProvenDrop.</p>
-<a class="btn btn-buy" href="#top">Recebe uma coleção de exemplo</a>
-</div>
-</div>
-</div>
-</section>
-
 <section id="plans" class="plans light">
 <div class="wrap plans-in">
 <h2 class="h2 mw760">Todas as coleções, todas as manhãs. Um preço simples.</h2>
@@ -303,8 +275,7 @@
 <details class="qa"><summary>Quanto custa?</summary><p>ProvenDrop Platform: <span data-if-joining><span data-fill="price-first">40</span>&nbsp;€ no primeiro mês (inclui a taxa de adesão de <span data-fill="price-joining">25</span>&nbsp;€), depois <span data-fill="price-monthly">15</span>&nbsp;€ por mês</span><span data-if-no-joining hidden><span data-fill="price-monthly">15</span>&nbsp;€ por mês</span>. Cancela quando quiseres. Os clientes da Click Dynamics têm um plano próprio: vê o cartão da Click nos <a href="#plans">planos</a>.</p></details>
 <details class="qa"><summary>Posso cancelar?</summary><p>Sim, quando quiseres, em “Manage subscription”, na tua área de membros, sem período mínimo. Cancelar trava o pagamento seguinte e manténs o acesso até ao fim do mês que já pagaste. Um mês já começado não é reembolsado, exceto nos casos da <a href="/refunds.html" hreflang="en">política de reembolso (EN)</a>.</p></details>
 <details class="qa"><summary>Posso ser reembolsado?</summary><p>Se és consumidor na UE, podes desistir nos 14 dias seguintes ao primeiro pagamento. Se ainda não entraste na área de membros nem descarregaste nenhum Launch Kit (ou, no plano Click, não entraste no grupo de WhatsApp), recebes tudo de volta, adesão incluída. Se já usaste o serviço, a mensalidade é reembolsada pelos dias não usados e a adesão não. Erros de cobrança são sempre reembolsados na totalidade. Vê a <a href="/refunds.html" hreflang="en">política de reembolso (EN)</a>.</p></details>
-<details class="qa"><summary>Isto serve para quem está a começar?</summary><p>Sim, se já tens (ou vais ter) uma loja Shopify e consegues lançar uma campanha no Meta ou no Google. Cada coleção vem com a prova (anúncios, dias, procura por país) e com o kit; a calculadora acima ajuda-te a definir o orçamento do teste.</p></details>
-<details class="qa"><summary>Quanto tenho de investir em anúncios?</summary><p>Depende da tua margem. A maioria testa uma coleção com um orçamento pequeno por dia durante alguns dias. Usa a calculadora "Vale a pena testar esta coleção?" para ver com quantas vendas o teste se paga.</p></details>
+<details class="qa"><summary>Isto serve para quem está a começar?</summary><p>Sim, se já tens (ou vais ter) uma loja Shopify e consegues lançar uma campanha no Meta ou no Google. Cada coleção vem com a prova (anúncios, dias, procura por país) e com o kit; tu escolhes a coleção e lança-la na tua loja.</p></details>
 <details class="qa"><summary>E se a coleção deixar de vender?</summary><p>Continuamos a medir cada coleção depois de a enviarmos. Se os anúncios caírem depressa, aparece o selo "Dropping fast" e, nas coleções que guardaste, um alerta no e-mail das 09:00.</p></details>
 <details class="qa"><summary>Porque não pesquiso eu na Ad Library?</summary><p>Podes. Nós fazemos isso todos os dias em 8 mercados, no Meta e no Google, medimos a procura no Google Trends, excluímos marcas e voltamos a verificar 24 horas depois. Poupa-te as horas e os falsos positivos.</p></details>
 <details class="qa-all"><summary><span>Ver todas as perguntas</span></summary>

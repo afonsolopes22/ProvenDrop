@@ -1,7 +1,7 @@
 /* Home page (index.html and pt/index.html), 2026-12-19, after the analysis of click-dynamics.com:
    1) an interactive demo of the member area (Today → collection page → Trending), with INVENTED example data only,
       always labelled "Example data"; nothing is fetched and no real store, collection or link appears;
-   2) a calculator "Is a collection worth testing?" with the visitor's own numbers (a simulation, not a promise).
+   2) (the calculator was removed on 2026-12-19: ProvenDrop delivers collections, it does not manage ads or ROAS).
    Texts in English or Portuguese from <html lang>. No dependencies; works without the rest of the page's scripts. */
 (function () {
   "use strict";
@@ -123,29 +123,6 @@
     pintar();
   }
 
-  function calc(root) {
-    var f = function (n) { return new Intl.NumberFormat(PT ? "pt-PT" : "en-GB", { maximumFractionDigits: n == null ? 0 : n }); };
-    var eur = function (v) { return PT ? f().format(v) + " €" : "€" + f().format(v); };
-    function atualizar() {
-      var g = function (k) { return +root.querySelector('[name="' + k + '"]').value; };
-      var preco = g("preco"), custo = g("custo"), orc = g("orc"), dias = g("dias"), margem = preco - custo, total = orc * dias;
-      root.querySelectorAll("[data-v]").forEach(function (el) {
-        var k = el.dataset.v; el.textContent = k === "preco" || k === "custo" || k === "orc" ? eur(g(k)) : g(k);
-      });
-      var ok = margem > 0, roas = ok ? preco / margem : null, vendas = ok ? Math.ceil(total / margem) : null;
-      root.querySelector("[data-o=roas]").textContent = ok ? f(2).format(roas) : "—";
-      root.querySelector("[data-o=cpa]").textContent = ok ? eur(margem) : "—";
-      root.querySelector("[data-o=total]").textContent = eur(total);
-      root.querySelector("[data-o=vendas]").textContent = ok ? f().format(vendas) : "—";
-      root.querySelector("[data-o=porDia]").textContent = ok ? f(1).format(vendas / dias) : "—";
-      root.querySelector("[data-o=margem]").textContent = ok ? f().format(margem / preco * 100) + "%" : "—";
-      var aviso = root.querySelector(".calc-warn"); if (aviso) aviso.hidden = ok;
-      var pos = ok ? Math.min(100, roas / 6 * 100) : 100; root.style.setProperty("--be", pos + "%");
-      root.querySelectorAll('input[type="range"]').forEach(function (r) { r.style.setProperty("--p", ((r.value - r.min) / (r.max - r.min) * 100) + "%"); });
-    }
-    root.addEventListener("input", atualizar); atualizar();
-  }
-
   /* example of the 09:00 message: E-mail / WhatsApp tabs */
   function mensagem(root) {
     root.addEventListener("click", function (e) {
@@ -162,7 +139,6 @@
   }
   function iniciar() {
     var d = document.getElementById("demoApp"); if (d) demo(d);
-    var c = document.getElementById("calcApp"); if (c) calc(c);
     var m = document.getElementById("msgApp"); if (m) mensagem(m);
     cabecalho();
   }
