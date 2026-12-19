@@ -991,6 +991,19 @@
   /* The trend badge that is not Growing and, next to it, the signals (one row that wraps). Without signals: exactly
      what there was before (the trend badge alone, or nothing). */
   const seloESinais = (r, cls) => { const t = seloResto(r, cls), s = sinaisHtml(r); return s ? `<div class="sinais">${t}${s}</div>` : t; };
+  /* Collections table, Trend column (2026-12-19, Afonso: "too full and hard to read"): ONE badge, label only, on one
+     line — the trend badge when it is not Growing (Growing already sits above the title), otherwise the first signal
+     by the sinais.js priority — and a quiet "+N" for the rest. Every label with its sentence is in the tooltip; the
+     collection page still shows them all in full. Cards (Today, Saved) keep seloESinais. */
+  const trendTabela = (r, cls) => {
+    const t = seloDe(r), s = sinaisDe(r), itens = [];
+    if(t && t.tipo !== "growing") itens.push({ html: htmlSelo({ ...t, texto: "" }, cls), dica: t.rotulo + (t.texto ? ` — ${t.texto}` : "") });
+    const bs = s ? (SIN.selosCartao ? SIN.selosCartao(s, 99).selos : SIN.selos(s)) : [];
+    for(const b of bs) itens.push({ html: htmlSinal({ ...b, texto: "", resto: b.resto != null ? "" : b.resto }, false), dica: b.rotulo + ((b.texto || b.resto) ? ` — ${b.texto || b.resto}` : "") });
+    if(!itens.length) return "";
+    const mais = itens.length - 1, dica = itens.map(i => i.dica).join("\n");
+    return `<div class="sinais lib-trend" title="${esc(dica)}">${itens[0].html}${mais ? `<span class="selo sinal-mais" data-mais="${mais}">+${mais}</span>` : ""}</div>`;
+  };
   /* Always there on the collection page (hidden while there is nothing to show), so it can be repainted. */
   const sinaisPagina = r => {
     /* selosPagina / linhasPagina came with 0045: a sinais.js still in the browser's cache from before does not have them */
@@ -2122,7 +2135,7 @@
         <td class="lib-c"><span class="lib-col"><span class="lthumb">${iconeNicho(r)}${imagem(r)}</span><span class="min-w-0">${seloTopo(r, "lib-selo")}<b class="lib-n" title="${esc(titulo(r))}">${esc(titulo(r))}</b><span class="sub">${esc(nicho(r.nicho))}${enviado ? ` · sent ${esc(enviado)}` : ""}${orcDe(r) ? " · " + chipOrc(r) : ""}</span></span></span></td>
         <td class="lib-mk">${chipMercado(r)}</td>
         <td class="n lib-a r"${r.anuncios_ultima_verificacao != null ? ` title="At the last check, on ${esc(diaMes(r.ultima_verificacao) || "")}"` : ""}>${ads}${ads ? '<span class="lib-u"> ads</span>' : ""}</td>
-        <td class="lib-t">${seloESinais(r, "lib-selo")}</td>
+        <td class="lib-t">${trendTabela(r, "lib-selo")}</td>
         <td class="n lib-d r">${n != null && n !== "" ? fmt(n) : ""}</td>
         <td class="n lib-sc r"><b>${score(r.score)}</b></td>
         <td class="lib-st">${st}</td>
