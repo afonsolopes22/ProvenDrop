@@ -38,34 +38,38 @@
 <!-- Quality of a store (proven / testing / unknown): one rule, its thresholds in one place, tested in supabase/functions/_shared/qualidade.test.ts. -->
 <script src="qualidade.js" defer></script>
 <script src="app.js" defer></script>
+<!-- Phone menu (2026-12-19): the side menu opens as a drawer from the ☰ button. -->
+<script src="menu.js" defer></script>
 <!-- Meta Pixel, only after "Accept" on the cookie banner (pixel.js). -->
 <script src="pixel.js"></script>
 </head>
 <body class="bg-page text-ink">
 <div class="flex min-h-dvh">
   <!-- side menu (computer) / bottom tab bar (phones). Hidden entirely while signed out (membros.css: body:has(#tabs[hidden])). -->
-  <aside class="sticky top-0 flex h-dvh w-56 shrink-0 flex-col border-r border-line bg-page px-3 py-4 max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:top-auto max-lg:z-20 max-lg:h-auto max-lg:w-auto max-lg:border-r-0 max-lg:border-t max-lg:px-2 max-lg:py-0 max-lg:pb-[env(safe-area-inset-bottom)]" id="side">
-    <a class="inline-flex items-center gap-2.5 px-3 text-[16px] font-semibold tracking-[-0.02em] no-underline max-lg:hidden" translate="no" href="./">
+  <aside class="sticky top-0 flex h-dvh w-56 shrink-0 flex-col border-r border-line bg-page px-3 py-4" id="side" aria-label="Menu">
+    <div class="side-top"><a class="inline-flex items-center gap-2.5 px-3 text-[16px] font-semibold tracking-[-0.02em] no-underline" translate="no" href="./">
       <svg width="26" height="26" viewBox="0 0 64 64" aria-hidden="true"><rect x="4" y="4" width="56" height="56" rx="14" fill="#12301F"/><rect x="16" y="36" width="7" height="12" rx="2" fill="#D4F57A" opacity=".55"/><rect x="28.5" y="28" width="7" height="20" rx="2" fill="#D4F57A" opacity=".8"/><rect x="41" y="20" width="7" height="28" rx="2" fill="#D4F57A"/><circle cx="44.5" cy="13" r="4" fill="#3FB06A"/></svg>
       <span><span class="pd-w1">Proven</span><span class="pd-w2">Drop</span></span>
-    </a>
-    <nav class="mt-6 grid gap-0.5 max-lg:mt-0 max-lg:flex max-lg:justify-around max-lg:gap-0" id="tabs" role="tablist" aria-label="Sections" hidden>
-      <p class="nav-l max-lg:hidden">General</p>
+    </a><button class="side-x" id="btnMenuX" type="button" aria-label="Close menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <nav class="mt-6 grid gap-0.5" id="tabs" role="tablist" aria-label="Sections" hidden>
+      <p class="nav-l">General</p>
       <button class="side-link" role="tab" data-tab="hoje" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5 10v10h14V10"/></svg>Today</button>
       <button class="side-link" role="tab" data-tab="arquivo" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v10h14V9M10 13h4"/></svg>Collections</button>
       <button class="side-link" role="tab" data-tab="produtos" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/></svg>Products</button>
       <button class="side-link" role="tab" data-tab="lojas" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10v10h16V10"/><path d="M3 10l1.5-6h15L21 10a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0z"/><path d="M10 20v-5h4v5"/></svg>Stores</button>
       <button class="side-link" role="tab" data-tab="trending" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>Trending</button>
       <button class="side-link" role="tab" data-tab="guardadas" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 4h11v16L12 16l-5.5 4z"/></svg>Saved</button>
-      <p class="nav-l mt-4 max-lg:hidden">Account</p>
+      <p class="nav-l mt-4">Account</p>
       <button class="side-link" role="tab" data-tab="prefs" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2.5"/><circle cx="9" cy="17" r="2.5"/></svg>Preferences</button>
       <button class="side-link" role="tab" data-tab="conta" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/></svg>Subscription</button>
     </nav>
+    <div class="side-conta"><span class="side-av" id="sideAv" aria-hidden="true"></span><span class="min-w-0"><b>Signed in</b><span id="sideEmail"></span></span><button class="btn btn-line btn-sm" id="btnSair2" type="button">Sign out</button></div>
     <div class="side-help max-lg:hidden">
       <b>Need help?</b>
       Reply to any ProvenDrop e-mail and we answer you.
     </div>
   </aside>
+  <div class="side-scrim" id="sideScrim" hidden></div>
 
   <div class="min-w-0 flex-1">
     <header class="sticky top-0 z-10 border-b border-line bg-page">
@@ -82,6 +86,7 @@
             <button type="button" role="radio" data-tema="dark" aria-checked="false" tabindex="-1" title="Dark theme"><span aria-hidden="true">🌙</span><span class="tema-t">Dark</span></button>
             <button type="button" role="radio" data-tema="system" aria-checked="false" tabindex="-1" title="Same theme as your device"><span aria-hidden="true">💻</span><span class="tema-t">System</span></button>
           </div>
+        <button class="menu-btn" id="btnMenu" type="button" aria-label="Open menu" aria-controls="side" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
         <div class="flex min-w-0 items-center gap-3 text-[13px] text-ink-2" id="who" hidden><span class="max-w-[28ch] truncate max-md:hidden" id="whoEmail"></span><button class="btn btn-line btn-sm" id="btnSair" type="button">Sign out</button></div>
         </div>
       </div>
