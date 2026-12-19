@@ -551,3 +551,7 @@ main section[id]{scroll-margin-top:84px}
   .head-cta .signin{min-height:38px;padding:0 12px;font-size:14px}
   .lang a{padding:5px 5px}
 }
+/* Installed app (2026-12-19, Afonso: "em cima não está a encaixar bem no telemóvel"): the manifest's scope is "/", so
+   the homepage also opens inside the app, full screen under the iPhone clock and battery. The header starts below
+   them (safe-area insets; 0 in a normal browser tab, so nothing changes there). */
+.site-head{padding-top:env(safe-area-inset-top);padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
