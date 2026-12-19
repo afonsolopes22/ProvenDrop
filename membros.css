@@ -72,16 +72,6 @@
   .side-link[aria-selected="true"] { background: var(--s2); font-weight: 600; color: var(--tx); }
   .side-help { margin-top: auto; border-top: 1px solid var(--line); padding: 14px 12px 0; font-size: 13px; color: var(--tx-3); }
   .side-help b { display: block; font-weight: 600; color: var(--tx); }
-  @media (max-width: 1023px) {
-    /* each tab as wide as its label plus an equal share of what is left (seven tabs since Saved, 2026-12-07) */
-    .side-link { width: auto; min-height: 0; flex: 1 1 auto; flex-direction: column; gap: 3px; padding: 8px 6px; font-size: 11px; white-space: nowrap; }
-    .side-link[aria-selected="true"] { background: none; color: var(--accent); }
-  }
-  /* seven tabs since Saved (2026-12-07): on phones the labels get a little more room, and smaller on the narrowest.
-     Up to 559 px since eight tabs (2026-12-12): between 420 and 559 px the eighth tab was cut at the edge */
-  @media (max-width: 559px) { .side-link { padding-inline: 1px; font-size: 10px; letter-spacing: -0.015em; } }
-  /* eight tabs since Products (2026-12-11): at 320 px the labels need the last pixels */
-  @media (max-width: 369px) { .side-link { padding-inline: 0; font-size: 8.8px; letter-spacing: -0.03em; } }   /* up to 369 px (2026-12-12): at 360 px the bar was 5 px too wide */
   /* signed out: no side menu, a compact footer */
 
   /* ── page title ── */
@@ -221,7 +211,7 @@
   .sv-off-s { font-size: 13px; color: var(--tx-3); }
   .sv-toast { position: fixed; left: 50%; bottom: 24px; z-index: 40; width: max-content; max-width: min(92vw, 460px); transform: translateX(-50%); border-radius: 8px; background: var(--tx); padding: 10px 14px; font-size: 14px; color: var(--bg); }
   .sv-toast[hidden] { display: none; }
-  @media (max-width: 1023px) { .sv-toast { bottom: calc(76px + env(safe-area-inset-bottom)); } }
+  @media (max-width: 1023px) { .sv-toast { bottom: calc(16px + env(safe-area-inset-bottom)); } }
   .cp-flag { display: block; flex-shrink: 0; width: 20px; height: 14px; overflow: hidden; border-radius: 2px; background: var(--s2); outline: 1px solid var(--line-2); outline-offset: -1px; }
   .cp-flag svg { display: block; width: 100%; height: 100%; }
 
@@ -913,6 +903,55 @@
 body:has(#tabs[hidden]) #side { display: none; }
 /* The cookie notice (pixel.js, fixed at the bottom) stays above the bottom tab bar on phones, so the tabs can be used
    before answering it. */
-@media (max-width: 1023px) { body:not(:has(#tabs[hidden])) #pdCookies { bottom: calc(64px + env(safe-area-inset-bottom)); } }
+/* 2026-12-19: no bar at the bottom any more (drawer); while the drawer is open the notice steps aside so it never covers it */
+body.menu-aberto #pdCookies { display: none !important; }
 body:has(#tabs[hidden]) footer { border-top: 0; padding-block: 14px; }
 body:has(#tabs[hidden]) main { padding-bottom: 20px; }
+
+/* ── phone menu (2026-12-19, Afonso: "o menu deve ser deste género"): below 1024 px the side menu is a drawer that
+   opens from ☰ in the top bar, with the logo and a close button on top, the same sections as on a computer (big
+   rows), and the account with "Sign out" at the bottom. Replaces the 8-tab bar at the bottom. Unlayered on purpose,
+   so it wins over the Tailwind utilities that the aside keeps for the computer. ── */
+.menu-btn, .side-x, .side-conta, .side-scrim { display: none; }
+.side-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.side-top > a { flex: 1 1 auto; }   /* the logo keeps its full-width click area on a computer */
+@media (max-width: 1023px) {
+  #side { position: fixed; inset: 0 auto 0 0; z-index: 40; display: flex; width: min(86vw, 330px); height: 100dvh; flex-direction: column; overflow-y: auto; border-right: 1px solid var(--line); background: var(--bg); padding: 16px 14px calc(16px + env(safe-area-inset-bottom)); transform: translateX(-102%); visibility: hidden; transition: transform .22s ease, visibility 0s linear .22s; }
+  body.menu-aberto #side { transform: none; visibility: visible; transition: transform .22s ease; }
+  body.menu-aberto { overflow: hidden; }
+  .side-scrim { position: fixed; inset: 0; z-index: 35; display: block; background: var(--scrim); }
+  .side-scrim[hidden] { display: none; }
+  .side-top { padding: 4px 4px 0 6px; }
+  .side-top a { font-size: 18px !important; }
+  .side-x, .menu-btn { display: grid; width: 40px; height: 40px; flex-shrink: 0; cursor: pointer; place-items: center; border-radius: 50%; background: var(--s2); color: var(--tx); }
+  .side-x svg, .menu-btn svg { width: 20px; height: 20px; }
+  #tabs { display: grid; gap: 4px; margin-top: 22px; }
+  #tabs[hidden] { display: none; }
+  #tabs .nav-l { padding: 10px 14px 6px; font-size: 12px; }
+  #side .side-link { min-height: 50px; flex-direction: row; gap: 16px; border-radius: 12px; padding: 0 14px; font-size: 17px; letter-spacing: 0; white-space: nowrap; }
+  #side .side-link svg { width: 22px; height: 22px; }
+  #side .side-link[aria-selected="true"] { background: var(--s2); font-weight: 600; color: var(--tx); }
+  #side .side-link[aria-selected="true"] svg { color: var(--accent); }
+  .side-conta { display: flex; align-items: center; gap: 12px; margin-top: auto; border-top: 1px solid var(--line); padding: 16px 4px 0; font-size: 13px; color: var(--tx-3); }
+  .side-conta > span.min-w-0 { display: flex; flex: 1; flex-direction: column; overflow: hidden; }
+  .side-conta b { font-size: 14px; color: var(--tx); }
+  .side-conta #sideEmail { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .side-av { display: grid; width: 40px; height: 40px; flex-shrink: 0; place-items: center; border-radius: 50%; background: var(--accent); color: var(--on-accent); font-weight: 600; font-size: 16px; }
+  /* the account and "Sign out" live in the drawer on phones; signed in WITHOUT access (no ☰, no drawer) the top "Sign out" stays */
+  body:not(:has(#tabs[hidden])) #who { display: none !important; }
+  body:has(#tabs[hidden]) .menu-btn { display: none; }
+  main { padding-bottom: 32px !important; }
+}
+@media (prefers-reduced-motion: reduce) { #side { transition: none !important; } }
+
+/* ── "Install app" (2026-12-19): under the sections in the side menu / drawer, and its help box ── */
+.side-inst { margin-top: 10px; border-top: 1px solid var(--line); border-radius: 0 0 6px 6px; padding-top: 10px; min-height: 46px; }
+.side-inst[hidden] { display: none !important; }
+body:has(#tabs[hidden]) .side-inst { display: none !important; }
+.inst-dlg { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 20px; background: var(--scrim); }
+.inst-dlg[hidden] { display: none; }
+.inst-box { width: min(420px, 100%); border: 1px solid var(--line); border-radius: 12px; background: var(--bg); padding: 22px; color: var(--tx-2); font-size: 15px; line-height: 1.55; }
+.inst-h { margin-bottom: 8px; font-size: 18px; font-weight: 600; color: var(--tx); }
+.inst-t b { color: var(--tx); }
+.inst-n { margin: 10px 0 16px; font-size: 13.5px; color: var(--tx-3); }
+@media (max-width: 1023px) { #side .side-inst { min-height: 50px; margin-top: 12px; border-radius: 12px; border-top: 0; font-size: 17px; } }

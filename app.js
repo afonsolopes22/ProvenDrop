@@ -1267,7 +1267,8 @@
     $("#tColecao").hidden = false;
     paginaColecao(id);
     /* phones: the fixed "Download kit" bar sits right above the bottom tab bar */
-    { const barra = $("#tabs")?.closest("aside"), fixa = barra && getComputedStyle(barra).position === "fixed"; $("#colBox").style.setProperty("--cp-tabs", (fixa ? Math.round(barra.getBoundingClientRect().height) : 0) + "px"); }
+    /* 2026-12-19: the phone menu is now a drawer (menu.js), not a bar at the bottom, so nothing to leave room for */
+    $("#colBox").style.setProperty("--cp-tabs", "0px");
     scrollTo({ top: 0 });
     window.pdTrack("pagina_colecao_aberta", { id_curto: id });
   }
