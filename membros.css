@@ -983,3 +983,11 @@ body:has(#tabs[hidden]) .side-notif { display: none !important; }
 .side-notif[aria-pressed="true"] svg { color: var(--accent); }
 .side-notif-msg { margin: 4px 6px 0; font-size: 13px; color: var(--tx-3); }
 @media (max-width: 1023px) { #side .side-notif { min-height: 50px; border-radius: 12px; font-size: 17px; } }
+
+/* Footer always at the bottom of the screen (2026-12-19, Afonso: "isto tem de estar sempre na parte inferior da
+   página"): the page column is a flex column as tall as the screen and <main> takes the free space, so a short page
+   (Saved with 3 cards, an empty list) no longer leaves the footer in the middle. Long pages are unchanged. */
+.pd-col { display: flex; min-height: 100dvh; flex-direction: column; }
+.pd-col > main { flex: 1 0 auto; }
+/* the side menu scrolls when it is taller than the screen, so "Need help?" is never cut at the bottom */
+#side { overflow-y: auto; }
