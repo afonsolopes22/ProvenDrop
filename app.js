@@ -999,7 +999,10 @@
     const t = seloDe(r), s = sinaisDe(r), itens = [];
     if(t && t.tipo !== "growing") itens.push({ html: htmlSelo({ ...t, texto: "" }, cls), dica: t.rotulo + (t.texto ? ` — ${t.texto}` : "") });
     const bs = s ? (SIN.selosCartao ? SIN.selosCartao(s, 99).selos : SIN.selos(s)) : [];
-    for(const b of bs) itens.push({ html: htmlSinal({ ...b, texto: "", resto: b.resto != null ? "" : b.resto }, false), dica: b.rotulo + ((b.texto || b.resto) ? ` — ${b.texto || b.resto}` : "") });
+    /* the tooltip of the cell is the only one (a badge with its own title would hide it); the sentence of a signal is
+       its texto, its resto (written "· …" after the label) or, for the badges whose card text is the tooltip, its dica */
+    for(const b of bs) { const fr = b.texto || String(b.resto || "").replace(/^·\s*/, "") || b.dica || "";
+      itens.push({ html: htmlSinal({ ...b, texto: "", dica: "", resto: b.resto != null ? "" : b.resto }, false), dica: b.rotulo + (fr ? ` — ${fr}` : "") }); }
     if(!itens.length) return "";
     const mais = itens.length - 1, dica = itens.map(i => i.dica).join("\n");
     return `<div class="sinais lib-trend" title="${esc(dica)}">${itens[0].html}${mais ? `<span class="selo sinal-mais" data-mais="${mais}">+${mais}</span>` : ""}</div>`;
