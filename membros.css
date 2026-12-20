@@ -1024,3 +1024,20 @@ body:has(#tabs[hidden]) .side-notif { display: none !important; }
 .wa-sec .wa > li { grid-template-columns: minmax(0, 1fr); gap: 4px; align-items: start; }
 .wa-sec .wa-a { display: inline-flex; min-height: 32px; align-items: center; justify-self: start; }
 @media (max-width: 1023px) { .pg-hero { max-height: 72vh; } }
+
+/* Stores table stacks into cards when the product's right column is narrow (2026-12-20): at ~1024–1400 px the column
+   is too narrow for Store + both buttons, so a long domain broke mid-word ("zz-teste.exa / mple"). A container query
+   on the right column stacks the table (like on a phone) when it drops below ~620 px. */
+.cp-main-r { container-type: inline-size; }
+@container (max-width: 620px) {
+  #ppLojas .ppt thead { display: none; }
+  #ppLojas .ppt, #ppLojas .ppt tbody { display: block; }
+  #ppLojas .ppt tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 12px; border-top: 1px solid var(--line); padding: 12px 0; }
+  #ppLojas .ppt tbody tr:first-child { border-top: 0; padding-top: 0; }
+  #ppLojas .ppt td, #ppLojas .ppt td.n { display: block; border: 0; padding: 0; text-align: left; }
+  #ppLojas .ppt td[data-l]::before { content: attr(data-l); display: block; font-size: 12px; font-weight: 400; color: var(--tx-3); }
+  #ppLojas .ppt .pp-dom, #ppLojas .ppt .pp-a { grid-column: 1 / -1; width: auto; text-align: left; white-space: normal; }
+  #ppLojas .ppt .pp-a { display: flex; flex-wrap: wrap; gap: 6px; }
+  #ppLojas .ppt .pp-a:empty { display: none; }
+  #ppLojas .ppt .pp-a .btn { flex: 1 1 auto; min-height: 40px; margin-left: 0; }
+}
