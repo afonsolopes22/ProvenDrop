@@ -1958,7 +1958,7 @@
      One request for the whole list: the stores and the last week of measurements come embedded, never one request per
      product. Only the store's domain and the product's title are ever shown: no advertiser or company names.
      A number that was not measured is null and shows as "—" or is left out: never a 0. */
-  const PD_COLS = "id_grupo,titulo,nicho,mercado_destaque,orcamento,estado,anuncios,dias_ativo,data_inicio,alcance_eu,alcance_n,referencia,preco_min,preco_max,moeda,imagem_url,atualizado_em";
+  const PD_COLS = "id_grupo,titulo,nicho,mercado_destaque,orcamento,estado,anuncios,dias_ativo,data_inicio,alcance_eu,alcance_n,referencia,preco_min,preco_max,moeda,imagem_url,atualizado_em,fotos,preco_riscado,opcoes,winning_ads,winning_ads_em";
   const PD_LOJAS = "produto_lojas(link_produto,loja,anuncios,data_inicio,alcance_eu,meta_page_id)";
   const PD_ESTADOS = ["a bater", "watching"];
   let produtos = null, produtosACarregar = null;
@@ -2081,6 +2081,8 @@
     if(c && !e.target.closest("a, button, input, select, label") && !(window.getSelection && String(window.getSelection()).length)){ abrirProduto(c.dataset.produto); return; }
     const v = e.target.closest("[data-voltar-produto]");
     if(v){ e.preventDefault(); if(produtoAberto && history.state && history.state.produto){ history.back(); } else { fecharProduto(); go("produtos", "replace"); } return; }
+    const th = e.target.closest(".pg-th[data-pg]");
+    if(th){ const h = $("#pgHero"); if(h) h.src = th.dataset.pg; for(const b of document.querySelectorAll(".pg-th")) b.classList.toggle("on", b === th); return; }
     const ad = e.target.closest("[data-pd-ads], [data-pd-open]");
     if(ad) window.pdTrack(ad.hasAttribute("data-pd-ads") ? "produto_anuncios_abertos" : "produto_aberto_na_loja", { produto: produtoAtual || ad.closest("[data-produto]")?.dataset.produto || "" });
   });
@@ -2159,9 +2161,51 @@
     }
     return `<section class="cp-card cp-sec pp-porque"><h2 class="cp-lbl">Why it is on the list</h2><p>${regra}</p>${alc ? `<p class="pp-nota">${alc}</p>` : ""}</section>`;
   }
+  /* ── product page v2 (2026-12-19, Afonso: "está demasiado fraca"): gallery, variants, compare-at price and the
+     store's working ads, in two columns. Every field is optional (migration 0050); a product without them shows the
+     same page as before. The product photos are our own copies in the public bucket (publicar_plataforma), never
+     hot-linked. The winning ads follow the SAME rule as the collections (winningAdsDe / painelWinningAds above): we
+     never show the store's creative, only the format, how long it runs, its reach, our own hook/offer and a link to
+     the ad in Meta's Ad Library. ── */
+  const pdUrlFoto = u => { u = String(u || "").trim(); return u.startsWith(FOTOS_BASE) && u.length > FOTOS_BASE.length && !/[\s"'<>\\]/.test(u) && !u.includes("..") ? u : ""; };
+  const pdFotos = p => { const a = (Array.isArray(p?.fotos) ? p.fotos : []).map(pdUrlFoto).filter(Boolean); if(a.length) return a.slice(0, 6); const u = foto(p); return u ? [u] : []; };
+  function pdGaleria(p){
+    const fs = pdFotos(p);
+    if(!fs.length) return `<div class="pg-wrap"><div class="pg-hero">${iconeNicho(p)}</div></div>`;
+    const thumb = (u, i) => `<button type="button" class="pg-th${i === 0 ? " on" : ""}" data-pg="${esc(u)}" aria-label="Photo ${i + 1}"><img src="${esc(u)}" alt="" loading="lazy" decoding="async" data-foto></button>`;
+    const extra = fs.length - 5;
+    const tira = fs.length > 1 ? `<div class="pg-strip">${fs.slice(0, 5).map(thumb).join("")}${extra > 0 ? `<span class="pg-more">+${extra}</span>` : ""}</div>` : "";
+    return `<div class="pg-wrap"><div class="pg-hero"><img id="pgHero" src="${esc(fs[0])}" alt="" decoding="async" data-foto></div>${tira}</div>`;
+  }
+  function pdVariantes(p){
+    const os = (Array.isArray(p?.opcoes) ? p.opcoes : []).map(o => ({ nome: String(o?.nome || "").replace(/\s+/g, " ").trim(), valores: (Array.isArray(o?.valores) ? o.valores : []).map(v => String(v || "").replace(/\s+/g, " ").trim()).filter(Boolean) })).filter(o => o.nome && o.valores.length).slice(0, 4);
+    if(!os.length) return "";
+    const linha = o => `<div class="pv-row"><span class="pv-n">${esc(o.nome)}</span><span class="pv-v">${o.valores.slice(0, 12).map(v => `<span class="pv-chip">${esc(v)}</span>`).join("")}${o.valores.length > 12 ? `<span class="pv-chip pv-mais">+${o.valores.length - 12}</span>` : ""}</span></div>`;
+    return `<section class="cp-card cp-sec pv"><h2 class="cp-lbl">Variants on the store</h2>${os.map(linha).join("")}</section>`;
+  }
+  function pdPrecoBloco(p){
+    const pr = pdPreco(p); if(!pr) return "";
+    const risc = pdNum(p.preco_riscado), lo = pdNum(p.preco_min), mostra = risc > 0 && lo > 0 && risc > lo;
+    return `<b class="pc-preco">${esc(pr)}</b>${mostra ? ` <span class="pc-risc" title="Compare-at price on the store">${esc(pdSimbolo(pdMoeda(p)) + pdValor(risc))}</span>` : ""}`;
+  }
+  /* Product winning ads: same shape and rule as the collection ones. winning_ads is a list of {id, formato, inicio,
+     alcance_eu, gancho, oferta}; we show the 3 oldest, text only, with a link to each ad in Meta's Ad Library. */
+  function pdWinningAds(p, cc){
+    const ads = (Array.isArray(p?.winning_ads) ? p.winning_ads : [])
+      .filter(a => a && /^\d{5,25}$/.test(String(a.id ?? "")) && WA_DIA.test(String(a.inicio || "")))
+      .sort((a, b) => String(a.inicio).localeCompare(String(b.inicio))).slice(0, 3);
+    const lj = pdLojas(p)[0], id = lj && pdPagina(lj.meta_page_id);
+    const verTodos = id ? `<a class="cc-btn bl" href="${esc(PD_ADS(id, cc))}" target="_blank" rel="noopener noreferrer" data-pd-ads>See all their ads ${SETA}</a>` : "";
+    const topo = `<div class="cp-chart-top"><h2 class="cp-lbl">The ads that are working</h2>${verTodos}</div>`;
+    if(!ads.length) return id ? `<section class="cp-card cp-sec wa-sec">${topo}<p class="wa-vazio">We pull in the store\u2019s longest-running ads with tonight\u2019s update. Meanwhile, open their live ads above.</p></section>` : "";
+    const asof = String(p.winning_ads_em || "").slice(0, 10);
+    const linha = a => { const n = diasEntre(String(a.inicio), hojeLisboa()); const meta = [WA_FORMATO[a.formato], Number.isFinite(n) && n >= 0 ? `running ${nDias(n)}` : "", Number(a.alcance_eu) > 0 ? `${compacto(Number(a.alcance_eu))} reached` : ""].filter(Boolean).join(" · ");
+      return `<li><p class="wa-m">${meta}</p><div class="wa-d">${waTexto(a.gancho) ? `<p><b>Hook:</b> ${esc(waTexto(a.gancho))}</p>` : ""}${waTexto(a.oferta) ? `<p><b>Offer:</b> ${esc(waTexto(a.oferta))}</p>` : ""}</div><a class="wa-a" href="${esc(AD_UM(String(a.id)))}" target="_blank" rel="noopener noreferrer" data-ev="winning_ad_aberto">View ad <span aria-hidden="true">↗</span></a></li>`; };
+    return `<section class="cp-card cp-sec wa-sec">${topo}<p class="cp-wa-sub">The store’s longest-running Meta ads. Hook and offer are our own description, not the ad’s text.</p><ul class="wa">${ads.map(linha).join("")}</ul>${WA_DIA.test(asof) ? `<p class="wa-asof">As of ${esc(diaMes(asof))}</p>` : ""}</section>`;
+  }
   function pintarProduto(){
     const p = produtoDados; if(!produtoAtual || !p) return;
-    const lojas = pdLojas(p), cc = pdMk(p), t = pdTitulo(p), nc = nicho(p.nicho), pr = pdPreco(p);
+    const lojas = pdLojas(p), cc = pdMk(p), t = pdTitulo(p), nc = nicho(p.nicho);
     document.title = `${t} · ProvenDrop`;
     const linhas = lojas.map(l => { const an = pdNum(l.anuncios), a = pdNum(l.alcance_eu), desde = diaMes(l.data_inicio);
       return `<tr data-pp-loja><td class="pp-dom">${esc(pdDominio(l))}</td>
@@ -2169,17 +2213,26 @@
         <td data-l="Running">${desde ? `since ${esc(desde)}` : "—"}</td>
         <td data-l="Reach" class="n">${a > 0 ? `<span title="${fmt(a)} people reached by its Meta ads in the EU">${compacto(a)}</span>` : `<span ${REACH_TIP}>—</span>`}</td>
         <td class="pp-a">${pdBotoes(l, cc, "btn btn-sm")}</td></tr>`; }).join("");
-    const sub = [pdNLojas(lojas.length), pr ? `<b class="pc-preco">${esc(pr)}</b>` : ""].filter(Boolean).join(" · ");
+    const sub = [pdNLojas(lojas.length), pdPrecoBloco(p)].filter(Boolean).join(" · ");
     $("#prodBox").innerHTML = `<div class="cp-page" data-produto-pag>${VOLTAR_PROD}
       <header class="cp-head">
-        <div class="cp-id pp-id">${pdFoto(p, "pp-photo")}<div class="min-w-0"><h1>${esc(t)}</h1>
+        <div class="cp-id min-w-0"><h1>${esc(t)}</h1>
           <div class="pp-meta">${nc ? `<span class="pp-nicho">${esc(nc)}</span>` : ""}${pdChipMk(p)}${chipOrc(p)}${pdWatch(p)}${pdTrend(p.produto_historico)}</div>
-          <p class="pp-facts">${pdFactos(p)}</p>${pdDeN(p)}${sub ? `<p class="pc-sub">${sub}</p>` : ""}</div></div>
+          <p class="pp-facts">${pdFactos(p)}</p>${pdDeN(p)}${sub ? `<p class="pc-sub">${sub}</p>` : ""}</div>
         <div class="cp-acts">${pdBotoes(lojas[0], cc, "btn")}</div>
       </header>
-      ${pdPorque(p)}
-      ${graficoProduto(p)}
-      <section class="cp-card cp-sec" id="ppLojas"><h2 class="cp-lbl">Stores selling this product</h2>${linhas ? `<table class="ppt"><thead><tr><th>Store</th><th class="n">Ads</th><th>Running</th><th class="n">Reach</th><th><span class="sr-only">Links</span></th></tr></thead><tbody>${linhas}</tbody></table>` : '<p class="text-[13.5px] text-ink-2">No stores listed for this product yet.</p>'}</section>
+      <div class="cp-cols">
+        <div class="cp-main-l">
+          ${pdGaleria(p)}
+          ${pdVariantes(p)}
+          ${pdPorque(p)}
+        </div>
+        <div class="cp-main-r">
+          ${pdWinningAds(p, cc)}
+          ${graficoProduto(p)}
+          <section class="cp-card cp-sec" id="ppLojas"><h2 class="cp-lbl">Stores selling this product</h2>${linhas ? `<table class="ppt"><thead><tr><th>Store</th><th class="n">Ads</th><th>Running</th><th class="n">Reach</th><th><span class="sr-only">Links</span></th></tr></thead><tbody>${linhas}</tbody></table>` : '<p class="text-[13.5px] text-ink-2">No stores listed for this product yet.</p>'}</section>
+        </div>
+      </div>
     </div>`;
     ligarGrafico($("#ppGraf"));
   }
