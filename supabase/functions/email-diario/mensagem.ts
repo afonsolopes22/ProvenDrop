@@ -23,6 +23,17 @@ export interface Item {
   veredito: string | null; // só para decidir "approved" (estado.ts); o texto do veredito não vai no e-mail
   loja: string | null; link_colecao: string | null; // só para limpar o título: nunca vão no e-mail
   porque_funciona: string | null; // "Why it's working" (0015): por baixo da linha de métricas
+  tipo?: string | null; // 'colecao' | 'produto' (0051); sem valor (antes da migração) é uma coleção
+}
+
+/** 2026-12-23: a lista pode trazer um produto (feed_dia.tipo = 'produto'), sempre depois das coleções. */
+export const ehProduto = (i: Item) => (i.tipo ?? "").trim().toLowerCase() === "produto";
+/** "2 collections", "1 collection and 1 product", "1 product": conta pelo tipo, nunca pela posição. */
+export function quantos(itens: Item[]): string {
+  const p = itens.filter(ehProduto).length, c = itens.length - p;
+  const col = `${c} ${c === 1 ? "collection" : "collections"}`;
+  if (!p) return col;
+  return [c ? col : "", `${p} ${p === 1 ? "product" : "products"}`].filter(Boolean).join(" and ");
 }
 
 /** Só no e-mail de quem é do plano Click, no fim da lista. */
@@ -44,6 +55,7 @@ function dias(i: Item): string {
     const n = Math.floor((Date.now() - new Date(i.data_inicio + "T12:00:00Z").getTime()) / 864e5);
     if (Number.isFinite(n) && n >= 0) return `${n} days`;
   }
+  if (ehProduto(i) && !(Number(i.dias_ativo) > 0)) return ""; // num produto um 0 é "não medido": não aparece
   return i.dias_ativo != null ? `${i.dias_ativo} days at analysis` : "";
 }
 
@@ -52,6 +64,10 @@ function anuncios(i: Item): string {
   const meta = i.anuncios_meta ?? i.anuncios_ativos;
   const google = i.anuncios_google ?? 0;
   if (meta == null && !google) return "";
+  if (ehProduto(i)) { // num produto só o que foi medido: nunca "0 Meta + 0 Google ads"
+    const partes = [Number(meta) > 0 ? `${meta} Meta` : "", google > 0 ? `${google} Google` : ""].filter(Boolean);
+    return partes.length ? `${partes.join(" + ")} ads` : "";
+  }
   return `${meta ?? 0} Meta + ${google} Google ads`;
 }
 const temKit = (i: Item) => i.kit_pronto === true || !!(i.zip_path || i.zip_url);
@@ -59,7 +75,8 @@ const temKit = (i: Item) => i.kit_pronto === true || !!(i.zip_path || i.zip_url)
 function linhaTexto(i: Item): string {
   const sit = situacao(i.estado, i.veredito), ok = sit === "aprovada";
   // título sem o nome da loja (titulo.js); igual ao nicho → uma só vez (estado.ts, cabecalho)
-  const cab = cabecalho(limparTitulo(i.colecao, i.loja, i.link_colecao) || "Collection", nicho(i), mercado(i));
+  const prod = ehProduto(i);
+  const cab = (prod ? "Product: " : "") + cabecalho(limparTitulo(i.colecao, i.loja, i.link_colecao) || (prod ? "Product" : "Collection"), nicho(i), mercado(i));
   const partes = [
     ok ? "" : sit === "nova" ? "new · confirmation tomorrow" : "under observation",
     anuncios(i),
@@ -67,7 +84,7 @@ function linhaTexto(i: Item): string {
     k(i.alcance_eu),
     temKit(i) ? "kit ready" : "",
   ].filter(Boolean);
-  return `${ok ? "🟢" : "🟡"} ${cab} — ${partes.join(" · ")}`;
+  return `${ok ? "🟢" : "🟡"} ${cab}${partes.length ? ` — ${partes.join(" · ")}` : ""}`;
 }
 /** Versão em texto simples: a linha e, quando há, "Why it's working: …" por baixo. */
 function linhaTextoCompleta(i: Item): string {
@@ -116,14 +133,17 @@ export interface Contexto {
 }
 
 /** A mensagem do dia, sem destinatário. `click` só acrescenta a linha do grupo de WhatsApp; o resto é igual. */
-export function mensagemDiaria(itens: Item[], c: Contexto): Omit<Mensagem, "to"> {
-  const n = itens.length;
-  const subject = `ProvenDrop · ${c.ddmm}: ${n} ${n === 1 ? "collection" : "collections"} today`;
-  const titulo = `${n} ${n === 1 ? "collection" : "collections"} today`;
-  const botao = { texto: "Open today's collections", url: c.appUrl };
+export function mensagemDiaria(lista: Item[], c: Contexto): Omit<Mensagem, "to"> {
+  // as coleções primeiro (todas, pela ordem da lista) e depois o produto, como na área de membros
+  const itens = [...lista.filter((i) => !ehProduto(i)), ...lista.filter(ehProduto)];
+  const comProduto = itens.some(ehProduto);
+  const subject = `ProvenDrop · ${c.ddmm}: ${quantos(itens)} today`;
+  const titulo = `${quantos(itens)} today`;
+  const abrir = comProduto ? "Open today's list" : "Open today's collections";
+  const botao = { texto: abrir, url: c.appUrl };
   const rodape = `List of ${c.hoje}. Store links and Launch Kits (approved and under observation) are only in your member area, after you sign in. To cancel: “Manage subscription”, in the member area.`;
   const alertas = c.alertas ?? [];
-  const text = `${c.hoje} · ${titulo}\n\nOpen today's collections: ${c.appUrl}\n\n` + itens.map(linhaTextoCompleta).join("\n") +
+  const text = `${c.hoje} · ${titulo}\n\n${abrir}: ${c.appUrl}\n\n` + itens.map(linhaTextoCompleta).join("\n") +
     (c.click ? `\n\n${LINHA_CLICK}` : "") + (alertas.length ? alertasTexto(alertas) : "") + `\n\n${rodape}`;
   const html = molde(
     titulo,

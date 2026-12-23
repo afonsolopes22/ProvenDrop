@@ -50,7 +50,7 @@ import { semSegredos } from "../_shared/log.ts";
 import { confirmadorStripe, destinatariosDoEmailDiario, type LinhaEmail } from "../_shared/recebe_email.ts";
 import { dataPorExtenso, listaJaDeviaTerSaido, momentoDeEnvio, proximaTentativa } from "./estado.ts";
 import { alertar } from "../_shared/alerta.ts";
-import { type Item, mensagemDiaria } from "./mensagem.ts";
+import { ehProduto, type Item, mensagemDiaria } from "./mensagem.ts";
 import { type Alerta, alertasPorMembro } from "./alertas.ts";
 import { enviarPushes, textoPush } from "../_shared/push.ts";
 
@@ -117,13 +117,15 @@ Deno.serve(async (req) => {
   // Hora de repetição: só a lista que já existia à hora de envio (de um dia anterior) e não saiu.
   if (momento === "repeticao" && !listaJaDeviaTerSaido(feedDia, dia)) return json({ ok: true, saltado: "lista de hoje: sai amanhã", feed_dia: feedDia });
 
-  const feed = await admin.from("feed_dia")
-    .select("ordem,nicho,colecao,mercado_destaque,paises_ads,estado,alcance_eu,anuncios_ativos,anuncios_meta,anuncios_google,dias_ativo,data_inicio,zip_url,zip_path,kit_pronto,veredito,loja,link_colecao,porque_funciona")
-    .eq("dia", feedDia)
-    .not("retirada", "is", true) // coleções retiradas depois de enviadas (0007): fora do e-mail, como na área de membros
+  // tipo (0051): 'colecao' | 'produto'. Enquanto a coluna não existir (42703), a lista lê-se sem ela e sai como sempre.
+  const COLS = "ordem,nicho,colecao,mercado_destaque,paises_ads,estado,alcance_eu,anuncios_ativos,anuncios_meta,anuncios_google,dias_ativo,data_inicio,zip_url,zip_path,kit_pronto,veredito,loja,link_colecao,porque_funciona";
+  const lerLista = (cols: string) => admin.from("feed_dia").select(cols).eq("dia", feedDia)
+    .not("retirada", "is", true) // linhas retiradas depois de enviadas (0007): fora do e-mail, como na área de membros
     .order("ordem");
+  let feed = await lerLista(COLS + ",tipo");
+  if (feed.error && (feed.error.code === "42703" || /tipo/.test(feed.error.message ?? ""))) feed = await lerLista(COLS);
   if (feed.error) return json({ erro: semSegredos(feed.error.message) }, 500);
-  const itens = (feed.data ?? []) as Item[];
+  const itens = (feed.data ?? []) as unknown as Item[];
   if (!itens.length) return json({ ok: true, saltado: "feed vazio", feed_dia: feedDia });
 
   // Quem recebe (../_shared/recebe_email.ts): quem pagou e ainda está dentro do período pago, no plano Platform
@@ -218,7 +220,7 @@ Deno.serve(async (req) => {
   let push: unknown = null;
   try {
     const ids = [...new Set(recebem.map((s) => s.user_id).filter((u): u is string => !!u))];
-    push = await enviarPushes(admin, ids, textoPush(n, dia));
+    push = await enviarPushes(admin, ids, textoPush(n, dia, itens.filter(ehProduto).length));
   } catch (e) { push = { erro: semSegredos((e as Error).message ?? String(e)) }; console.error("push", push); }
   return json({ ok: true, dia, feed_dia: feedDia, colecoes: n, destinatarios: mensagens.length, por_origem: porOrigem, com_alertas: comAlertas, enviados, push });
 });

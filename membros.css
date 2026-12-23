@@ -421,6 +421,24 @@
   .cp-strip button { position: relative; aspect-ratio: 1; overflow: hidden; border-radius: 6px; background: var(--s2); font-size: 13px; font-weight: 500; color: var(--tx-2); cursor: pointer; }
   .cp-strip button[aria-current] { outline: 2px solid var(--accent); outline-offset: -2px; }
   .cp-gal-n { margin-top: 8px; font-size: 12.5px; color: var(--tx-3); }
+  /* Feed with a product (2026-12-23, migration 0051). "Product" is a small outlined label: on the photo of the card
+     (Today, public preview), before the niche in a Library row and first in the line under the title of its page. */
+  .tipo-p { display: inline-flex; align-items: center; border: 1px solid var(--line-2); border-radius: 4px; background: var(--bg); padding: 0 6px; font-size: 11px; font-weight: 600; line-height: 18px; white-space: nowrap; color: var(--tx-2); }
+  .cc-photo .tipo-p { position: absolute; left: 8px; top: 8px; z-index: 1; }
+  .lib .sub .tipo-p { margin-right: 2px; font-size: 10px; line-height: 15px; vertical-align: 1px; }
+  .cp-meta .tipo-p { align-self: center; margin-right: 10px; }
+  .cp-meta > .tipo-p::after { content: none; }
+  .td-prod { margin-top: 24px; }
+  .td-prod > .sec-h { margin-bottom: 12px; }
+  .cc-grid + .td-prod:not(:has(> .sec-h)) { margin-top: 16px; }
+  .lib-tipo { margin-bottom: 10px; }
+  /* Prompts of a product page: Creative / Video in tabs, one Copy button for the one in view. */
+  .cp-pr-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+  .cp-pr-h .cp-lbl { margin-bottom: 0; }
+  .cp-pr pre { max-height: 7.8em; overflow: hidden; border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; white-space: pre-wrap; overflow-wrap: anywhere; font-family: inherit; font-size: 13.5px; line-height: 1.55; color: var(--tx-2); }
+  .cp-pr.aberto pre { max-height: none; }
+  .cp-pr-mais { margin-top: 6px; min-height: 32px; cursor: pointer; font-size: 13px; font-weight: 600; color: var(--accent); }
+  .cp-pr .cp-copy { min-height: 30px; padding: 0 12px; font-size: 13px; }
   /* chart: a plain line through the real checks, a light grid, a tooltip on the nearest point */
   .cp-chart-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
   .cp-chart-top .cp-lbl { margin-bottom: 0; }
