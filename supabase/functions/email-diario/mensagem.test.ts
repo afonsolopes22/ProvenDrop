@@ -85,3 +85,34 @@ Deno.test("mais de 10 alertas: 10 linhas e \"+N more in your Saved\"", () => {
   const dez = mensagemDiaria(itens, { ...ctx, click: false, alertas: muitos.slice(0, 10) });
   assertEquals(/more in your Saved/.test(dez.text + dez.html), false);
 });
+
+// 2026-12-23 (0051): a lista pode trazer um produto (tipo = 'produto'), com poucas medições.
+const produto = (m: Partial<Item>): Item => item({
+  ordem: 0, tipo: "produto", colecao: "Ribbed Knit Cardigan", nicho: null, mercado_destaque: null, paises_ads: [], estado: "a observar", veredito: "🟡 OBSERVAR",
+  alcance_eu: null, anuncios_ativos: null, anuncios_meta: null, anuncios_google: null, dias_ativo: null, link_colecao: "https://loja.example/products/cardigan", porque_funciona: null, ...m,
+});
+
+Deno.test("1 coleção + 1 produto: as coleções primeiro, o produto depois e marcado; assunto conta os dois", () => {
+  const m = mensagemDiaria([produto({}), item({ ordem: 1 })], { ...ctx, click: false });
+  assertEquals(m.subject, "ProvenDrop · 04/12: 1 collection and 1 product today");
+  assert(m.text.indexOf("Knit Sweaters") < m.text.indexOf("Product: Ribbed Knit Cardigan"), "o produto vem depois, mesmo com ordem 0");
+  assert(m.text.includes("Open today's list: https://provendrop.com/app.html"));
+  assert(!/loja\.example|Loja|\/products\//.test(m.text + m.html), "nunca a loja nem o link do produto");
+});
+
+Deno.test("produto sem medições: só o estado e o kit; nunca 0, null, 'days at analysis' nem 'Meta'", () => {
+  for (const p of [produto({}), produto({ anuncios_ativos: 0, anuncios_meta: 0, anuncios_google: 0, dias_ativo: 0, alcance_eu: 0 })]) {
+    const m = mensagemDiaria([p], { ...ctx, click: false });
+    assertEquals(m.subject, "ProvenDrop · 04/12: 1 product today");
+    assert(m.text.includes("🟡 Product: Ribbed Knit Cardigan — under observation · kit ready"), m.text);
+    assert(!/\b0\b|null|undefined|Meta|Google|days|people|Collection/.test(m.text.split("\n\n")[2]), m.text);
+  }
+});
+
+Deno.test("produto com medições mostra as que tem; só coleções: o e-mail de sempre", () => {
+  const m = mensagemDiaria([produto({ estado: "aprovada", veredito: "🟢 ANUNCIAR", anuncios_meta: 9, anuncios_ativos: 9, dias_ativo: 15, alcance_eu: 81000, mercado_destaque: "FR" })], { ...ctx, click: false });
+  assert(m.text.includes("🟢 Product: Ribbed Knit Cardigan · FR — 9 Meta ads · 15 days at analysis · 81k people · kit ready"), m.text);
+  const so = mensagemDiaria(itens, { ...ctx, click: false });
+  assertEquals(so.subject, "ProvenDrop · 04/12: 2 collections today");
+  assert(so.text.includes("Open today's collections:") && !/Product/.test(so.text + so.html));
+});

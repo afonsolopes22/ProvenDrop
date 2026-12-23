@@ -12,10 +12,13 @@ import { semSegredos } from "./log.ts";
 
 export type Payload = { title: string; body: string; url: string; tag: string };
 
-/** O texto da notificação das 09:00: o número de coleções da lista, nunca nomes de lojas. */
-export function textoPush(n: number, dataCurta: string): Payload {
-  const c = n === 1 ? "1 new collection is" : `${n} new collections are`;
-  return { title: "Today's collections are ready", body: `${c} in ProvenDrop, with the proof for each one. Tap to open.`, url: "/today", tag: "provendrop-" + dataCurta };
+/** O texto da notificação das 09:00: o número de coleções da lista, nunca nomes de lojas.
+ *  2026-12-23: `produtos` = quantas das n linhas são produtos (feed_dia.tipo); sem produtos o texto é o de sempre. */
+export function textoPush(n: number, dataCurta: string, produtos = 0): Payload {
+  const col = n - produtos;
+  const partes = [col ? `${col} new ${col === 1 ? "collection" : "collections"}` : "", produtos ? `${produtos} new ${produtos === 1 ? "product" : "products"}` : ""].filter(Boolean);
+  const c = produtos ? `${partes.join(" and ")} ${n === 1 ? "is" : "are"}` : n === 1 ? "1 new collection is" : `${n} new collections are`;
+  return { title: produtos ? "Today's list is ready" : "Today's collections are ready", body: `${c} in ProvenDrop, with the proof for each one. Tap to open.`, url: "/today", tag: "provendrop-" + dataCurta };
 }
 
 /** Morta = o serviço de push diz que a subscrição já não existe. */
