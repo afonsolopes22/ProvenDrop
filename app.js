@@ -38,6 +38,12 @@
   const aprovada = r => situacao(r) === "aprovada";
   const NOVA = "New · confirmation tomorrow";
   const rotulo = (r, observar) => situacao(r) === "aprovada" ? "Approved" : situacao(r) === "nova" ? NOVA : observar;
+  /* 2026-12-23 (migration 0051): a row of feed_dia is a collection or a product (tipo = 'produto': one product a day,
+     next to the collections). A row without tipo (before the migration) is a collection. A product row has the same
+     kit, photo, short id and page as a collection, but many measurements may not come (score, ads, days, markets,
+     demand): on a product whatever was not measured is left out, never shown as "—" or 0. */
+  const ehProduto = r => String(r?.tipo || "").trim().toLowerCase() === "produto";
+  const ehColecao = r => !ehProduto(r);
   /* Ads per platform (0005). Meta ads = anuncios_meta, or anuncios_ativos − anuncios_google when only the total is known
      (rows published before 2026-11-02 only have anuncios_ativos, which were Meta). Google ads = anuncios_google. */
   const googleAds = r => r.anuncios_google != null ? r.anuncios_google : 0;
@@ -74,10 +80,12 @@
   const diaMes = v => { const d = parse(v); return d ? d.toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : ""; };
   /* The routine's internal note name ("2026-10-30 — Niche — Collection (store)") is never shown; only its date, as "Analysed 30 Oct". */
   const analisado = r => { const m = String(r.nota||"").match(/^\s*(\d{4}-\d{2}-\d{2})/); return m ? diaMes(m[1]) : ""; };
-  const chave = r => `${String(r.loja||"").trim().toLowerCase()}|${String(r.colecao||"").trim().toLowerCase()}`;
+  /* A product has its own key space ("p|…"): it never meets a collection of the same store and name, nor an entry
+     of the approved archive (verdes holds collections only). */
+  const chave = r => `${ehProduto(r) ? "p|" : ""}${String(r.loja||"").trim().toLowerCase()}|${String(r.colecao||"").trim().toLowerCase()}`;
   /* Title shown to the member: never with the store name in it (titulo.js, shared with the daily e-mail).
      "Men's Fashion | HERLINE London" → "Men's Fashion"; a title that is only the store name → "Collection". */
-  const titulo = r => (typeof window.pdLimparTitulo === "function" ? window.pdLimparTitulo(r.colecao, r.loja, r.link_colecao) : String(r.colecao||"").trim()) || "Collection";
+  const titulo = r => (typeof window.pdLimparTitulo === "function" ? window.pdLimparTitulo(r.colecao, r.loja, r.link_colecao) : String(r.colecao||"").trim()) || (ehProduto(r) ? "Product" : "Collection");
   const plats = r => {
     const p = (Array.isArray(r.plataformas) ? r.plataformas : []).map(s => String(s).toLowerCase()).filter(s => s === "meta" || s === "google");
     if(p.length) return [...new Set(p)];
@@ -95,10 +103,15 @@
   /* orcamento (migration 0043): the budget label of the strongest market. Before the migration the column does not
      exist (or cannot be read yet): the list is then read without it and nothing shows a label. */
   const COLS_FEED_SEM_ORC = COLS_FEED.replace(",orcamento", "");
+  /* tipo, grupo, link_produto (migration 0051). Before the migration they do not exist (or cannot be read yet): the
+     list is then read without them and every row is a collection, as before. */
+  const COLS_1MAIS1 = ",tipo,grupo,link_produto";
   const lerFeed = async () => {
     const pedir = cols => sb.from("feed_dia").select(cols).order("dia", { ascending: false }).order("ordem");
-    let r = await pedir(COLS_FEED);
-    if(r.error && (/orcamento/.test(String(r.error.message || "")) || r.error.code === "42703" || r.error.code === "42501")) r = await pedir(COLS_FEED_SEM_ORC);
+    const falta = r => r.error && (/orcamento|tipo|grupo|link_produto/.test(String(r.error.message || "")) || r.error.code === "42703" || r.error.code === "42501");
+    let r = await pedir(COLS_FEED + COLS_1MAIS1);
+    if(falta(r)) r = await pedir(COLS_FEED);
+    if(falta(r)) r = await pedir(COLS_FEED_SEM_ORC);
     return r;
   };
   /* Budget label (Low / Mid / High budget), on collections and products. No label: nothing is shown, and the item
@@ -623,8 +636,10 @@
       } catch { previewEmCurso = null; show("vLogin"); return; }
       if(user) return;                                   // signed in meanwhile: the area takes over
       const disponivel = !!(r && r.id_curto);
-      $("#prevTitulo").textContent = disponivel ? "A collection that is selling right now" : "This collection is no longer available";
-      $("#prevTexto").textContent = disponivel
+      const prod = disponivel && r.produto === true;   // migration 0051; without it every preview is a collection, as before
+      $("#prevTitulo").textContent = prod ? "A product that is selling right now" : disponivel ? "A collection that is selling right now" : "This collection is no longer available";
+      $("#prevTexto").textContent = prod ? "Members see the store, the product link and a ready-to-launch kit for the product of the day."
+        : disponivel
         ? "Members see the store, the collection link and a ready-to-launch kit for every collection in the daily list."
         : "Collections leave the list when they stop working. Members get new ones every morning, each with the store and a ready-to-launch kit.";
       $("#prevCartao").innerHTML = disponivel ? cartaoPublico(r) : "";
@@ -641,6 +656,25 @@
     const ok = aprovada(r), mk = String(r.mercado_destaque||"").toUpperCase(), [adsL, adsV, adsT] = kpiAds(r);
     const t = String(r.tipo || "").trim() || nicho(r.nicho);
     const foto = r.tem_foto && C_RE.test(String(r.id_curto || "")) ? `<span class="prev-recorte"><img class="prev-blur" src="${FN_FOTO + esc(r.id_curto)}" alt="" decoding="async" data-foto></span><span class="prev-selo">Members see the full photo</span>` : "";
+    /* A product: the same safe fields, and only the ones that were measured (no "—", no score line without a score).
+       Never its title, its store or its link: colecao_publica() does not send them. */
+    if(r.produto === true){
+      const sub = [nicho(r.nicho), mk ? `best in ${emPais(mk)}` : "", platsSabidas(r).map(p => p === "meta" ? "Meta" : "Google").join(" + ")].filter(Boolean).map(esc).join(" · ");
+      const k = [], ads = adsSabidos(r), d = diasSabidos(r);
+      if(ads) k.push(`<div${ads[2] ? ` title="${esc(ads[2])}"` : ""}><dt>${ads[0]}</dt><dd>${ads[1]}</dd></div>`);
+      if(d != null) k.push(`<div><dt>Days live</dt><dd>${fmt(d)}</dd></div>`);
+      if(Number(r.alcance_eu) > 0) k.push(`<div><dt>Reach</dt>${kpiAlcance(r)}</div>`);
+      return `<article class="cc cc-prod" data-tipo="produto">
+      <div class="cc-photo"><span class="cc-ph">${iconeNicho(r)}</span>${foto}${ETIQUETA_PRODUTO}</div>
+      <div class="cc-body">
+        <div class="cc-title"><h3>${esc(t || "Product")}</h3>${sub ? `<span>${sub}</span>` : ""}</div>
+        <div class="cc-meta">${ponto(ok ? "ok" : "obs", rotulo(r, "Under observation"))}</div>
+        ${blocoPorque(r)}
+        ${k.length ? `<dl class="cc-kpis">${k.join("")}</dl>` : ""}
+        ${temScore(r) ? `<p class="cc-sub">Score <b>${score(r.score)}</b> out of 10${mk ? ` · strongest market: ${esc(pais(mk))}` : ""}</p>` : ""}
+      </div>
+    </article>`;
+    }
     return `<article class="cc">
       <div class="cc-photo"><span class="cc-ph">${iconeNicho(r)}</span>${foto}</div>
       <div class="cc-body">
@@ -713,14 +747,17 @@
   function renderTopo(rows){
     const n = rows.length, ok = rows.filter(aprovada).length, nov = rows.filter(r => situacao(r) === "nova").length, obs = n - ok - nov, kits = rows.filter(temKit).length, deHoje = listaDeHoje();
     const col = k => k + (k === 1 ? " collection" : " collections"), e = k => (k === 1 ? "is" : "are");
+    /* What the list holds, by type (never by position): "3 collections", "1 collection and 1 product", "1 product". */
+    const np = rows.filter(ehProduto).length, nc = n - np;
+    const quantos = np ? [nc ? col(nc) : "", np + (np === 1 ? " product" : " products")].filter(Boolean).join(" and ") : col(n);
     $("#hojeData").textContent = diaExtenso(new Date());
-    $("#hojeLista").textContent = !diaLista || deHoje ? "Today’s collections" : "Collections for " + dia(diaLista);
+    $("#hojeLista").textContent = np && !nc ? (!diaLista || deHoje ? "Today’s product" : "Product for " + dia(diaLista)) : !diaLista || deHoje ? "Today’s collections" : "Collections for " + dia(diaLista);
     if(!diaLista){ $("#hojeTitulo").textContent = saudacao() + ". No collections yet."; $("#hojeSub").textContent = HORA ? "They arrive every day at " + HORA + "." : ""; return; }
-    $("#hojeTitulo").textContent = !deHoje ? saudacao() + ". Today’s list is not in yet." : n ? `${saudacao()}. ${col(n)} ${e(n)} ready.` : saudacao() + ". No collections in today’s list.";
+    $("#hojeTitulo").textContent = !deHoje ? saudacao() + ". Today’s list is not in yet." : n ? `${saudacao()}. ${quantos} ${e(n)} ready.` : saudacao() + ". No collections in today’s list.";
     const partes = []; if(ok) partes.push(`${ok} ${e(ok)} approved`); if(nov) partes.push(`${nov} ${e(nov)} new (confirmation tomorrow)`); if(obs) partes.push(`${obs} ${e(obs)} under observation`);
     const frases = []; if(partes.length) frases.push((partes.length > 1 ? partes.slice(0, -1).join(", ") + " and " + partes.at(-1) : partes[0]) + ".");
     if(n) frases.push(kits === n ? (n === 1 ? "Its kit is ready to download." : "Every kit is ready to download.") : `${kits} of ${n} kits ${e(kits)} ready to download.`);
-    $("#hojeSub").textContent = (deHoje ? "" : `This is the most recent one, from ${dia(diaLista)}: ${col(n)}. `) + frases.join(" ");
+    $("#hojeSub").textContent = (deHoje ? "" : `This is the most recent one, from ${dia(diaLista)}: ${quantos}. `) + frases.join(" ");
   }
 
   /* Card photo: only the collection's own product photo, published by the research routine in the public bucket
@@ -761,14 +798,21 @@
   const blocoPorque = (r, cls) => { const t = porque(r); return t ? `<p class="why${cls ? " " + cls : ""}" title="${esc(t)}"><span class="why-l">Why it’s working</span><span class="why-t">${esc(t)}</span></p>` : ""; };
   const SETA = '<svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5 8.5 3.5M4.5 3.5h4v4"/></svg>';
 
+  /* 2026-12-23: the collections first (all of them: up to four a day until the routine moves to one), then the
+     product, each found by its tipo and never by its position. One of the two missing: only what there is, with no
+     empty card and no empty heading. */
   function renderFeed(){
-    const rows = porPreferencia(feedRows);
+    const rows = porPreferencia(feedRows), cols = rows.filter(ehColecao), prods = rows.filter(ehProduto);
     renderTopo(rows);
-    const vis = rows.filter(r => filtroHoje === "todas" || (filtroHoje === "ok") === aprovada(r));
-    $("#feed").innerHTML = vis.length ? `<div class="cc-grid">${vis.map(cartao).join("")}</div>`
-      : `<div class="empty">${!rows.length ? "No collections on this day." : filtroHoje === "ok" ? "No approved collections in this list." : "No collections under observation in this list."}</div>`;
+    const passa = r => filtroHoje === "todas" || (filtroHoje === "ok") === aprovada(r), vc = cols.filter(passa), vp = prods.filter(passa);
+    const tituloProd = !diaLista || listaDeHoje() ? "Today’s product" : "Product for " + dia(diaLista);
+    $("#feed").innerHTML = vc.length || vp.length
+      ? (vc.length ? `<div class="cc-grid" data-lista="colecoes">${vc.map(cartao).join("")}</div>` : "")
+        + (vp.length ? `<section class="td-prod" aria-label="${tituloProd}">${cols.length ? `<h2 class="sec-h">${tituloProd}</h2>` : ""}<div class="cc-grid" data-lista="produtos">${vp.map(cartaoDoProduto).join("")}</div></section>` : "")
+      : `<div class="empty">${!rows.length ? "No collections on this day." : filtroHoje === "ok" ? (prods.length ? "Nothing approved in this list." : "No approved collections in this list.") : (prods.length ? "Nothing under observation in this list." : "No collections under observation in this list.")}</div>`;
     /* numbers above the cards (counts of the whole list, whatever the filter) */
     const kpi = (id, v) => { const el = $(id); if(el) el.textContent = String(v); };
+    kpi("#kpiTotalL", prods.length ? "In today’s list" : "Collections today");
     kpi("#kpiTotal", rows.length); kpi("#kpiOk", rows.filter(aprovada).length); kpi("#kpiWatch", rows.filter(r => !aprovada(r)).length); kpi("#kpiKits", rows.filter(temKit).length);
   }
   $("#hojeFiltro").addEventListener("click", e => {
@@ -783,13 +827,13 @@
   const ANTERIORES = 4;
   function renderSemana(d){
     const sec = $("#semana"), vistos = new Set(feedRows.map(chave)), rows = [];
-    for(const r of feedTodos){ if(rows.length >= ANTERIORES) break; if(!d || r.dia >= d || !visivel(r)) continue; const k = chave(r); if(vistos.has(k)) continue; vistos.add(k); rows.push(r); }
+    for(const r of feedTodos){ if(rows.length >= ANTERIORES) break; if(!d || r.dia >= d || !visivel(r) || ehProduto(r)) continue; const k = chave(r); if(vistos.has(k)) continue; vistos.add(k); rows.push(r); }
     sec.hidden = !rows.length; if(!rows.length) return;
     $("#semanaBox").innerHTML = rows.map(linhaBib).join("");
     renderVerTodos();
   }
   /* "See all N": N is known once the Library has loaded (it also counts approved collections from before the platform). */
-  function renderVerTodos(){ const a = $("#semanaTodos"); if(a) a.textContent = verdes ? `See all ${biblioteca().length} →` : "See all →"; }
+  function renderVerTodos(){ const a = $("#semanaTodos"); if(a) a.textContent = verdes ? `See all ${biblioteca().filter(ehColecao).length} →` : "See all →"; }
   function linhaBib(r){
     const ok = aprovada(r), mk = String(r.mercado_destaque||"").toUpperCase(), st = rotulo(r, "Observing");
     const kit = r.zip_path ? `<button class="lkit" type="button" data-zip="${esc(r.zip_path)}" aria-label="Download the kit of ${esc(titulo(r))}">Kit</button>` : `<span></span>`;
@@ -836,6 +880,42 @@
         <dl class="cc-kpis"><div${adsT ? ` title="${esc(adsT)}"` : ""}><dt>${adsL}</dt><dd>${adsV}</dd></div><div><dt>Days live</dt><dd>${kpiDias(r)}</dd></div>${Number(r.alcance_eu) > 0 ? `<div><dt>Reach</dt>${kpiAlcance(r)}</div>` : ""}${temScore(r) ? `<div title="Score ${score(r.score)} out of 10"><dt>Score</dt><dd>${score(r.score)}</dd></div>` : ""}</dl>
         ${ok ? "" : `<p class="cc-note">Test with a small budget, or wait for tomorrow’s re-check.</p>`}
         <div class="cc-acts">${kit}${lk ? `<a class="cc-btn bl" href="${esc(lk.href)}" target="_blank" rel="noopener" title="Opens the collection on the store, in a new tab">Store ${SETA}</a>` : ""}${botaoGuardar(r, "cc-btn bl")}</div>
+      </div>
+    </article>`;
+  }
+
+  /* The product of the day (tipo = 'produto'), with the "Product" label on its photo. Only what the row carries:
+     a platform when the row names one or has ads counted there (never the "Meta" assumed for old collections), ads
+     and days when they are above zero (a 0 here is "not measured"), reach, score and price when they exist. A row
+     with nothing measured is a title, its status and its kit. No Save button: Saved follows the daily ad history of
+     collections, and a product has none. */
+  const ligacaoProduto = r => ligacao({ link_colecao: r.link_produto || r.link_colecao });
+  const platsSabidas = r => { const p = (Array.isArray(r.plataformas) ? r.plataformas : []).map(s => String(s).toLowerCase()).filter(s => s === "meta" || s === "google");
+    if(p.length) return [...new Set(p)]; const d = []; if(Number(metaAds(r)) > 0) d.push("meta"); if(Number(googleAds(r)) > 0) d.push("google"); return d; };
+  const adsSabidos = r => (Number(metaAds(r)) || 0) + (Number(googleAds(r)) || 0) > 0 ? kpiAds(r) : null;
+  const diasSabidos = r => { const n = diasAgora(r); if(n != null) return n; const d = Number(r.dias_ativo); return r.dias_ativo != null && r.dias_ativo !== "" && d > 0 ? d : null; };
+  const kpisDoProduto = r => {
+    const k = [], ads = adsSabidos(r), d = diasSabidos(r), precos = faixaPrecos(r);
+    if(ads) k.push(`<div${ads[2] ? ` title="${esc(ads[2])}"` : ""}><dt>${ads[0]}</dt><dd>${ads[1]}</dd></div>`);
+    if(d != null) k.push(`<div><dt>Days live</dt><dd>${fmt(d)}</dd></div>`);
+    if(Number(r.alcance_eu) > 0) k.push(`<div><dt>Reach</dt>${kpiAlcance(r)}</div>`);
+    if(temScore(r)) k.push(`<div title="Score ${score(r.score)} out of 10"><dt>Score</dt><dd>${score(r.score)}</dd></div>`);
+    if(precos) k.push(`<div><dt>Price</dt><dd>${esc(precos)}</dd></div>`);
+    return k.length ? `<dl class="cc-kpis">${k.join("")}</dl>` : "";
+  };
+  const ETIQUETA_PRODUTO = '<span class="tipo-p">Product</span>';
+  function cartaoDoProduto(r){
+    const ok = aprovada(r), lk = ligacaoProduto(r), sub = [nicho(r.nicho), platsSabidas(r).map(p => p === "meta" ? "Meta" : "Google").join(" + ")].filter(Boolean).map(esc).join(" · ");
+    const kit = r.zip_path ? `<button class="cc-btn bd" type="button" data-zip="${esc(r.zip_path)}">Download kit</button>`
+      : `<span class="cc-btn off">Kit being prepared</span>`;
+    return `<article class="cc cc-prod"${attrC(r)} data-tipo="produto">
+      <div class="cc-photo"><span class="cc-ph">${iconeNicho(r)}</span>${imagem(r)}${ETIQUETA_PRODUTO}</div>
+      <div class="cc-body">
+        <div class="cc-title"><h3>${esc(titulo(r))}</h3>${sub ? `<span>${sub}</span>` : ""}</div>
+        <div class="cc-meta">${ponto(ok ? "ok" : "obs", rotulo(r, "Observing"))}${chipMercado(r)}${chipOrc(r)}</div>
+        ${kpisDoProduto(r)}
+        ${ok ? "" : `<p class="cc-note">Test with a small budget first.</p>`}
+        <div class="cc-acts">${kit}${lk ? `<a class="cc-btn bl" href="${esc(lk.href)}" target="_blank" rel="noopener" title="Opens the product on the store, in a new tab">Product page ${SETA}</a>` : ""}</div>
       </div>
     </article>`;
   }
@@ -1183,18 +1263,20 @@
   function metaLinha(r){
     const sm = scoreMercado(r), parou = r.ainda_a_anunciar === false;
     const anuncia = parouSelo(r) ? "" : parou ? ponto("off", "No longer advertising", r.terminada_em ? `Stopped advertising on ${diaMes(r.terminada_em)}` : "") : r.ainda_a_anunciar === true ? ponto("ok", "Still active") : "";
-    return `<p class="cp-meta">${[ponto(aprovada(r) ? "ok" : "obs", rotulo(r, "Observing")), anuncia, `<span>${esc(nicho(r.nicho))}</span>`, sm.mk ? `<span>Best market ${esc(pais(sm.mk))}</span>` : "", chipOrc(r)].filter(Boolean).join("")}</p>`;
+    return `<p class="cp-meta">${[ehProduto(r) ? ETIQUETA_PRODUTO : "", ponto(aprovada(r) ? "ok" : "obs", rotulo(r, "Observing")), anuncia, nicho(r.nicho) ? `<span>${esc(nicho(r.nicho))}</span>` : "", sm.mk ? `<span>Best market ${esc(pais(sm.mk))}</span>` : "", chipOrc(r)].filter(Boolean).join("")}</p>`;
   }
   /* One row of numbers: Score · ads · Days running · EU reach · Store prices · Demand. A number without data has no cell. */
   function faixa(r){
     const [adsL, adsV, adsT] = kpiAds(r), precos = faixaPrecos(r), c = [];
     const cel = (nome, v, extra, dica) => c.push(`<div${dica ? ` title="${esc(dica)}"` : ""}><dt>${nome}</dt><dd>${v}${extra ? `<small>${extra}</small>` : ""}</dd></div>`);
     const parou = r.ainda_a_anunciar === false, n = parou ? r.dias_ativo : (diasAgora(r) ?? r.dias_ativo), nt = Number(r.trends_total) > 0;
+    const prod = ehProduto(r), dp = prod ? diasSabidos(r) : null;   // a product: only what was measured (a 0 is left out)
     if(temScore(r)) cel("Score", score(r.score), "/ 10");
-    if(adsV !== "—") cel(adsL, adsV, "", adsT);
-    if(n != null && n !== "" && Number.isFinite(Number(n))) cel("Days running", fmt(n), parou ? "when sent" : "");
+    if(prod ? adsSabidos(r) : adsV !== "—") cel(adsL, adsV, "", adsT);
+    if(prod){ if(dp != null) cel("Days running", fmt(dp)); }
+    else if(n != null && n !== "" && Number.isFinite(Number(n))) cel("Days running", fmt(n), parou ? "when sent" : "");
     if(Number(r.alcance_eu) > 0) cel("EU reach", fmt(r.alcance_eu), "", "People reached by its Meta ads in the EU");
-    if(precos) cel("Store prices", esc(precos));
+    if(precos) cel(prod ? "Price" : "Store prices", esc(precos));
     if(r.trends_validados != null) cel("Demand", nt ? `${esc(r.trends_validados)} / ${esc(r.trends_total)}` : esc(r.trends_validados), nt || Number(r.trends_validados) !== 1 ? "markets" : "market", "Markets where search demand was confirmed");
     return `<dl class="nums cp-nums"${c.length ? "" : " hidden"}>${c.join("")}</dl>`;
   }
@@ -1226,24 +1308,27 @@
       return;
     }
     const r = Object.assign({}, rows[0], { entrou_em: rows.reduce((m, x) => !m || String(x.dia) < m ? String(x.dia) : m, "") });
-    const lib = verdes ? biblioteca().find(x => chave(x) === chave(r)) : null;
+    /* A product (tipo = 'produto') opens on this same page, by the same /c/<id>: its kit, its photos and its prompts
+       (colecao_kit). It takes nothing from the approved archive, which holds collections only. */
+    const prod = ehProduto(r);
+    const lib = verdes && !prod ? biblioteca().find(x => chave(x) === chave(r)) : null;
     if(lib) Object.assign(r, { data_aprovacao: lib.data_aprovacao, ainda_a_anunciar: lib.ainda_a_anunciar, ultima_verificacao: lib.ultima_verificacao, anuncios_ultima_verificacao: lib.anuncios_ultima_verificacao });
     if(terminadas.has(linkDe(r))) Object.assign(r, { ainda_a_anunciar: false, terminada_em: terminadas.get(linkDe(r)) });
-    const lk = ligacao(r), t = titulo(r), porqueT = porque(r);
+    const lk = prod ? ligacaoProduto(r) : ligacao(r), t = titulo(r), porqueT = porque(r);
     const pagina = /^\d{5,20}$/.test(String(r.meta_page_id || "")) ? String(r.meta_page_id) : "";
     const kit = cls => r.zip_path ? `<button class="${cls}" type="button" data-zip="${esc(r.zip_path)}">Download kit</button>`
       : `<span class="${cls} off">Kit being prepared</span>`;
     document.title = `${t} · ProvenDrop`;
-    box.innerHTML = `<div class="cp-page" data-c="${esc(id)}">${voltar}
+    box.innerHTML = `<div class="cp-page" data-c="${esc(id)}"${prod ? ' data-tipo="produto"' : ""}>${voltar}
       <header class="cp-head">
         <div class="cp-id"><div class="cp-tit"><h1>${esc(t)}</h1>${seloTitulo(r)}</div>${metaLinha(r)}${sinaisPagina(r)}</div>
-        <div class="cp-acts"><span class="cp-sv" data-sv-pag="${esc(linkDe(r))}">${botaoGuardar(r, "cc-btn bl")}</span>${lk ? `<a class="cc-btn bl" href="${esc(lk.href)}" target="_blank" rel="noopener" data-ev="colecao_aberta">Open store collection ${SETA}</a>` : ""}${pagina ? `<a class="cc-btn bl" href="${esc(ADLIB(pagina))}" target="_blank" rel="noopener noreferrer" data-ev="anuncios_abertos">See their ads ${SETA}</a>` : ""}${kit("cc-btn bd cp-kit-top")}</div>
+        <div class="cp-acts">${prod ? "" : `<span class="cp-sv" data-sv-pag="${esc(linkDe(r))}">${botaoGuardar(r, "cc-btn bl")}</span>`}${lk ? `<a class="cc-btn bl" href="${esc(lk.href)}" target="_blank" rel="noopener" data-ev="colecao_aberta">${prod ? "Open product page" : "Open store collection"} ${SETA}</a>` : ""}${pagina ? `<a class="cc-btn bl" href="${esc(ADLIB(pagina))}" target="_blank" rel="noopener noreferrer" data-ev="anuncios_abertos">See their ads ${SETA}</a>` : ""}${kit("cc-btn bd cp-kit-top")}</div>
       </header>
       ${faixa(r)}
       ${porqueT ? `<p class="cp-whyline cp-o-why"><b>Why it’s working</b><span class="cp-why">${esc(porqueT)}</span>${r.ainda_a_anunciar === false ? ' <span class="cp-why-s">The store has stopped advertising since then.</span>' : ""}<span class="cp-why-d">${analise(r)}</span></p>` : ""}
       ${abas()}
       <div class="cp-cols" role="tabpanel" data-cpainel="overview">
-        <div class="cp-left"><section class="cp-galeria" id="colGaleria"></section></div>
+        <div class="cp-left"><section class="cp-galeria" id="colGaleria"></section>${prod ? '<section class="cp-sec cp-pr" id="colPrompts" hidden></section>' : ""}</div>
         <div class="cp-grid">${graficoAnuncios(rows, r)}<p class="cp-wa-line" data-wa-resumo hidden></p>${tabelaMercados(r)}${datas(r)}</div>
       </div>
       <section class="cp-wa" role="tabpanel" data-cpainel="ads" hidden></section>
@@ -1251,7 +1336,7 @@
     galeria(r, null);
     carregarKitPagina(id, r);
     carregarGraficoPagina(id, r);
-    carregarWinningAds(id, r, rows);
+    if(!prod) carregarWinningAds(id, r, rows);
   }
   /* ── winning ads (2026-12-06; migration 0035) ──────── */
   /* Up to three Meta ads of the collection that have been running the longest (colecao_winning_ads: one row per
@@ -1329,12 +1414,28 @@
   }
   /* All reference photos of the collection (colecao_kit, migration 0024), for members whose plan is running; in the
      free trial they stay in the kit. The prompts are in the kit too: the page no longer shows them (2026-12-05). */
+  /* A product page also shows its two prompts (2026-12-23), from the same row of colecao_kit: Creative and Video in
+     tabs, one Copy button. Without prompts the section stays out of the page. In the free trial the database does not
+     serve colecao_kit: a line says they are in the kit. */
+  function blocoPrompts(pc, pv){
+    const lista = [["Creative", pc], ["Video", pv]].filter(x => x[1]);
+    const tabs = lista.length > 1 ? `<div class="cp-tabs" role="tablist" aria-label="Prompts">${lista.map((x, i) => `<button type="button" role="tab" class="cp-tab" aria-selected="${i === 0}" data-ptab="${i}">${x[0]}</button>`).join("")}</div>` : `<h2 class="cp-lbl">${lista[0][0]} prompt</h2>`;
+    return `<div class="cp-pr-h">${tabs}<button class="cc-btn bl cp-copy" type="button" data-copiar>Copy</button></div>
+      ${lista.map((x, i) => `<pre data-ppre="${i}"${i ? " hidden" : ""}>${esc(x[1])}</pre>`).join("")}${lista.some(x => x[1].length > 260) ? '<button class="cp-pr-mais" type="button" data-mais>Show all</button>' : ""}`;
+  }
+  const copiar = async t => {
+    try { await navigator.clipboard.writeText(t); return true; }
+    catch { try { const a = document.createElement("textarea"); a.value = t; a.setAttribute("readonly", ""); a.style.cssText = "position:fixed;opacity:0"; document.body.appendChild(a); a.select(); const ok = document.execCommand("copy"); a.remove(); return ok; } catch { return false; } }
+  };
   async function carregarKitPagina(id, r){
-    if(emTeste()) return;
+    const prod = ehProduto(r), caixa = () => (prod ? $("#colPrompts") : null);
+    if(emTeste()){ const b = caixa(); if(b){ b.innerHTML = '<h2 class="cp-lbl">Prompts</h2><p class="cp-gal-n">During the free trial the prompts and all reference photos are in the kit. They show here when your plan starts.</p>'; b.hidden = false; } return; }
     let k = null;
-    try { const { data, error } = await sb.from("colecao_kit").select("fotos").eq("id_curto", id).maybeSingle(); if(!error) k = data; } catch { /* network: keep what is shown */ }
+    try { const { data, error } = await sb.from("colecao_kit").select(prod ? "fotos,prompt_criativos,prompt_video" : "fotos").eq("id_curto", id).maybeSingle(); if(!error) k = data; } catch { /* network: keep what is shown */ }
     if(colAtual !== id) return;   // the member already left this page
     if(k && Array.isArray(k.fotos) && k.fotos.length) galeria(r, k.fotos);
+    const b = caixa(), pc = String(k?.prompt_criativos || "").trim(), pv = String(k?.prompt_video || "").trim();
+    if(b && (pc || pv)){ b.innerHTML = blocoPrompts(pc, pv); b.hidden = false; }
   }
   /* Opens the page. historico: "push" (from a click), "replace" (from a shared link) or false (back/forward). */
   function abrirPagina(id, historico = "push"){
@@ -1369,6 +1470,12 @@
   document.addEventListener("click", e => {
     const v = e.target.closest("[data-voltar]");
     if(v){ e.preventDefault(); if(colAberta && history.state && history.state.c){ history.back(); } else { fecharPagina(); go("hoje", "replace"); } return; }
+    const cp = e.target.closest("[data-copiar]");
+    if(cp){ const t = cp.closest(".cp-pr").querySelector("pre:not([hidden])").textContent; copiar(t).then(okC => { cp.textContent = okC ? "Copied" : "Copy failed"; setTimeout(() => { cp.textContent = "Copy"; }, 2000); }); window.pdTrack("prompt_copiado", { id_curto: colAtual || "" }); return; }
+    const pt = e.target.closest("[data-ptab]");
+    if(pt){ const p = pt.closest(".cp-pr"); p.querySelectorAll("[data-ptab]").forEach(b => b.setAttribute("aria-selected", String(b === pt))); p.querySelectorAll("[data-ppre]").forEach(x => { x.hidden = x.dataset.ppre !== pt.dataset.ptab; }); return; }
+    const pm = e.target.closest(".cp-pr [data-mais]");
+    if(pm){ const p = pm.closest(".cp-pr"); p.classList.toggle("aberto"); pm.textContent = p.classList.contains("aberto") ? "Show less" : "Show all"; return; }
     const ct = e.target.closest("[data-ctab]");
     if(ct){ const pg = ct.closest(".cp-page"), k = ct.dataset.ctab; pg.querySelectorAll("[data-ctab]").forEach(b => b.setAttribute("aria-selected", String(b === ct))); pg.querySelectorAll("[data-cpainel]").forEach(x => { x.hidden = x.dataset.cpainel !== k; }); return; }
     const wv = e.target.closest("[data-wa-ver]");
@@ -2279,6 +2386,15 @@
     return [...porChave.values()].sort((a, b) => ((b.ainda_a_anunciar === true) - (a.ainda_a_anunciar === true)) || ((Number(b.score) || 0) - (Number(a.score) || 0)) || String(b.enviado_em||"").localeCompare(String(a.enviado_em||"")));
   }
   ["#fNicho","#fPais","#fOrc","#fPlat","#fAtivas","#fGrowing","#fTodos"].forEach(s => $(s).addEventListener("change", renderArquivo));
+  /* Type (2026-12-23): All / Collections / Products. The Library lists every row of feed_dia that is still visible,
+     whatever its type; a withdrawn row (retirada) stays out, product or collection. */
+  let filtroTipo = "";
+  $("#fTipo").addEventListener("click", e => {
+    const b = e.target.closest("[data-t]"); if(!b) return;
+    filtroTipo = b.dataset.t;
+    document.querySelectorAll("#fTipo [data-t]").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+    renderArquivo();
+  });
   /* Search (2026-12-05): by collection name and niche, on the rows already loaded. */
   $("#fBusca").addEventListener("input", renderArquivo);
 
@@ -2335,20 +2451,35 @@
     const n = $("#fNicho").value, p = $("#fPais").value, orc = $("#fOrc").value, pl = $("#fPlat").value, so = $("#fAtivas").checked, sg = $("#fGrowing").checked, q = $("#fBusca").value.trim().toLowerCase();
     const temPref = prefNichos().size > 0, todos = !temPref || $("#fTodos").checked;
     $("#fTodosWrap").hidden = !temPref;
-    const filtradas = biblioteca().filter(r => (todos || ehPref(r)) && (!q || (titulo(r) + " " + nicho(r.nicho)).toLowerCase().includes(q)) && (!n || r.nicho === n) && (!p || String(r.mercado_destaque||"").toUpperCase() === p) && (!orc || orcDe(r) === orc) && plataformaOk(r, pl) && (!so || r.ainda_a_anunciar === true) && (!sg || seloDe(r)?.tipo === "growing"));
+    const tipoOk = r => !filtroTipo || (filtroTipo === "produtos") === ehProduto(r);
+    const filtradas = biblioteca().filter(r => tipoOk(r) && (todos || ehPref(r) || (ehProduto(r) && !r.nicho)) && (!q || (titulo(r) + " " + nicho(r.nicho)).toLowerCase().includes(q)) && (!n || r.nicho === n) && (!p || String(r.mercado_destaque||"").toUpperCase() === p) && (!orc || orcDe(r) === orc) && plataformaOk(r, pl) && (!so || r.ainda_a_anunciar === true) && (!sg || seloDe(r)?.tipo === "growing"));
     /* A chosen column replaces the default order; otherwise your niches first (stable: keeps "still advertising, then score"). */
     const rows = ordemLib ? ordenarLib(filtradas) : filtradas.sort((a, b) => ehPref(b) - ehPref(a));
     $("#fOrdem").value = ordemLib ? `${ordemLib.col}:${ordemLib.dir}` : "";
-    if(!rows.length){ $("#arqBox").innerHTML = `<div class="empty">${temPref && !todos ? "No collections in your niches match these filters. Tick “Show all” to see the other niches." : "No collections match these filters."}</div>`; return; }
+    if(!rows.length){ $("#arqBox").innerHTML = `<div class="empty">${filtroTipo === "produtos" ? "No products match these filters." : temPref && !todos ? "No collections in your niches match these filters. Tick “Show all” to see the other niches." : "No collections match these filters."}</div>`; return; }
+    /* a product row: the "Product" label, and only what was measured (an empty cell, never "—" or an invented 0) */
+    const cabNome = filtroTipo === "produtos" ? "Product" : rows.some(ehProduto) ? "Name" : "Collection";
     /* A dense table (2026-12-05): photo, name and "niche · sent <day>" | market | ads | trend badge | days | score |
        status (a dot and a text) | Save, Kit and Open. On a phone it is a compact list: photo, name, market, ads and badge.
        A Growing badge is not in its column: it is the first thing of the row, above the name (2026-12-07). */
-    $("#arqBox").innerHTML = `<table class="lib"><thead><tr>${cab("collection", "Collection")}<th>Market</th>${cab("ads", "Ads", "r", "Active ads at the last check (or when sent)")}<th>Trend</th>${cab("days", "Days", "r", "Days advertising")}${cab("score", "Score", "r")}${cab("status", "Status", "lib-hst")}<th><span class="sr-only">Kit and collection page</span></th></tr></thead><tbody>${rows.map(r => {
+    $("#arqBox").innerHTML = `<table class="lib"><thead><tr>${cab("collection", cabNome)}<th>Market</th>${cab("ads", "Ads", "r", "Active ads at the last check (or when sent)")}<th>Trend</th>${cab("days", "Days", "r", "Days advertising")}${cab("score", "Score", "r")}${cab("status", "Status", "lib-hst")}<th><span class="sr-only">Kit and collection page</span></th></tr></thead><tbody>${rows.map(r => {
       const n = r.ainda_a_anunciar === false ? r.dias_ativo : (diasAgora(r) ?? r.dias_ativo), id = C_RE.test(String(r.id_curto || "")) ? String(r.id_curto) : "";
       const ads = r.anuncios_ultima_verificacao != null ? fmt(r.anuncios_ultima_verificacao) : r.anuncios_ativos != null ? fmt(r.anuncios_ativos) : "", enviado = diaMes(r.enviado_em);
       const kit = r.zip_path ? `<button class="lkit" type="button" data-zip="${esc(r.zip_path)}" aria-label="Download the kit of ${esc(titulo(r))}">Kit</button>` : "";
       /* the badge already says "No longer advertising": the status is the short "Ended", not the same words twice */
       const st = parouSelo(r) ? ponto("off", "Ended", r.terminada_em ? `Stopped advertising on ${diaMes(r.terminada_em)}` : "") : chipEstado(r, false);
+      if(ehProduto(r)){
+        const a = adsSabidos(r), d = diasSabidos(r), sub = [nicho(r.nicho) ? esc(nicho(r.nicho)) : "", enviado ? `sent ${esc(enviado)}` : "", orcDe(r) ? chipOrc(r) : ""].filter(Boolean).join(" · ");
+        return `<tr${attrC(r)} data-tipo="produto">
+        <td class="lib-c"><span class="lib-col"><span class="lthumb">${iconeNicho(r)}${imagem(r)}</span><span class="min-w-0"><b class="lib-n" title="${esc(titulo(r))}">${esc(titulo(r))}</b><span class="sub">${ETIQUETA_PRODUTO}${sub ? " " + sub : ""}</span></span></span></td>
+        <td class="lib-mk">${chipMercado(r)}</td>
+        <td class="n lib-a r">${a ? a[1] + '<span class="lib-u"> ads</span>' : ""}</td>
+        <td class="lib-t"></td>
+        <td class="n lib-d r">${d != null ? fmt(d) : ""}</td>
+        <td class="n lib-sc r">${temScore(r) ? `<b>${score(r.score)}</b>` : ""}</td>
+        <td class="lib-st">${st}</td>
+        <td class="lib-k">${kit}${id ? `<a class="lopen" href="/app.html?c=${esc(id)}" data-abrir="${esc(id)}" aria-label="Open ${esc(titulo(r))}">Open</a>` : ""}</td>
+      </tr>`; }
       return `<tr${attrC(r)}>
         <td class="lib-c"><span class="lib-col"><span class="lthumb">${iconeNicho(r)}${imagem(r)}</span><span class="min-w-0">${seloTopo(r, "lib-selo")}<b class="lib-n" title="${esc(titulo(r))}">${esc(titulo(r))}</b><span class="sub">${esc(nicho(r.nicho))}${enviado ? ` · sent ${esc(enviado)}` : ""}${orcDe(r) ? " · " + chipOrc(r) : ""}</span></span></span></td>
         <td class="lib-mk">${chipMercado(r)}</td>
@@ -2534,7 +2665,7 @@
   const NICHO_IMG = { "Roupa Feminina": "/assets/home/s0.webp", "Roupa Masculina": "/assets/home/s1.webp", "House Decor": "/assets/home/s6.webp" };
   function renderPrefsForm(){
     const n = new Set(sub?.nichos||[]), conta = {};
-    if(!emTeste()){ const vistas = new Set(); for(const r of (verdes ? biblioteca() : feedTodos.filter(visivel))){ const k = chave(r); if(vistas.has(k)) continue; vistas.add(k); conta[r.nicho] = (conta[r.nicho] || 0) + 1; } }
+    if(!emTeste()){ const vistas = new Set(); for(const r of (verdes ? biblioteca() : feedTodos.filter(visivel)).filter(ehColecao)){ const k = chave(r); if(vistas.has(k)) continue; vistas.add(k); conta[r.nicho] = (conta[r.nicho] || 0) + 1; } }
     const temConta = !emTeste() && feedTodos.length > 0;
     $("#prefNichos").innerHTML = NICHOS.map(([v,l]) => { const c = conta[v] || 0;
       return `<button type="button" class="pn${n.has(v) ? " on" : ""}" role="checkbox" aria-checked="${n.has(v)}" data-nicho="${esc(v)}"><span class="pn-img"><img src="${NICHO_IMG[v] || ""}" alt="" width="480" height="480" loading="lazy" decoding="async" data-foto></span><span class="pn-ck" aria-hidden="true">✓</span><span class="pn-t"><b>${esc(l)}</b>${temConta ? `<span>${c} ${c === 1 ? "collection" : "collections"} in the Library</span>` : ""}</span></button>`; }).join("");
@@ -2663,7 +2794,7 @@
     const box = $("#contaRecebidas"), desde = String(sub?.criado_em || "").slice(0, 10);
     if(!box) return;
     if(emTeste() || !/^\d{4}-\d{2}-\d{2}$/.test(desde) || !feedTodos.length){ box.hidden = true; return; }
-    const vistas = new Set(); for(const r of feedTodos){ if(visivel(r) && String(r.dia) >= desde) vistas.add(chave(r)); }
+    const vistas = new Set(); for(const r of feedTodos){ if(visivel(r) && ehColecao(r) && String(r.dia) >= desde) vistas.add(chave(r)); }
     box.hidden = vistas.size === 0; $("#contaRecebidasN").textContent = fmt(vistas.size);
     $("#contaRecebidasT").textContent = (vistas.size === 1 ? "collection" : "collections") + " received since you joined";
   }
