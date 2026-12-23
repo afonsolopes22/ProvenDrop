@@ -37,6 +37,8 @@ comment on column public.feed_dia.link_produto is 'URL do produto (só quando ti
 -- Pré-visualização pública de /c/<id> (0019): a mesma função, com mais um campo, "produto" (true quando a linha é um
 -- produto), para a página dizer "A product…" em vez de "A collection…". Continua a não devolver a loja, o domínio,
 -- o link nem o título exato. (A chave "tipo" já existia e é outra coisa: o tipo de artigo tirado da frase.)
+-- Num produto a frase "Why it's working" e o tipo de artigo NÃO saem: a frase de um produto tende a dizer o nome
+-- do produto, e o nome chega para encontrar a loja. A pré-visualização de um produto mostra só o nicho e os números.
 create or replace function public.colecao_publica(p_id text)
 returns jsonb
 language plpgsql
@@ -65,6 +67,7 @@ begin
     or lower(porque) ~ '(https?:|www\.|/collections/|/products/|\.(com|net|shop|store|co|io|de|fr|it|es|nl|uk|pt)\M)') then
     porque := null;
   end if;
+  if r.tipo = 'produto' then porque := null; end if;   -- a product: never its sentence (it tends to name the product)
   -- Product type: the sentence up to the first ";" or ",", without the price part (" at …", " under …", …).
   if porque is not null then
     tipo := btrim(regexp_replace(split_part(split_part(porque, ';', 1), ',', 1), '\s+(at|under|from|for|with|around|over|between|in)\s.*$', '', 'i'));

@@ -890,7 +890,10 @@
      with nothing measured is a title, its status and its kit. No Save button: Saved follows the daily ad history of
      collections, and a product has none. */
   const ligacaoProduto = r => ligacao({ link_colecao: r.link_produto || r.link_colecao });
-  const platsSabidas = r => { const p = (Array.isArray(r.plataformas) ? r.plataformas : []).map(s => String(s).toLowerCase()).filter(s => s === "meta" || s === "google");
+  /* the publisher fills plataformas with ["meta"] and the ads with 0 when a product has no ad count: without ads
+     above zero no platform is known */
+  const platsSabidas = r => { if(!((Number(metaAds(r)) || 0) + (Number(googleAds(r)) || 0) > 0)) return [];
+    const p = (Array.isArray(r.plataformas) ? r.plataformas : []).map(s => String(s).toLowerCase()).filter(s => s === "meta" || s === "google");
     if(p.length) return [...new Set(p)]; const d = []; if(Number(metaAds(r)) > 0) d.push("meta"); if(Number(googleAds(r)) > 0) d.push("google"); return d; };
   const adsSabidos = r => (Number(metaAds(r)) || 0) + (Number(googleAds(r)) || 0) > 0 ? kpiAds(r) : null;
   const diasSabidos = r => { const n = diasAgora(r); if(n != null) return n; const d = Number(r.dias_ativo); return r.dias_ativo != null && r.dias_ativo !== "" && d > 0 ? d : null; };
