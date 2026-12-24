@@ -273,31 +273,34 @@ const CENAS = {
       }
     },
   },
-  /* Today: the cards of the day, with the trend badge, the signals ("Dropping fast", "Competition") and the budget label */
+  /* Today (2026-12-24: one collection + one product): the collection card with its trend badge, signal and budget
+     label, then the product of the day with its "Product" label, budget label and "Product page" button */
   today: {
     async preparar(p, base, a, vp, m){
       await abrirHoje(p, base, a);
-      /* the first frame is the poster of the tab: it already shows the cards with their badges */
+      /* the first frame is the poster of the tab: it already shows the collection card with its badges */
       await a.saltar(await a.topo(m ? CARTAO + " .cc-body" : CARTAO, m ? 250 : 84)); await a.parado();
       await a.por(vp.width * (m ? .7 : .6), vp.height * (m ? .75 : .3));
     },
     async cena(p, a, vp, m){
+      const PROD = cartao("BCLPF2");
       await espera(p, m ? 500 : 700);
       if(m){
         await Promise.all([a.rolar(await a.topo(CARTAO + " .cc-body", 84), 900), a.deslizar(vp.width * .7, vp.height * .6, 800)]);
         await espera(p, 1100);
-        await Promise.all([a.rolar(await a.topo(cartao("CABLE2") + " .cc-body", 96), 1300), a.deslizar(vp.width * .66, vp.height * .66, 1100)]);
-        await espera(p, 800);
-        await Promise.all([a.rolar(await a.topo(cartao("PUFFR2") + " .cc-body", 96), 1300), a.deslizar(vp.width * .7, vp.height * .6, 1100)]);
-        await a.ate(cartao("PUFFR2") + ' [data-sinal="queda"]', 500, 20, 4);
+        await Promise.all([a.rolar(await a.topo(PROD, 96), 1300), a.deslizar(vp.width * .66, vp.height * .66, 1100)]);
+        await espera(p, 900);
+        await Promise.all([a.rolar(await a.topo(PROD + " .cc-body", 96), 1300), a.deslizar(vp.width * .7, vp.height * .6, 1100)]);
+        await a.ate(PROD + " .orc", 500, 20, 4);
         await espera(p, 1300);
       } else {
         await a.ate(CARTAO + ' [data-selo="growing"]', 900, 10, 4); await espera(p, 650);
         await a.ate(CARTAO + ' [data-sinal="expansao"]', 450, 10, 4); await espera(p, 550);
-        await a.ate(cartao("CABLE2") + " .orc", 650, 0, 4); await espera(p, 550);
-        await a.ate(cartao("PUFFR2") + ' [data-selo="slowing"]', 650, 10, 4); await espera(p, 450);
-        await a.ate(cartao("PUFFR2") + ' [data-sinal="queda"]', 350, 10, 4); await espera(p, 550);
-        await a.ate(cartao("PUFFR2") + ' [data-sinal="concorrencia"]', 350, 10, 4);
+        await a.ate(CARTAO + " .orc", 550, 0, 4); await espera(p, 550);
+        await Promise.all([a.rolar(await a.topo(PROD, 150), 1100), a.deslizar(vp.width * .5, vp.height * .5, 1000)]);
+        await a.ate(PROD + " .tipo-p", 700, 10, 4); await espera(p, 650);
+        await a.ate(PROD + " .orc", 650, 0, 4); await espera(p, 550);
+        await a.ate(PROD + " .cc-acts .bl", 550, 10, 4);
         await espera(p, 1200);
       }
     },
@@ -386,7 +389,7 @@ const CENAS = {
 };
 const ESPERADO = {   // checked after each scene: the recording is refused when the page is not in the expected state
   hero: p => p.evaluate(() => { const b = document.getElementById("colBox"), t = s => b.querySelector(s)?.textContent || ""; return !document.getElementById("tColecao").hidden && /Camel wool coats/.test(t("h1")) && /7\.4/.test(t(".cp-nums")) && /38/.test(t(".cp-nums")) && /Expanding: DE, FR/.test(t(".cp-sinais")) && /Low · 2 stores in IT/.test(t(".cp-sinais")) && /Next market to test: ES/.test(t(".cp-prox")) && /Italy/.test(t(".cp-meta")); }),
-  today: p => p.evaluate(() => { const f = document.getElementById("feed"), n = s => f.querySelectorAll(s).length; return !document.getElementById("tHoje").hidden && n(".cc[data-c]") === 4 && n('[data-selo="growing"]') === 1 && n('[data-selo="slowing"]') === 1 && n('[data-sinal="queda"]') === 1 && n('[data-sinal="expansao"]') === 1 && n('[data-sinal="concorrencia"]') === 4 && n(".orc") === 4; }),
+  today: p => p.evaluate(() => { const f = document.getElementById("feed"), n = s => f.querySelectorAll(s).length; return !document.getElementById("tHoje").hidden && n(".cc[data-c]") === 2 && n('.cc[data-tipo="produto"]') === 1 && n(".tipo-p") === 1 && n('[data-selo="growing"]') === 1 && n('[data-sinal="expansao"]') === 1 && n(".orc") === 2; }),
   colecao: p => p.evaluate(() => { const b = document.getElementById("colBox"); return b.querySelector('[data-ctab="ads"]').getAttribute("aria-selected") === "true" && b.querySelectorAll('[data-cpainel="ads"] .wa li').length === 3 && [...b.querySelectorAll("[data-zip]")].every(x => !x.disabled); }),
   produtos: p => p.evaluate(() => !document.getElementById("tProduto").hidden && /Quilted puffer vest/.test(document.querySelector("#prodBox h1")?.textContent || "") && /High budget/.test(document.getElementById("prodBox").textContent)),
   lojas: p => p.evaluate(() => !document.getElementById("tTrending").hidden && document.querySelectorAll("#trProx .tr-up").length === 5 && document.getElementById("trPais").value === "GB" && !!document.querySelector("#trBox svg")),

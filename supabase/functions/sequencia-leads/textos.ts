@@ -66,9 +66,9 @@ const EN: Record<Dia, Texto> = {
     corpo: [
       "This is the last e-mail in this series.",
       "If the sample was useful, this is what you get every morning at 09:00 with **ProvenDrop Platform**:",
-      "- New validated collections, in your inbox and your member area",
+      "- Up to one new validated collection and one product a day, in your inbox and your member area",
       "- Single products with Low / Mid / High budget labels",
-      "- A Launch Kit with every collection, and signals and alerts on the collections you save",
+      "- A Launch Kit with every collection and with the product of the day, and signals and alerts on the collections you save",
       "**The price:** €40 the first month (it includes the €25 joining fee), then €15 a month. That's €0.50 a day after the first month.",
       "There is no minimum term: cancel anytime from \"Manage subscription\" in your member area, and you keep access until the end of the month you've paid for. Payment is handled securely by Stripe.",
     ],
@@ -133,9 +133,9 @@ const PT: Record<Dia, Texto> = {
     corpo: [
       "Este é o último e-mail desta série.",
       "Se a amostra te foi útil, é isto que recebes todas as manhãs às 09:00 com a **ProvenDrop Platform**:",
-      "- Novas coleções validadas, no teu e-mail e na tua área de membros",
+      "- Até uma coleção e um produto novos e validados por dia, no teu e-mail e na tua área de membros",
       "- Produtos individuais com etiquetas de orçamento Low / Mid / High",
-      "- Um Launch Kit em cada coleção, e sinais e alertas nas coleções que guardares",
+      "- Um Launch Kit em cada coleção e no produto do dia, e sinais e alertas nas coleções que guardares",
       "**O preço:** 40 € no primeiro mês (inclui a taxa de adesão de 25 €), depois 15 € por mês. Ou seja, 0,50 € por dia depois do primeiro mês.",
       "Não há período mínimo: cancelas quando quiseres em \"Manage subscription\", na tua área de membros, e manténs o acesso até ao fim do mês que já pagaste. O pagamento é feito em segurança pela Stripe. A área de membros e os kits estão em inglês.",
     ],

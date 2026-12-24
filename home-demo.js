@@ -1,5 +1,6 @@
 /* Home page (index.html and pt/index.html), 2026-12-19:
-   1) an interactive demo of the member area (Today → collection page → Trending), with INVENTED example data only,
+   1) an interactive demo of the member area (Today → collection or product page → Trending), with INVENTED example
+      data only (2026-12-23: Today holds one collection and one product, as the daily list does from 24 December),
       always labelled "Example data"; nothing is fetched and no real store, collection or link appears;
    2) (the calculator was removed on 2026-12-19: ProvenDrop delivers collections, it does not manage ads or ROAS).
    Texts in English or Portuguese from <html lang>. No dependencies; works without the rest of the page's scripts. */
@@ -10,6 +11,7 @@
     tabs: ["Hoje", "Coleção", "Trending"], ads: "anúncios", days: "dias", reached: "pessoas", approved: "Aprovada", observing: "Em observação",
     best: "Melhor mercado", score: "Score", byMarket: "Score por mercado", kit: "Descarregar kit", store: "Ver anúncios", open: "Abrir coleção",
     back: "← Hoje", growing: "A crescer", competition: "Concorrência", peak: "Pico", why: "Porque está a funcionar",
+    product: "Produto", prodPage: "Página do produto", small: "Testa primeiro com pouco orçamento.", prodNote: "Um produto traz veredito, o link da página na loja e o seu Launch Kit. Não tem score.",
     week: "Semana de", google: "Google", meta: "anúncios Meta", inPD: "Na ProvenDrop", searches: "pesquisas", in30: "em 30 dias",
     legG: "Google Trends, últimos 12 meses", legM: "Anúncios Meta, últimas 12 semanas", searched: "Pesquisado como",
     mk: { FR: "França", DE: "Alemanha", IT: "Itália", ES: "Espanha", GB: "Reino Unido", US: "EUA", CA: "Canadá", DK: "Dinamarca" },
@@ -19,6 +21,7 @@
     tabs: ["Today", "Collection", "Trending"], ads: "ads", days: "days", reached: "people reached", approved: "Approved", observing: "Observing",
     best: "Best market", score: "Score", byMarket: "Score by market", kit: "Download kit", store: "See their ads", open: "Open collection",
     back: "← Today", growing: "Growing", competition: "Competition", peak: "Peak", why: "Why it’s working",
+    product: "Product", prodPage: "Product page", small: "Test with a small budget first.", prodNote: "A product comes with a verdict, the link to its page on the store and its Launch Kit. It has no score.",
     week: "Week of", google: "Google", meta: "Meta ads", inPD: "In ProvenDrop", searches: "searches", in30: "in 30 days",
     legG: "Google Trends, last 12 months", legM: "Meta ads, last 12 weeks", searched: "Searched as",
     mk: { FR: "France", DE: "Germany", IT: "Italy", ES: "Spain", GB: "UK", US: "US", CA: "Canada", DK: "Denmark" },
@@ -31,16 +34,11 @@
     { t: PT ? "Camisolas nórdicas de inverno" : "Nordic winter jumpers", n: 0, img: "/assets/home/s0.webp", mk: "FR", sc: 7.3, ads: 18, days: 11, reach: "58k", ok: true,
       badges: [["growing", (PT ? "A crescer" : "Growing") + " · 9 → 18"], ["comp", T.competition + ": " + (PT ? "baixa" : "Low")]],
       m: { FR: 7.3, DE: 6.4, IT: 6.2, ES: 6.2, GB: 6.2, US: 6.2, CA: 6.1, DK: 6.1 },
-      why: PT ? "Camisolas nórdicas a ~50 €; 18 anúncios Meta em França há 11 dias; pesquisas +53 % em França." : "Nordic jumpers around €50; 18 Meta ads in France for 11 days; searches up 53% in France." },
-    { t: PT ? "Casacos de lã de homem" : "Men’s wool coats", n: 1, img: "/assets/home/s1.webp", mk: "ES", sc: 7.4, ads: 42, days: 25, reach: "219k", ok: true,
-      badges: [["growing", (PT ? "A crescer" : "Growing") + " · 18 → 42"], ["peak", T.peak + (PT ? " em ES daqui a ~3 sem." : " in ES in ~3 weeks")]],
-      m: { ES: 7.4, IT: 6.9, FR: 6.6, DE: 6.3, GB: 5.9, US: 5.6, CA: 5.4, DK: 5.2 },
-      why: PT ? "Casacos a 60–80 €; 42 anúncios Meta em Espanha há 25 dias; procura a subir em Espanha." : "Coats at €60–80; 42 Meta ads in Spain for 25 days; demand rising in Spain." },
-    { t: PT ? "Pufes de malha" : "Chunky knit poufs", n: 2, img: "/assets/home/s6.webp", mk: "US", sc: 6.8, ads: 27, days: 30, reach: null, ok: false,
-      badges: [["comp", T.competition + ": " + (PT ? "média" : "Mid")]],
-      m: { US: 6.8, CA: 6.4, GB: 6.3, DE: 5.6, FR: 5.4, IT: 5.2, ES: 5.1, DK: 4.9 },
-      why: PT ? "Pufes de malha nos EUA; 27 anúncios Meta há 30 dias; procura a confirmar fora dos EUA." : "Knit poufs in the US; 27 Meta ads for 30 days; demand still to confirm outside the US." }
+      why: PT ? "Camisolas nórdicas a ~50 €; 18 anúncios Meta em França há 11 dias; pesquisas +53 % em França." : "Nordic jumpers around €50; 18 Meta ads in France for 11 days; searches up 53% in France." }
   ];
+  /* the product of the day (invented too): a verdict, its page on the store and its kit; no score */
+  var PROD = { t: PT ? "Pufe de malha" : "Chunky knit pouf", n: 2, img: "/assets/home/s6.webp", mk: "US", ads: 27, days: 30, ok: false,
+    why: PT ? "Um só pufe com os anúncios da loja nos EUA; 27 anúncios Meta há 30 dias; procura ainda a confirmar." : "One pouf carrying the store’s ads in the US; 27 Meta ads for 30 days; demand still to confirm." };
   var KWS = [["pull femme", 53], ["manteau femme", 19], ["gilet femme", 21], ["pull col roulé", 12]];
   var esc = function (s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;"); };
 
@@ -52,18 +50,30 @@
   }
 
   function demo(root) {
-    var vista = 0, col = 0, kw = 0;
+    var vista = 0, col = 0, kw = 0, prod = false;   /* prod: the second view shows the product instead of the collection */
     var tabs = root.querySelector(".dm-tabs"), body = root.querySelector(".dm-body");
     tabs.innerHTML = T.tabs.map(function (t, i) { return '<button type="button" role="tab" aria-selected="' + (i === 0) + '" data-v="' + i + '">' + esc(t) + "</button>"; }).join("");
     function chip(c) { return '<span class="dm-mk">' + FLAG[c.mk] + " " + esc(T.mk[c.mk]) + " <b>" + c.sc.toFixed(1) + "</b></span>"; }
     function estado(c) { return '<span class="dm-st ' + (c.ok ? "ok" : "obs") + '">● ' + esc(c.ok ? T.approved : T.observing) + "</span>"; }
+    function cartaoProduto() {
+      var p = PROD;
+      return '<button type="button" class="dm-card" data-prod="1"><span class="dm-ph"><img src="' + p.img + '" alt="" width="480" height="480" loading="lazy" decoding="async"><span class="dm-tipo">' + esc(T.product) + "</span></span>" +
+        '<span class="dm-cb"><span class="dm-ni">' + esc(T.nichos[p.n]) + "</span><b>" + esc(p.t) + '</b><span class="dm-mk">' + FLAG[p.mk] + " " + esc(T.mk[p.mk]) + "</span>" +
+        '<span class="dm-nums"><b>' + p.ads + "</b> " + T.ads + " · <b>" + p.days + "</b> " + T.days + "</span>" + estado(p) + "</span></button>";
+    }
+    function produto() {
+      var p = PROD;
+      return '<div class="dm-col"><button type="button" class="dm-back" data-v="0">' + esc(T.back) + '</button><div class="dm-colh"><span class="dm-ph big"><img src="' + p.img + '" alt="" width="480" height="480" loading="lazy" decoding="async"></span><div><span class="dm-ni">' + esc(T.product) + " · " + esc(T.nichos[p.n]) + " · " + FLAG[p.mk] + " " + esc(T.mk[p.mk]) + "</span><h3>" + esc(p.t) + "</h3>" + estado(p) +
+        '<p class="dm-why"><b>' + esc(T.why) + ":</b> " + esc(p.why) + '</p><p class="dm-act"><span class="dm-btn">' + esc(T.kit) + '</span><span class="dm-btn ghost">' + esc(T.prodPage) + " ↗</span></p>" +
+        '<p class="dm-note">' + esc(T.small) + " " + esc(T.prodNote) + "</p></div></div></div>";
+    }
     function hoje() {
       return '<div class="dm-cards">' + COLS.map(function (c, i) {
         return '<button type="button" class="dm-card" data-col="' + i + '"><span class="dm-ph"><img src="' + c.img + '" alt="" width="480" height="480" loading="lazy" decoding="async"></span>' +
           '<span class="dm-cb"><span class="dm-ni">' + esc(T.nichos[c.n]) + "</span><b>" + esc(c.t) + "</b>" + chip(c) +
           '<span class="dm-nums"><b>' + c.ads + "</b> " + T.ads + " · <b>" + c.days + "</b> " + T.days + (c.reach ? " · <b>" + c.reach + "</b> " + T.reached : "") + "</span>" +
           '<span class="dm-badges">' + c.badges.map(function (b) { return '<span class="dm-b ' + b[0] + '">' + esc(b[1]) + "</span>"; }).join("") + "</span>" + estado(c) + "</span></button>";
-      }).join("") + "</div>";
+      }).join("") + cartaoProduto() + "</div>";
     }
     function colecao() {
       var c = COLS[col], ms = Object.keys(c.m).sort(function (a, b) { return c.m[b] - c.m[a]; });
@@ -92,7 +102,8 @@
     }
     function pintar() {
       [].forEach.call(tabs.children, function (b, i) { b.setAttribute("aria-selected", String(i === vista)); });
-      body.innerHTML = vista === 0 ? hoje() : vista === 1 ? colecao() : trending();
+      tabs.children[1].textContent = prod ? T.product : T.tabs[1];
+      body.innerHTML = vista === 0 ? hoje() : vista === 1 ? (prod ? produto() : colecao()) : trending();
     }
     function marcar(i) {
       var f = root.querySelector(".dm-fig"), ps = root._pts; if (!f || !ps) return;
@@ -104,7 +115,8 @@
     }
     root.addEventListener("click", function (e) {
       var v = e.target.closest("[data-v]"); if (v) { vista = +v.dataset.v; pintar(); return; }
-      var c = e.target.closest("[data-col]"); if (c) { col = +c.dataset.col; vista = 1; pintar(); return; }
+      var c = e.target.closest("[data-col]"); if (c) { col = +c.dataset.col; prod = false; vista = 1; pintar(); return; }
+      if (e.target.closest("[data-prod]")) { prod = true; vista = 1; pintar(); return; }
       var k = e.target.closest("[data-kw]"); if (k) { kw = +k.dataset.kw; pintar(); }
     });
     function noPonteiro(e) {

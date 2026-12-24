@@ -64,7 +64,7 @@ const EN: Textos = {
   kit: [["8 reference photos", "the products of the collection"], ["Creative prompt", "tailored to the collection"], ["Video prompt", "for your video AI"], ["Collection report", "scores, ads and demand"]],
   incluido: "Included", imagemAlt: "A man in a dark quilted winter jacket on a stone street in Spain",
   legenda: "Made with a prompt adapted from this collection's kit. No store photos.", excertoT: "From the creative prompt of this collection", cadeado: "Members see the store link.",
-  botao: "Get today's collections", preco: `Plans from €${PRECO_MES}/month · cancel anytime`, prova: "New collections every morning at 09:00.",
+  botao: "Get today's collections", preco: `Plans from €${PRECO_MES}/month · cancel anytime`, prova: "Up to one new collection and one new product every morning at 09:00.",
   rodape: RODAPE, cancelar: "Unsubscribe",
 };
 
@@ -85,7 +85,7 @@ const PT: Textos = {
   kit: [["8 fotos de referência", "os produtos da coleção"], ["Prompt para criativos", "feito para a coleção"], ["Prompt de vídeo", "para a tua IA de vídeo"], ["Relatório da coleção", "notas, anúncios e procura"]],
   incluido: "Incluído", imagemAlt: "Um homem com um casaco de inverno acolchoado escuro numa rua de pedra em Espanha",
   legenda: "Feita com um prompt adaptado do kit desta coleção. Sem fotos de lojas.", excertoT: "Do prompt para criativos desta coleção (os kits estão em inglês)", cadeado: "Os membros veem o link da loja.",
-  botao: "Recebe as coleções de hoje", preco: `Planos desde ${PRECO_MES} €/mês · cancela quando quiseres`, prova: "Coleções novas todas as manhãs às 09:00.",
+  botao: "Recebe as coleções de hoje", preco: `Planos desde ${PRECO_MES} €/mês · cancela quando quiseres`, prova: "Até uma coleção e um produto novos todas as manhãs, às 09:00.",
   extra: "A área de membros e os kits estão em inglês.",
   rodape: RODAPE_PT, cancelar: "Cancelar subscrição",
 };
