@@ -3,7 +3,9 @@ import { assert, assertEquals } from "jsr:@std/assert@1";
 import { AMOSTRA, IMAGEM_CRIATIVO, moldeAmostra, moldeAmostraPt, PRECO_MES, RODAPE } from "./amostra.ts";
 
 const PLANOS = "https://provendrop.com/?utm_source=sample_email#plans";
-const CANCELAR = "https://provendrop.com/unsubscribe.html?t=00000000-0000-4000-8000-000000000000";
+// the unsubscribe token is made up on each run (never a real one)
+const TOKEN = crypto.randomUUID();
+const CANCELAR = `https://provendrop.com/unsubscribe.html?t=${TOKEN}`;
 
 Deno.test("sample e-mail: product type and numbers, never a store, a link to a store or the kit", () => {
   const m = moldeAmostra(PLANOS, CANCELAR);
@@ -25,7 +27,7 @@ Deno.test("sample e-mail: 2026-12-01 wording (still running on 12 Nov, three rea
     assert(!/approved on 12 Nov|no newsletter|only e-mail|Not available/i.test(parte));
     assert(parte.includes("still running on 12 Nov") && parte.includes("30 October"));
     assert(/8 reference photos/.test(parte) && /Creative prompt/.test(parte) && /Video prompt/.test(parte) && /Collection report/.test(parte));
-    assert(parte.includes("Members see the store link.") && parte.includes("New collections every morning at 09:00."));
+    assert(parte.includes("Members see the store link.") && parte.includes("Up to one new collection and one new product every morning at 09:00."));
     assert(parte.includes("€37.95") && parte.includes("€119.95") && parte.includes("7.3") && parte.includes("7.2"));
     assert(parte.includes("We&#39;ll send you a few more e-mails about ProvenDrop. Unsubscribe anytime.") || parte.includes(RODAPE));
   }
@@ -35,7 +37,7 @@ Deno.test("sample e-mail: 2026-12-01 wording (still running on 12 Nov, three rea
 
 Deno.test("sample e-mail in PT-PT (origem pt): same collection, 'tu', video prompt in the kit, Portuguese unsubscribe", () => {
   const planos = "https://provendrop.com/pt/?utm_source=sample_email#plans";
-  const cancelar = "https://provendrop.com/unsubscribe.html?l=pt&t=00000000-0000-4000-8000-000000000000";
+  const cancelar = `https://provendrop.com/unsubscribe.html?l=pt&t=${TOKEN}`;
   const m = moldeAmostraPt(planos, cancelar);
   assertEquals(m.subject, "A tua coleção de exemplo da ProvenDrop");
   assert(m.html.startsWith('<!doctype html><html lang="pt-PT">'));
@@ -43,7 +45,7 @@ Deno.test("sample e-mail in PT-PT (origem pt): same collection, 'tu', video prom
     assert(parte.includes("Casacos de inverno para homem") && parte.includes("7,51 / 10") && parte.includes("8 anúncios na Meta") && parte.includes("Espanha"));
     assert(parte.includes("ainda a anunciar a 12 de novembro") && parte.includes("30 de outubro"));
     assert(/8 fotos de referência/.test(parte) && /Prompt para criativos/.test(parte) && /Prompt de vídeo/.test(parte) && /Relatório da coleção/.test(parte));
-    assert(parte.includes("Os membros veem o link da loja.") && parte.includes("Coleções novas todas as manhãs às 09:00."));
+    assert(parte.includes("Os membros veem o link da loja.") && parte.includes("Até uma coleção e um produto novos todas as manhãs, às 09:00."));
     assert(parte.includes("Vamos enviar-te mais alguns e-mails sobre a ProvenDrop. Podes cancelar quando quiseres."));
     assert(!/\b(você|lhe|seu e-mail|sua área|Receba|Veja|Pode cancelar)\b/.test(parte), "tu, not você");
     assert(!/still running|\bthe store\b|Unsubscribe(?!\.html)|See the plans|Get today|Why it|Members see/i.test(parte), "no English left besides the prompt excerpt");
