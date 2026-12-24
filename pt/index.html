@@ -326,7 +326,7 @@
   }
   var vids=[].slice.call(document.querySelectorAll("video[data-video]")), io=null;
   if(!rm && "IntersectionObserver" in window){
-    io=new IntersectionObserver(function(es){ es.forEach(function(e){ if(e.isIntersecting) carrega(e.target); else if(e.target.getAttribute("data-on")) e.target.pause(); }); },{rootMargin:"150px"});
+    io=new IntersectionObserver(function(es){ es.forEach(function(e){ if(e.isIntersecting) carrega(e.target); else if(e.target.getAttribute("data-on")) e.target.pause(); }); },{rootMargin:"250px"});
     var comeca=function(){ setTimeout(function(){ vids.forEach(function(v){ io.observe(v); }); },1500); };
     if(document.readyState==="complete") comeca(); else addEventListener("load",comeca);
   }

@@ -76,6 +76,52 @@
   {
    "dia": "2026-12-01",
    "ordem": 2,
+   "nicho": "House Decor",
+   "colecao": "Bouclé floor pouf",
+   "loja": "maison-olea.example",
+   "link_colecao": "https://maison-olea.example/products/boucle-floor-pouf",
+   "score": null,
+   "veredito": "🟢 Approved",
+   "mercado_destaque": "DE",
+   "mercados_verdes": [
+    "DE"
+   ],
+   "paises_ads": [
+    "DE"
+   ],
+   "estado": "aprovada",
+   "alcance_eu": 97000,
+   "anuncios_ativos": 11,
+   "anuncios_meta": 11,
+   "anuncios_google": 0,
+   "plataformas": [
+    "meta"
+   ],
+   "dias_ativo": 19,
+   "data_inicio": "2026-11-12",
+   "trends_validados": null,
+   "trends_total": null,
+   "zip_path": "demo/boucle-floor-pouf.zip",
+   "kit_pronto": true,
+   "retirada": false,
+   "id_curto": "BCLPF2",
+   "imagem_url": "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s6.webp",
+   "porque_funciona": "One pouf carrying most of the store’s ads in Germany for almost three weeks.",
+   "scores_mercado": null,
+   "preco_min": 59,
+   "preco_max": 59,
+   "moeda": "EUR",
+   "meta_page_id": null,
+   "data_analise": "2026-11-12",
+   "data_confirmacao": "2026-11-13",
+   "orcamento": "low",
+   "tipo": "produto",
+   "grupo": "maison-olea.example/products/boucle-floor-pouf",
+   "link_produto": "https://maison-olea.example/products/boucle-floor-pouf"
+  },
+  {
+   "dia": "2026-11-30",
+   "ordem": 2,
    "nicho": "Roupa Feminina",
    "colecao": "Chunky cable knits",
    "loja": "maison-brume.example",
@@ -129,7 +175,7 @@
    "orcamento": "low"
   },
   {
-   "dia": "2026-12-01",
+   "dia": "2026-11-30",
    "ordem": 3,
    "nicho": "Roupa Masculina",
    "colecao": "Quilted puffer vests",
@@ -183,7 +229,7 @@
    "orcamento": "high"
   },
   {
-   "dia": "2026-12-01",
+   "dia": "2026-11-30",
    "ordem": 4,
    "nicho": "House Decor",
    "colecao": "Knitted floor poufs",
@@ -1603,6 +1649,14 @@
    ],
    "prompt_criativos": "Create 4 square ad images for knitted floor poufs. Use the attached reference photos for cut, colour and fabric. Soft daylight, neutral background, one model, no text, no logos. Keep the product true to the photos and show it in everyday use.",
    "prompt_video": "Make a 9-second vertical video from the attached photo of knitted floor poufs: slow push-in, the model turns slightly, fabric moves naturally. Warm natural light, no text, no music cues, no logos."
+  },
+  {
+   "id_curto": "BCLPF2",
+   "fotos": [
+    "https://maljrfgnnhtrjunnwlre.supabase.co/storage/v1/object/public/fotos/demo/s6.webp"
+   ],
+   "prompt_criativos": "Create 4 square ad images for a bouclé floor pouf. Use the attached reference photos for cut, colour and fabric. Soft daylight, neutral background, one model, no text, no logos. Keep the product true to the photos and show it in everyday use.",
+   "prompt_video": "Make a 9-second vertical video from the attached photo of a bouclé floor pouf: slow push-in, the model turns slightly, fabric moves naturally. Warm natural light, no text, no music cues, no logos."
   },
   {
    "id_curto": "TURTL2",
