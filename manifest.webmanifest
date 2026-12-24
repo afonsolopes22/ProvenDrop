@@ -1,7 +1,7 @@
 {
   "name": "ProvenDrop",
   "short_name": "ProvenDrop",
-  "description": "Validated ecommerce collections every morning, with their Launch Kits.",
+  "description": "Validated ecommerce collections and products every morning, with their Launch Kits.",
   "id": "/app.html",
   "start_url": "/app.html",
   "scope": "/",
