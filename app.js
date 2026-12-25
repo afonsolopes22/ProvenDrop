@@ -812,17 +812,23 @@
     const tituloProd = !diaLista || listaDeHoje() ? "Today’s product" : "Product for " + dia(diaLista);
     /* 2026-12-25 (1 collection + 1 product a day): the two side by side, each with a small label and a wide card
        (photo on the left), instead of two narrow cards stacked in grids made for four. */
-    const duo = prods.length > 0 && cols.length <= 1 && prods.length <= 1;
-    const vaga = (rot, lista, html) => `<section class="td-slot" data-lista="${lista}" aria-label="${rot}"><h3 class="td-slot-h">${rot}</h3>${html}</section>`;
+    /* 2026-12-25: a day with a single item (only the product, or only one collection) gets the same wide card, alone
+       across the width (.td-so), without the small label: the heading above already says "Today’s product" /
+       "Today’s collections". */
+    const so = cols.length + prods.length === 1, duo = cols.length <= 1 && prods.length <= 1 && cols.length + prods.length > 0;
+    const vaga = (rot, lista, html) => `<section class="td-slot" data-lista="${lista}" aria-label="${rot}">${so ? "" : `<h3 class="td-slot-h">${rot}</h3>`}${html}</section>`;
     $("#feed").innerHTML = duo && (vc.length || vp.length)
-      ? `<div class="td-duo">${vc.map(r => vaga("Collection", "colecoes", cartao(r))).join("")}${vp.map(r => vaga("Product", "produtos", cartaoDoProduto(r))).join("")}</div>`
+      ? `<div class="td-duo${so ? " td-so" : ""}">${vc.map(r => vaga("Collection", "colecoes", cartao(r))).join("")}${vp.map(r => vaga("Product", "produtos", cartaoDoProduto(r))).join("")}</div>`
       : vc.length || vp.length
       ? (vc.length ? `<div class="cc-grid" data-lista="colecoes">${vc.map(cartao).join("")}</div>` : "")
         + (vp.length ? `<section class="td-prod" aria-label="${tituloProd}">${cols.length ? `<h2 class="sec-h">${tituloProd}</h2>` : ""}<div class="cc-grid" data-lista="produtos">${vp.map(cartaoDoProduto).join("")}</div></section>` : "")
       : `<div class="empty">${!rows.length ? "No collections on this day." : filtroHoje === "ok" ? (prods.length ? "Nothing approved in this list." : "No approved collections in this list.") : (prods.length ? "Nothing under observation in this list." : "No collections under observation in this list.")}</div>`;
     /* numbers above the cards (counts of the whole list, whatever the filter) */
     const kpi = (id, v) => { const el = $(id); if(el) el.textContent = String(v); };
-    kpi("#kpiTotalL", prods.length ? "In today’s list" : "Collections today");
+    /* 2026-12-25: the label follows the heading: a list that is not today’s sending is not "today’s list" (the one
+       dated today goes out tomorrow morning; an older one is just the most recent list). */
+    const deHoje = !diaLista || listaDeHoje();
+    kpi("#kpiTotalL", prods.length ? (deHoje ? "In today’s list" : diaLista === hojeLisboa() ? "In tomorrow’s list" : "In this list") : "Collections today");
     kpi("#kpiTotal", rows.length); kpi("#kpiOk", rows.filter(aprovada).length); kpi("#kpiWatch", rows.filter(r => !aprovada(r)).length); kpi("#kpiKits", rows.filter(temKit).length);
   }
   $("#hojeFiltro").addEventListener("click", e => {
