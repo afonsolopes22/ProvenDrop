@@ -751,13 +751,17 @@
     const np = rows.filter(ehProduto).length, nc = n - np;
     const quantos = np ? [nc ? col(nc) : "", np + (np === 1 ? " product" : " products")].filter(Boolean).join(" and ") : col(n);
     $("#hojeData").textContent = diaExtenso(new Date());
-    $("#hojeLista").textContent = np && !nc ? (!diaLista || deHoje ? "Today’s product" : "Product for " + dia(diaLista)) : !diaLista || deHoje ? "Today’s collections" : "Collections for " + dia(diaLista);
+    /* 2026-12-25: one collection and one product sit side by side under one heading ("Today’s list"). */
+    $("#hojeLista").textContent = np && nc ? (!diaLista || deHoje ? "Today’s list" : "List for " + dia(diaLista)) : np ? (!diaLista || deHoje ? "Today’s product" : "Product for " + dia(diaLista)) : !diaLista || deHoje ? "Today’s collections" : "Collections for " + dia(diaLista);
     if(!diaLista){ $("#hojeTitulo").textContent = saudacao() + ". No collections yet."; $("#hojeSub").textContent = HORA ? "They arrive every day at " + HORA + "." : ""; return; }
-    $("#hojeTitulo").textContent = !deHoje ? saudacao() + ". Today’s list is not in yet." : n ? `${saudacao()}. ${quantos} ${e(n)} ready.` : saudacao() + ". No collections in today’s list.";
+    /* A list dated today that is not today’s sending yet (it goes out by e-mail tomorrow morning) is already here:
+       saying "not in yet" over it read as a contradiction. */
+    const adiantada = !deHoje && diaLista === hojeLisboa();
+    $("#hojeTitulo").textContent = adiantada ? saudacao() + ". Tomorrow’s list is already here." : !deHoje ? saudacao() + ". Today’s list is not in yet." : n ? `${saudacao()}. ${quantos} ${e(n)} ready.` : saudacao() + ". No collections in today’s list.";
     const partes = []; if(ok) partes.push(`${ok} ${e(ok)} approved`); if(nov) partes.push(`${nov} ${e(nov)} new (confirmation tomorrow)`); if(obs) partes.push(`${obs} ${e(obs)} under observation`);
     const frases = []; if(partes.length) frases.push((partes.length > 1 ? partes.slice(0, -1).join(", ") + " and " + partes.at(-1) : partes[0]) + ".");
     if(n) frases.push(kits === n ? (n === 1 ? "Its kit is ready to download." : "Every kit is ready to download.") : `${kits} of ${n} kits ${e(kits)} ready to download.`);
-    $("#hojeSub").textContent = (deHoje ? "" : `This is the most recent one, from ${dia(diaLista)}: ${quantos}. `) + frases.join(" ");
+    $("#hojeSub").textContent = (deHoje ? "" : adiantada ? `Ready early, before tomorrow’s e-mail: ${quantos}. ` : `This is the most recent one, from ${dia(diaLista)}: ${quantos}. `) + frases.join(" ");
   }
 
   /* Card photo: only the collection's own product photo, published by the research routine in the public bucket
@@ -806,7 +810,13 @@
     renderTopo(rows);
     const passa = r => filtroHoje === "todas" || (filtroHoje === "ok") === aprovada(r), vc = cols.filter(passa), vp = prods.filter(passa);
     const tituloProd = !diaLista || listaDeHoje() ? "Today’s product" : "Product for " + dia(diaLista);
-    $("#feed").innerHTML = vc.length || vp.length
+    /* 2026-12-25 (1 collection + 1 product a day): the two side by side, each with a small label and a wide card
+       (photo on the left), instead of two narrow cards stacked in grids made for four. */
+    const duo = prods.length > 0 && cols.length <= 1 && prods.length <= 1;
+    const vaga = (rot, lista, html) => `<section class="td-slot" data-lista="${lista}" aria-label="${rot}"><h3 class="td-slot-h">${rot}</h3>${html}</section>`;
+    $("#feed").innerHTML = duo && (vc.length || vp.length)
+      ? `<div class="td-duo">${vc.map(r => vaga("Collection", "colecoes", cartao(r))).join("")}${vp.map(r => vaga("Product", "produtos", cartaoDoProduto(r))).join("")}</div>`
+      : vc.length || vp.length
       ? (vc.length ? `<div class="cc-grid" data-lista="colecoes">${vc.map(cartao).join("")}</div>` : "")
         + (vp.length ? `<section class="td-prod" aria-label="${tituloProd}">${cols.length ? `<h2 class="sec-h">${tituloProd}</h2>` : ""}<div class="cc-grid" data-lista="produtos">${vp.map(cartaoDoProduto).join("")}</div></section>` : "")
       : `<div class="empty">${!rows.length ? "No collections on this day." : filtroHoje === "ok" ? (prods.length ? "Nothing approved in this list." : "No approved collections in this list.") : (prods.length ? "Nothing under observation in this list." : "No collections under observation in this list.")}</div>`;
