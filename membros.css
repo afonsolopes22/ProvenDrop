@@ -449,7 +449,7 @@
     .td-duo .cc-kpis dd { font-size: 17px; }
   }
   @media (max-width: 1023px) { .td-duo { grid-template-columns: minmax(0, 1fr); } }
-  /* a single item in the list (2026-12-26): one card across the width, up to 900 px, on the left */
+  /* a single item in the list (2026-12-25): one card across the width, up to 900 px, on the left */
   .td-duo.td-so { grid-template-columns: minmax(0, 900px); }
   /* two columns (not the single card, which is wide enough) under 1700 px: the card body is 180–350 px and four numbers in a row do not fit (a price of "€59.95"
      broke in two lines at 1280–1440 px): two per row, like the phone card */
