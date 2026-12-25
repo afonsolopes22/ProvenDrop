@@ -449,17 +449,19 @@
     .td-duo .cc-kpis dd { font-size: 17px; }
   }
   @media (max-width: 1023px) { .td-duo { grid-template-columns: minmax(0, 1fr); } }
-  /* two columns under 1700 px: the card body is 180–350 px and four numbers in a row do not fit (a price of "€59.95"
+  /* a single item in the list (2026-12-26): one card across the width, up to 900 px, on the left */
+  .td-duo.td-so { grid-template-columns: minmax(0, 900px); }
+  /* two columns (not the single card, which is wide enough) under 1700 px: the card body is 180–350 px and four numbers in a row do not fit (a price of "€59.95"
      broke in two lines at 1280–1440 px): two per row, like the phone card */
   @media (min-width: 1024px) and (max-width: 1699px) {
-    .td-duo .cc-kpis:has(> div:nth-child(4)) { display: grid; grid-template-columns: 1fr 1fr; }
-    .td-duo .cc-kpis:has(> div:nth-child(4)) div:nth-child(odd) { border-left: 0; padding-left: 0; }
-    .td-duo .cc-kpis:has(> div:nth-child(4)) div:nth-child(n+3) { border-top: 1px solid var(--line); }
+    .td-duo:not(.td-so) .cc-kpis:has(> div:nth-child(4)) { display: grid; grid-template-columns: 1fr 1fr; }
+    .td-duo:not(.td-so) .cc-kpis:has(> div:nth-child(4)) div:nth-child(odd) { border-left: 0; padding-left: 0; }
+    .td-duo:not(.td-so) .cc-kpis:has(> div:nth-child(4)) div:nth-child(n+3) { border-top: 1px solid var(--line); }
   }
   /* 1024–1279 px: each card is 360–490 px wide; a narrower photo and less padding keep "€129.95" in one line */
   @media (min-width: 1024px) and (max-width: 1279px) {
-    .td-duo .cc-photo { flex-basis: 36%; }
-    .td-duo .cc-body { padding: 14px; }
+    .td-duo:not(.td-so) .cc-photo { flex-basis: 36%; }
+    .td-duo:not(.td-so) .cc-body { padding: 14px; }
   }
   .td-prod { margin-top: 24px; }
   .td-prod > .sec-h { margin-bottom: 12px; }
